@@ -76,7 +76,8 @@ lockfile 补齐、README/LICENSE 完善、历史文件清理）。
   更正渲染描述（自写解析器 → marked 18.4.0 + DOMPurify 3.5.1，含相对文档链接内部打开）；
   更正收藏/已读存储位置（两种模式都落盘到后端，非浏览器本地）；补齐 agent 工具 get_current_item；
   合并重复的启动说明；文件表补齐 frontend.css、lib、docs、test-http、test-plugin、pnpm-lock、CHANGELOG。
-- 新增 LICENSE：个人使用许可（个人/家庭设备免费使用；禁止商业使用、禁止公开分发与修改版发布），
+- 新增 LICENSE：个人使用许可（个人/家庭设备免费使用；**允许公开分发**未修改副本与修改版，
+  分发须附带协议全文；**禁止商业使用**），
   并列明第三方组件（marked MIT、DOMPurify Apache-2.0/MPL-2.0、xml2js MIT）各自适用原许可证。
   README 增加「许可」章节。
 - package.json 补齐发布元数据：license、author、keywords、engines(node>=20，与 marked 要求一致)；
