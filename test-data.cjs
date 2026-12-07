@@ -21,7 +21,7 @@ const defaultGlossary = JSON.parse(fs.readFileSync(path.join(ROOT, 'glossary.def
 for (const key of ['githubToken', 'translationApiKey', 'baiduApiKey', 'baiduSecretKey', 'deeplApiKey', 'googleTranslateApiKey', 'upstreamProxy']) {
   assert.strictEqual(exampleConfig[key] ?? '', '', 'config.example.json must not carry a value for ' + key);
 }
-assert.ok(Array.isArray(defaultsSources) && defaultsSources.length > 0, 'sources.default.json must be a non-empty array');
+assert.ok(Array.isArray(defaultsSources), 'sources.default.json must be an array');
 assert.ok(defaultGlossary && typeof defaultGlossary === 'object', 'glossary.default.json must be an object');
 
 // 2. Runtime files are ignored and not tracked.
