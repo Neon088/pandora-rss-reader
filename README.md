@@ -1,6 +1,30 @@
 # Pandora RSS Reader
 
-Pandora RSS Reader 是一个面向 DSH 的共享 RSS 阅读器，同时可独立作为 Node Web 服务运行。两种模式共用同一套前端与后端逻辑。
+Pandora RSS Reader 是一个**独立的 Node Web 服务**形式的 RSS 阅读器：一条命令启动，浏览器打开即用，不依赖任何宿主环境。它同时也可作为 DeepSeek Harness（DSH）插件运行，把阅读面板和 agent 工具接进 DSH 侧栏；两种模式共用同一套前端与后端逻辑。
+
+> 发布版默认**不带任何预置订阅源**（`sources.json` 为空数组）。启动后在设置页添加你自己的源，或从「推荐源」一键订阅。
+
+## 截图
+
+| 空状态（首次启动） | 阅读视图（GitHub 条目直读 README） |
+|---|---|
+| ![empty state](docs/screenshots/empty-state.png) | ![reading view](docs/screenshots/reading-view.png) |
+
+| 添加订阅源 | 推荐源一键订阅 |
+|---|---|
+| ![add source](docs/screenshots/add-source-dialog.png) | ![recommended](docs/screenshots/recommended-sources.png) |
+
+| 浅色主题 | 目录面板 |
+|---|---|
+| ![light theme](docs/screenshots/light-theme.png) | ![outline](docs/screenshots/outline-panel.png) |
+
+## 快速开始
+
+```
+node server.cjs
+```
+
+或双击 `start.cmd`（Windows）。然后打开 **http://127.0.0.1:8790/**。
 
 ## 功能概览
 
@@ -14,13 +38,32 @@ Pandora RSS Reader 是一个面向 DSH 的共享 RSS 阅读器，同时可独立
 - **阅读体验**：三栏可调布局、专注全屏、目录面板、逐项浏览、字号 / 行距 / 版心调节、浅深主题、键盘操作
 - **收藏 / 已读 / 未读**：状态落盘到后端，可与 agent 共用
 
-## DSH 插件模式
+## 独立运行模式（主用法）
 
-工作区现在包含 DSH 插件入口和 Web 面板：Host 半边复用 DSH 自己的 `webServer` 挂载路由，不另开 RSS 端口；客户端在侧栏注册「Pandora RSS Reader」面板；Host 同时注册 `rss_reader` agent 工具。页面和 agent 工具共用一份订阅、收藏与已读数据。
+这是本项目的**主要运行方式**：一个独立的 Node Web 服务，不需要 DSH 或任何宿主。
+
+双击 `start.cmd`，或在目录里执行：
+
+```
+node server.cjs
+```
+
+然后打开 **http://127.0.0.1:8790/**。
+
+启动时终端会打印：源数量、RSSHub 地址、token 状态。独立模式下数据目录就是本目录（`reading-state.json`、`cache/`、`translations/` 都落在这里），服务只绑定 `127.0.0.1`，不对外暴露。
+
+端口可在 `config.json` 的 `port` 修改（默认 8790），改完重启服务生效。
+
+## DSH 插件模式（可选）
+
+如果你在使用 DeepSeek Harness，可以把阅读器接进 DSH 侧栏，让面板和 agent 工具共用一份数据。这是**可选**的附加用法，独立运行不需要它。
+
+Host 半边复用 DSH 自己的 `webServer` 挂载路由，不另开 RSS 端口；客户端在侧栏注册「Pandora RSS Reader」面板；Host 同时注册 `rss_reader` agent 工具。页面和 agent 工具共用一份订阅、收藏与已读数据。
 
 插件数据默认保存在 `~/.pandora-rss-reader/`（Windows 为用户目录下 `.pandora-rss-reader`），包括订阅、配置、缓存和 `reading-state.json`。插件不会在 DSH 关闭时刷新；打开面板或 agent 查询时按需读取缓存或抓取上游。`server.cjs` 与 `start.cmd` 同时承担独立运行模式的入口与后端核心，两种模式共用同一套前端与后端逻辑。
 
-本插件已通过 `link:` 方式接入 DSH profile（`package.json` 中 `"pandora-rss-reader": "link:<此目录>"`），
+接入方式：在 DSH profile 的 `package.json` 里以 `link:` 指向本目录
+（`"pandora-rss-reader": "link:<本目录绝对路径>"`），并在插件列表中启用 `pandora-rss-reader`。
 改动源码后需重启 DSH 宿主生效。
 
 ### Agent 工具 `rss_reader`
@@ -37,18 +80,6 @@ Pandora RSS Reader 是一个面向 DSH 的共享 RSS 阅读器，同时可独立
 - `index.js`：Host 侧 API、共享数据、agent 工具注册。
 - `client.js`：DSH 侧栏入口。
 - `lib/parse-feed.cjs`：基于 `xml2js` 的 RSS/Atom 解析器。
-
-## 独立运行模式
-
-双击 `start.cmd`，或在目录里执行：
-
-```
-node server.cjs
-```
-
-然后打开 **http://127.0.0.1:8790/**。
-
-启动时终端会打印：源数量、RSSHub 地址、token 状态。独立模式下数据目录就是本目录（`reading-state.json`、`cache/`、`translations/` 都落在这里）。
 
 ## 设置页面
 
