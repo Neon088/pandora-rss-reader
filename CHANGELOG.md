@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.1 — 2026-12-08
+
+### 发布打磨
+- 主目标调整为独立 Node Web 服务（README 章节顺序、package.json 描述、GitHub repo description 同步）；DSH 插件降为可选附加。
+- 发布版 sources.json 置空（[]），不带预置订阅源；用户自行添加或从推荐源一键订阅。
+- README 顶部新增六张实拍截图（docs/screenshots/）：空状态、阅读视图、添加订阅源、推荐源、浅色主题、目录面板。
+- LICENSE 改为允许公开分发（未修改副本与修改版须附带协议全文），仍禁止商业使用。
+
 ## 1.1.0 — 2026-12-08
 
 ### 改名：RSSReader → Pandora RSS Reader
