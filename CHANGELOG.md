@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0 — 2026-12-08
+
+### 代码审查修复集（6 个 patch 合并）
+- **运行时数据不进 Git**：config/sources/glossary 从版本控制移除，改用 data/ 目录 + 包内默认值（config.example.json / sources.default.json / glossary.default.json）。防止 GitHub token、翻译 API Key、带凭据的代理地址被提交。旧版根目录数据首次启动自动复制到 data/。
+- **SOCKS5 代理真实可用**：补全 RFC 1928/1929 隧道实现（ATYP IPv4/IPv6、用户名密码认证），固定已校验 IP，文档准确描述 HTTP vs SOCKS5 行为与限制。
+- **SSRF 防护**：用户可控目标走代理时，本机解析并校验所有答案为公网 IP 后，把固定 IP 交给代理（SOCKS5 ATYP / HTTP CONNECT to IP:port），代理不再看到域名；每次重定向重新校验。
+- **共享路由表**：server.cjs 与 index.js 各实现 ~30 条路由且已漂移；抽成 lib/routes.cjs + lib/http-util.cjs，两个入口在各自鉴权后挂载同一张表。
+- **拆分 server.cjs**：~1900 行拆成 lib/ 下 17 个模块（data-files/config/net/feed-parse/fetchers/article/cache/sources/glossary/readme/reading-state/translate/routes/standalone-server），module.exports 不变。有状态模块改为绑定数据目录的工厂而非模块级单例。
+- **测试基建**：node:test runner（test/*.test.cjs 包装既有检查脚本）、ESLint flat config、package-lock.json、GitHub Actions CI（Node 20/22）。
+- **发布版无预置订阅源**：sources.default.json 为空数组；test-data 断言相应放宽为'必须是数组'。
+
 ## 1.1.1 — 2026-12-08
 
 ### 发布打磨

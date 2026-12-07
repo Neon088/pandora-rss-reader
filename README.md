@@ -50,7 +50,9 @@ node server.cjs
 
 然后打开 **http://127.0.0.1:8790/**。
 
-启动时终端会打印：源数量、RSSHub 地址、token 状态。独立模式下数据目录就是本目录（`reading-state.json`、`cache/`、`translations/` 都落在这里），服务只绑定 `127.0.0.1`，不对外暴露。
+启动时终端会打印：源数量、RSSHub 地址、token 状态、数据目录。独立模式下运行时数据默认落在本目录的 `data/`（`config.json`、`sources.json`、`glossary.json`、`reading-state.json`、`cache/`、`translations/`），可用环境变量 `PANDORA_RSS_DATA_DIR` 改到别处；这些文件已被 `.gitignore` 忽略，不会进版本库。服务只绑定 `127.0.0.1`，不对外暴露。
+
+> 从旧版本升级：旧版把这些文件直接写在项目根目录。首次启动且 `data/` 尚不存在时，后端会把根目录下遗留的运行时文件**复制**到 `data/`（原文件保留，确认无误后可手动删除）。
 
 端口可在 `config.json` 的 `port` 修改（默认 8790），改完重启服务生效。
 
@@ -325,7 +327,7 @@ GitHub 趋势榜的仓库描述由后端的**术语表**（包内默认值 [glos
 | `lib/reading-state.cjs` / `lib/translate.cjs` | 已读 / 收藏状态与当前文章、翻译引擎与译文缓存 |
 | `lib/standalone-server.cjs` | 独立模式 HTTP 服务：本机同源准入、静态文件、共享路由表 |
 | `config.example.json` | 配置字段示例与包内默认值（端口、RSSHub 地址、代理、token、翻译服务、缓存时长）；**不含密钥，运行时不会写入** |
-| `sources.default.json` | 包内默认订阅源；用户的源列表保存在数据目录的 `sources.json` |
+| `sources.default.json` | 包内默认订阅源（发布版为空数组，不带预置源）；用户的源列表保存在数据目录的 `sources.json` |
 | `glossary.default.json` | 包内仓库中文译名词表；`POST /api/glossary` 补充的条目保存在数据目录的 `glossary.json`，与默认词表合并 |
 | `data/` | 独立模式的数据目录（`config.json`、`sources.json`、`glossary.json`、`reading-state.json`、`cache/`、`translations/`），已被 `.gitignore` 忽略，可用 `PANDORA_RSS_DATA_DIR` 改位置 |
 | `fallback-github.json` | GitHub 趋势榜内置快照，首次抓取失败时的兜底 |
