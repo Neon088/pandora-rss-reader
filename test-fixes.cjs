@@ -48,7 +48,20 @@ assert.deepStrictEqual(reader.listSources().map((s) => s.id), ['feed-b']);
 
 // 5. Loopback / private RSS targets are rejected; RSSHub on loopback is still reachable.
 const http = require('http');
+const net = require('net');
 const local = http.createServer((_req, res) => res.end('<rss><channel><item><title>local</title><link>https://local.test/1</link></item></channel></rss>'));
+// The same local server doubles as an HTTP proxy that supports CONNECT (tunnelled back to itself).
+const connectTargets = [];
+local.on('connect', (req, clientSocket, head) => {
+  connectTargets.push(req.url);
+  const upstream = net.connect(local.address().port, '127.0.0.1', () => {
+    clientSocket.write('HTTP/1.1 200 Connection Established\r\n\r\n');
+    if (head && head.length) upstream.write(head);
+    clientSocket.pipe(upstream).pipe(clientSocket);
+  });
+  upstream.on('error', () => clientSocket.destroy());
+  clientSocket.on('error', () => upstream.destroy());
+});
 local.listen(0, '127.0.0.1', async () => {
   const port = local.address().port;
   const isolatedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rss-reader-test-local-'));
@@ -86,8 +99,8 @@ local.listen(0, '127.0.0.1', async () => {
     assert.strictEqual(hub.items.length, 1);
     assert.strictEqual(hub.items[0].itemKey, localReader.getItemStateKey('feed-hub', hub.items[0]));
 
-    // A configured local HTTP proxy receives an absolute-form HTTP request; it must not be bypassed
-    // or accidentally pinned to the validated feed IP.
+    // A configured local HTTP proxy must not be bypassed, and for a user-supplied (public) feed it must
+    // be handed the locally validated IP (CONNECT ip:80), never the host name for it to resolve itself.
     fs.writeFileSync(path.join(isolatedDir, 'config.json'), JSON.stringify({ rsshubBase: 'http://127.0.0.1:' + port, upstreamProxy: 'http://127.0.0.1:' + port }));
     fs.writeFileSync(path.join(isolatedDir, 'sources.json'), JSON.stringify([
       { id: 'feed-hub', name: 'Local Hub', type: 'rsshub', path: '/local' },
@@ -100,6 +113,8 @@ local.listen(0, '127.0.0.1', async () => {
     const proxied = await localReader.loadFeed('feed-proxied', true);
     assert.strictEqual(proxied.items.length, 1);
     assert.strictEqual(proxied.items[0].title, 'local');
+    assert.strictEqual(connectTargets.length, 1, 'public HTTP feed must be tunnelled through the proxy');
+    assert.ok(/^(\d+\.\d+\.\d+\.\d+|\[[0-9a-f:]+\]):80$/i.test(connectTargets[0]), 'proxy must receive the validated IP, got ' + connectTargets[0]);
     console.log('HTTP proxy request routing ok');
 
     // Background retry is no longer suppressed in plugin mode, and disposal is exposed.

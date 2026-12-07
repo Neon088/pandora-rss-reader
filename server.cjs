@@ -259,11 +259,7 @@ class Socks5HttpsAgent extends https.Agent {
     const servername = String(this.servername || options.servername || options.hostname || options.host || '').replace(/^\[|\]$/g, '');
     socks5Connect(this.proxy, host, Number(options.port || 443), (error, socket) => {
       if (error) return done(error);
-      const tlsOptions = { socket };
-      if (!net.isIP(servername)) tlsOptions.servername = servername;
-      const secureSocket = tls.connect(tlsOptions);
-      secureSocket.once('secureConnect', () => done(null, secureSocket));
-      secureSocket.once('error', done);
+      startTlsOverTunnel(socket, servername, done);
     });
     return undefined;
   }
@@ -304,32 +300,57 @@ function proxyAuthorization(proxy) {
   if (!proxy || (!proxy.username && !proxy.password)) return '';
   return 'Basic ' + Buffer.from(decodeURIComponent(proxy.username) + ':' + decodeURIComponent(proxy.password)).toString('base64');
 }
+/* Open an HTTP CONNECT tunnel through `proxy` to targetHost:targetPort and hand back the raw socket. */
+function httpConnectTunnel(proxy, targetHost, targetPort, callback) {
+  const done = once(callback);
+  const headers = {};
+  const authorization = proxyAuthorization(proxy);
+  if (authorization) headers['Proxy-Authorization'] = authorization;
+  const host = String(targetHost).replace(/^\[|\]$/g, '');
+  const connectHost = host.includes(':') ? '[' + host + ']' : host;
+  const tunnel = http.request({ method: 'CONNECT', host: proxy.hostname.replace(/^\[|\]$/g, ''), port: proxy.port ? Number(proxy.port) : 80, path: connectHost + ':' + targetPort, headers, timeout: 9000 });
+  tunnel.once('connect', (res, socket, head) => {
+    if (res.statusCode !== 200) {
+      socket.destroy();
+      done(new Error('代理 CONNECT 失败：HTTP ' + res.statusCode));
+      return;
+    }
+    if (head && head.length) socket.unshift(head);
+    done(null, socket);
+  });
+  tunnel.once('timeout', () => tunnel.destroy(new Error('代理连接超时')));
+  tunnel.once('error', done);
+  tunnel.end();
+}
+/* Start TLS on an already-tunnelled socket. Certificate verification and SNI use the original host
+   name, even when the tunnel itself was opened to a validated IP address. */
+function startTlsOverTunnel(socket, servername, done) {
+  const name = String(servername || '').replace(/^\[|\]$/g, '');
+  const options = { socket, host: name };
+  if (name && !net.isIP(name)) options.servername = name;
+  const secureSocket = tls.connect(options);
+  secureSocket.once('secureConnect', () => done(null, secureSocket));
+  secureSocket.once('error', done);
+}
 class UpstreamHttpsProxyAgent extends https.Agent {
   constructor(proxy, targetAddress, servername) { super({ keepAlive: false }); this.proxy = proxy; this.targetAddress = targetAddress || ''; this.servername = servername || ''; }
   createConnection(options, callback) {
     const done = once(callback);
-    const proxy = this.proxy;
     const targetHost = this.targetAddress || options.hostname || options.host;
-    const targetPort = Number(options.port || 443);
-    const headers = {};
-    const authorization = proxyAuthorization(proxy);
-    if (authorization) headers['Proxy-Authorization'] = authorization;
-    const connectHost = targetHost.includes(':') ? '[' + targetHost + ']' : targetHost;
-    const tunnel = http.request(proxy, { method: 'CONNECT', host: proxy.hostname, port: proxy.port ? Number(proxy.port) : 80, path: connectHost + ':' + targetPort, headers, timeout: 9000 });
-    tunnel.once('connect', (res, socket, head) => {
-      if (res.statusCode !== 200) {
-        socket.destroy();
-        done(new Error('代理 CONNECT 失败：HTTP ' + res.statusCode));
-        return;
-      }
-      if (head && head.length) socket.unshift(head);
-      const secureSocket = tls.connect({ socket, servername: this.servername || options.servername || targetHost });
-      secureSocket.once('secureConnect', () => done(null, secureSocket));
-      secureSocket.once('error', done);
+    httpConnectTunnel(this.proxy, targetHost, Number(options.port || 443), (error, socket) => {
+      if (error) return done(error);
+      startTlsOverTunnel(socket, this.servername || options.servername || options.hostname || targetHost, done);
     });
-    tunnel.once('timeout', () => tunnel.destroy(new Error('代理连接超时')));
-    tunnel.once('error', done);
-    tunnel.end();
+    return undefined;
+  }
+}
+/* Plain-HTTP target through an HTTP proxy, pinned to a validated IP. An absolute-form request
+   (GET http://ip/...) would make the proxy replace the Host header with the IP (RFC 9112 3.2.2), which
+   breaks virtual hosting; tunnelling with CONNECT ip:80 keeps the original Host header intact. */
+class UpstreamHttpProxyTunnelAgent extends http.Agent {
+  constructor(proxy, targetAddress) { super({ keepAlive: false }); this.proxy = proxy; this.targetAddress = targetAddress || ''; }
+  createConnection(options, callback) {
+    httpConnectTunnel(this.proxy, this.targetAddress || options.hostname || options.host, Number(options.port || 80), callback);
     return undefined;
   }
 }
@@ -465,22 +486,32 @@ async function requestOnce(urlStr, opts = {}, redirects = 0) {
       res.on('aborted', () => finish(new Error('上游响应提前中断')));
       res.on('error', finish);
     };
+    /* SSRF: for user-supplied targets (publicTarget) the host name was resolved locally and every answer
+       checked to be public. Whatever the transport, the connection must go to one of those checked
+       addresses; letting a proxy resolve the name again would reopen DNS-rebinding into the LAN as
+       seen from the proxy. So proxies always receive the validated IP, while SNI, certificate checks
+       and the Host header keep the original host name. */
+    const pinnedAddress = publicTargetAddresses?.length ? publicTargetAddresses[0].address : '';
+    const requestOptions = { headers, timeout: opts.timeout || 9000 };
     if (useProxy && /^socks5:?$/i.test(String(proxy.protocol))) {
-      /* SOCKS5 proxies speak their own handshake; route both HTTP and HTTPS targets through it. */
-      const agent = u.protocol === 'https:' ? new Socks5HttpsAgent(proxy, '', u.hostname) : new Socks5HttpAgent(proxy, '');
-      req = mod.get(u, { headers, timeout: opts.timeout || 9000, agent }, onResponse);
+      /* SOCKS5: CONNECT with ATYP IPv4/IPv6 (the pinned address) instead of ATYP DOMAINNAME. */
+      requestOptions.agent = u.protocol === 'https:' ? new Socks5HttpsAgent(proxy, pinnedAddress, u.hostname) : new Socks5HttpAgent(proxy, pinnedAddress);
+      req = mod.get(u, requestOptions, onResponse);
+    } else if (useProxy && u.protocol === 'http:' && pinnedAddress) {
+      /* HTTP proxy, plain-HTTP public target: CONNECT pinnedIP:port, then speak HTTP inside the tunnel. */
+      requestOptions.agent = new UpstreamHttpProxyTunnelAgent(proxy, pinnedAddress);
+      req = http.get(u, requestOptions, onResponse);
     } else if (useProxy && u.protocol === 'http:') {
+      /* Built-in trusted endpoints only (no publicTarget): classic absolute-form proxy request. */
       const proxyHeaders = Object.assign({}, headers, { Host: u.host });
       const authorization = proxyAuthorization(proxy);
       if (authorization) proxyHeaders['Proxy-Authorization'] = authorization;
       const proxyRequestOptions = { path: u.href, headers: proxyHeaders, timeout: opts.timeout || 9000 };
       req = http.get(proxy, proxyRequestOptions, onResponse);
     } else {
-      const requestOptions = { headers, timeout: opts.timeout || 9000 };
       if (useProxy && u.protocol === 'https:') {
-        /* The CONNECT tunnel resolves the target itself, so a pinned answer is not available there;
-           the guard already ran before the tunnel opened. */
-        requestOptions.agent = new UpstreamHttpsProxyAgent(proxy, publicTargetAddresses?.[0]?.address, u.hostname);
+        /* HTTP proxy, HTTPS target: CONNECT pinnedIP:443 (host name only when nothing was pinned). */
+        requestOptions.agent = new UpstreamHttpsProxyAgent(proxy, pinnedAddress, u.hostname);
       } else if (publicTargetAddresses?.length) {
         /* Pin the address that was just validated so a second DNS answer can't redirect the request
            into the LAN (DNS rebinding). */

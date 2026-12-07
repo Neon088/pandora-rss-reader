@@ -17,7 +17,10 @@ const os = require('os');
 const path = require('path');
 
 const FAKE_DNS = {
-  'feed.example-public.test': [{ address: '93.184.216.34', family: 4 }]
+  'feed.example-public.test': [{ address: '93.184.216.34', family: 4 }],
+  // DNS-rebinding style answers: a public-looking name that resolves into the LAN / loopback.
+  'rebind.example-public.test': [{ address: '10.0.0.5', family: 4 }],
+  'mixed.example-public.test': [{ address: '93.184.216.34', family: 4 }, { address: '127.0.0.1', family: 4 }]
 };
 const realLookup = dns.promises.lookup.bind(dns.promises);
 dns.promises.lookup = async (hostname, options) => {
@@ -33,10 +36,78 @@ function startTarget() {
     const seen = [];
     const server = http.createServer((req, res) => {
       seen.push({ host: req.headers.host, url: req.url });
+      if (req.url === '/redirect-private') {
+        res.writeHead(302, { location: 'http://127.0.0.1:9/private' });
+        res.end();
+        return;
+      }
+      if (req.url === '/redirect-rebind') {
+        res.writeHead(302, { location: 'http://rebind.example-public.test/x' });
+        res.end();
+        return;
+      }
       res.setHeader('content-type', 'text/html');
       res.end(ARTICLE);
     });
     server.listen(0, '127.0.0.1', () => resolve({ server, port: server.address().port, seen }));
+  });
+}
+
+/* Captures the TLS ClientHello and records its SNI host name, then hangs up (no TLS server needed). */
+function startSniCapture() {
+  return new Promise((resolve) => {
+    const names = [];
+    const server = net.createServer((socket) => {
+      let buffer = Buffer.alloc(0);
+      socket.on('error', () => {});
+      socket.on('data', (chunk) => {
+        buffer = Buffer.concat([buffer, chunk]);
+        if (buffer.length < 5 || buffer.length < 5 + buffer.readUInt16BE(3)) return;
+        names.push(readSni(buffer));
+        socket.destroy();
+      });
+    });
+    server.listen(0, '127.0.0.1', () => resolve({ server, port: server.address().port, names }));
+  });
+}
+function readSni(record) {
+  try {
+    let i = 5 + 4 + 2 + 32;
+    i += 1 + record[i];
+    i += 2 + record.readUInt16BE(i);
+    i += 1 + record[i];
+    const end = i + 2 + record.readUInt16BE(i);
+    i += 2;
+    while (i + 4 <= end) {
+      const type = record.readUInt16BE(i);
+      const length = record.readUInt16BE(i + 2);
+      if (type === 0) return record.subarray(i + 9, i + 9 + record.readUInt16BE(i + 7)).toString();
+      i += 4 + length;
+    }
+  } catch {}
+  return '';
+}
+
+/* Minimal HTTP proxy that only supports CONNECT and forwards every tunnel to a local port. */
+function startHttpConnectProxy({ forwardPort }) {
+  return new Promise((resolve) => {
+    const log = [];
+    const server = http.createServer((req, res) => {
+      log.push({ absoluteForm: req.url });
+      res.statusCode = 502;
+      res.end('absolute-form requests are not expected here');
+    });
+    server.on('connect', (req, clientSocket, head) => {
+      log.push({ connect: req.url });
+      const upstream = net.connect(forwardPort, '127.0.0.1', () => {
+        clientSocket.write('HTTP/1.1 200 Connection Established\r\n\r\n');
+        if (head && head.length) upstream.write(head);
+        clientSocket.pipe(upstream).pipe(clientSocket);
+      });
+      upstream.on('error', () => clientSocket.destroy());
+      clientSocket.on('error', () => upstream.destroy());
+    });
+    server.listen(0, '127.0.0.1', () => resolve({ server, port: server.address().port, log }));
   });
 }
 
@@ -161,6 +232,75 @@ async function main() {
       const denied = await loaded.reader.getArticle('http://feed.example-public.test/auth');
       assert.ok(/认证失败/.test(denied.message), 'wrong password must surface an auth error, got: ' + denied.message);
       console.log('SOCKS5 username/password auth ok');
+    }
+
+    // 4. SSRF through SOCKS5: the proxy gets the locally validated IP (ATYP 0x01), not the host name.
+    {
+      const socks = await startSocks({ forwardPort: target.port });
+      servers.push(socks.server);
+      const { reader, dir } = loadReader({ upstreamProxy: 'socks5://127.0.0.1:' + socks.port });
+      dirs.push(dir);
+      const ok = await reader.getArticle('http://feed.example-public.test/pinned');
+      assert.ok(!ok.message, ok.message);
+      assert.deepStrictEqual(socks.log[0], { atyp: 0x01, host: '93.184.216.34', port: 80 }, 'SOCKS5 must CONNECT to the validated IPv4 address');
+      assert.strictEqual(target.seen.at(-1).host, 'feed.example-public.test', 'Host header keeps the site name');
+
+      for (const name of ['rebind.example-public.test', 'mixed.example-public.test']) {
+        const before = socks.log.length;
+        const blocked = await reader.getArticle('http://' + name + '/x');
+        assert.ok(/非公网/.test(blocked.message), name + ' must be refused, got: ' + blocked.message);
+        assert.strictEqual(socks.log.length, before, name + ': nothing may reach the proxy');
+      }
+
+      // A redirect to a private address is re-validated before the next hop reaches the proxy.
+      const before = socks.log.length;
+      for (const pathName of ['/redirect-private', '/redirect-rebind']) {
+        const redirected = await reader.getArticle('http://feed.example-public.test' + pathName);
+        assert.ok(/本机|内网|非公网|标准端口/.test(redirected.message), pathName + ' must be refused, got: ' + redirected.message);
+      }
+      assert.strictEqual(socks.log.length, before + 2, 'only the first (public) hop of each redirect may reach the proxy');
+      console.log('SOCKS5 SSRF pinning ok');
+    }
+
+    // 5. SOCKS5 + HTTPS: tunnel opened to the IP, TLS SNI still carries the original host name.
+    {
+      const sni = await startSniCapture();
+      servers.push(sni.server);
+      const socks = await startSocks({ forwardPort: sni.port });
+      servers.push(socks.server);
+      const { reader, dir } = loadReader({ upstreamProxy: 'socks5://127.0.0.1:' + socks.port });
+      dirs.push(dir);
+      await reader.getArticle('https://feed.example-public.test/tls');
+      assert.deepStrictEqual(socks.log[0], { atyp: 0x01, host: '93.184.216.34', port: 443 });
+      assert.strictEqual(sni.names[0], 'feed.example-public.test', 'SNI must keep the host name');
+      console.log('SOCKS5 HTTPS pinning + SNI ok');
+    }
+
+    // 6. SSRF through an HTTP proxy: plain HTTP is tunnelled with CONNECT <ip>:80 (Host header intact),
+    //    HTTPS with CONNECT <ip>:443 (SNI intact); rebinding answers never reach the proxy.
+    {
+      const proxy = await startHttpConnectProxy({ forwardPort: target.port });
+      servers.push(proxy.server);
+      const { reader, dir } = loadReader({ upstreamProxy: 'http://127.0.0.1:' + proxy.port });
+      dirs.push(dir);
+      const ok = await reader.getArticle('http://feed.example-public.test/via-http-proxy');
+      assert.ok(!ok.message, ok.message);
+      assert.deepStrictEqual(proxy.log, [{ connect: '93.184.216.34:80' }]);
+      assert.strictEqual(target.seen.at(-1).host, 'feed.example-public.test');
+      const blocked = await reader.getArticle('http://rebind.example-public.test/x');
+      assert.ok(/非公网/.test(blocked.message), blocked.message);
+      assert.strictEqual(proxy.log.length, 1, 'rebinding target must not reach the HTTP proxy');
+
+      const sni = await startSniCapture();
+      servers.push(sni.server);
+      const tlsProxy = await startHttpConnectProxy({ forwardPort: sni.port });
+      servers.push(tlsProxy.server);
+      const loaded = loadReader({ upstreamProxy: 'http://127.0.0.1:' + tlsProxy.port });
+      dirs.push(loaded.dir);
+      await loaded.reader.getArticle('https://feed.example-public.test/tls');
+      assert.deepStrictEqual(tlsProxy.log, [{ connect: '93.184.216.34:443' }]);
+      assert.strictEqual(sni.names[0], 'feed.example-public.test');
+      console.log('HTTP proxy SSRF pinning (CONNECT to IP, Host/SNI preserved) ok');
     }
 
     console.log('proxy checks passed');
