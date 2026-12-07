@@ -1,0 +1,288 @@
+# Pandora RSS Reader
+
+Pandora RSS Reader 是一个面向 DSH 的共享 RSS 阅读器，同时可独立作为 Node Web 服务运行。两种模式共用同一套前端与后端逻辑。
+
+## 功能概览
+
+- **五种订阅源**：GitHub Trending、HelloGitHub 月刊 / 开源精选、RSSHub 路由、任意 RSS 2.0 / Atom
+- **GitHub 条目直读项目 README**：marked（GFM）渲染 + DOMPurify 清洗，内嵌 HTML、图片、表格、代码块都支持；
+  README 里的中文 / 其它语言版本链接可点击后在阅读器内直接打开
+- **全文抓取**：摘要型 RSS 自动回源抓全文；Hacker News 条目经 HN API 补全后提取原文正文
+- **AI 正文翻译**：OpenAI 兼容 / 百度 / DeepL / Google Cloud Translation，多引擎多语言译本本地缓存
+- **术语表中文描述**：随榜单下发，前端不写死字典
+- **三层缓存 + 离线兜底**：浏览器本地 → 磁盘 → 内存；抓取失败回退旧数据并后台重试，首抓失败有内置快照
+- **阅读体验**：三栏可调布局、专注全屏、目录面板、逐项浏览、字号 / 行距 / 版心调节、浅深主题、键盘操作
+- **收藏 / 已读 / 未读**：状态落盘到后端，可与 agent 共用
+
+## DSH 插件模式
+
+工作区现在包含 DSH 插件入口和 Web 面板：Host 半边复用 DSH 自己的 `webServer` 挂载路由，不另开 RSS 端口；客户端在侧栏注册「Pandora RSS Reader」面板；Host 同时注册 `rss_reader` agent 工具。页面和 agent 工具共用一份订阅、收藏与已读数据。
+
+插件数据默认保存在 `~/.pandora-rss-reader/`（Windows 为用户目录下 `.pandora-rss-reader`），包括订阅、配置、缓存和 `reading-state.json`。插件不会在 DSH 关闭时刷新；打开面板或 agent 查询时按需读取缓存或抓取上游。`server.cjs` 与 `start.cmd` 同时承担独立运行模式的入口与后端核心，两种模式共用同一套前端与后端逻辑。
+
+本插件已通过 `link:` 方式接入 DSH profile（`package.json` 中 `"pandora-rss-reader": "link:<此目录>"`），
+改动源码后需重启 DSH 宿主生效。
+
+### Agent 工具 `rss_reader`
+
+支持 `list_sources`、`list_items`、`get_item`、`get_current_item`、`refresh_source`、`set_item_state`、`mark_all_read`。`list_items` 可按关键词过滤并筛选未读/收藏；标记已读和收藏会写入阅读器共用状态。`refresh_source` 会真正回源抓取一次（不是只清缓存），失败时直接报错；`mark_all_read` 可选传 `sourceId`，只标记该源。`get_current_item` 返回用户当前在面板里选中的文章，供 agent 做摘要、解释或翻译。
+
+- 每条返回的条目都带稳定的 `itemKey`（由订阅源与条目标识生成，格式 `v2:["源id","条目id"]`），同一条目出现在两个源时状态互不影响。
+- `set_item_state` 必须传 `itemKey`（不要再传裸 `itemId`）；`refresh_source` 必须传 `sourceId`，刷新失败会直接报错而不是返回空列表；`get_item` 需要 `sourceId`，避免同 ID 条目歧义。
+- 无订阅源时 `list_items` 返回空列表而非报错。
+
+### 包文件
+
+- `package.json`、`cordis.patch.yml`：DSH 插件包和 profile 注入配置。
+- `index.js`：Host 侧 API、共享数据、agent 工具注册。
+- `client.js`：DSH 侧栏入口。
+- `lib/parse-feed.cjs`：基于 `xml2js` 的 RSS/Atom 解析器。
+
+## 独立运行模式
+
+双击 `start.cmd`，或在目录里执行：
+
+```
+node server.cjs
+```
+
+然后打开 **http://127.0.0.1:8790/**。
+
+启动时终端会打印：源数量、RSSHub 地址、token 状态。独立模式下数据目录就是本目录（`reading-state.json`、`cache/`、`translations/` 都落在这里）。
+
+## 设置页面
+
+点击顶栏 **⚙ 设置** 打开设置面板。面板目前有两个标签页：
+
+| 标签 | 内容 |
+|---|---|
+| **订阅源** | 查看、切换和删除已有源；添加 RSSHub、GitHub Trending、HelloGitHub 或普通 RSS/Atom 源。添加后会自动切换到新源；普通 RSS 地址必须指向公网 HTTP/HTTPS（本机、内网、localhost 会被拒绝），RSSHub 类型仍可连本机 RSSHub |
+| **后端** | RSSHub 地址、上游 HTTP 代理、缓存时长、GitHub token、正文翻译服务与语言配置，以及服务状态 |
+
+阅读区上方的 **Aa** 控件用于调整内容字号（正文与 README）、左栏字号（订阅源与条目列表两列）、行距和版心；左侧两列还有最小宽度限制，拖到下限后不再继续收窄。主题按钮独立控制浅色/深色主题。阅读显示模式保存在当前浏览器。后端设置保存后即时生效并清理相关缓存；修改独立服务端口需要重启服务。
+
+> 代理测试优先查询出口 IP；若 IP 回显服务被网络策略拒绝，会改用 Hacker News RSS 验证代理连通性，并提示「出口 IP 查询受限」。支持 `http://127.0.0.1:7890`、`http://proxy.example.com:8080` 和带认证的 `http://用户名:密码@proxy.example.com:8080`；HTTPS 目标使用 HTTP CONNECT 隧道；本机地址自动直连。暂不支持 SOCKS5。代理凭据会保存在后端配置中，界面只显示不含用户名和密码的地址提示；清空代理请点「清除代理」。设置中的「测试代理」会通过当前输入或已保存的代理查询出口 IP；若回显服务返回 403，会用 Hacker News RSS 做连通性兜底。此设置不代理 AI 正文翻译服务请求。
+
+## 添加源
+
+### 方式一：页面里加（推荐）
+
+点击左侧「添加订阅源」或 **⚙ → 订阅源**，选择源类型并填写所需信息，再点「添加并切换」。普通 RSS/Atom 源填写完整 HTTP/HTTPS feed 地址；RSSHub 源填写路由路径。
+
+**推荐源（一键订阅 / 取消）**：打开 **⚙ → 推荐源** 标签页，会列出常用 RSS 源并标出各自的订阅地址；点「订阅」一键加入，已订阅的源显示「取消订阅」，点一下即可移除。推荐列表来自包内 [recommended-sources.json](recommended-sources.json)，可自行增删。
+
+源列表保存在后端数据目录，重启后仍在。设置页中的源列表可以切换或删除订阅源；左侧栏源项旁的删除按钮也可使用。删除所有源后，阅读器会保留空列表并显示添加引导，不会在重启时自动恢复默认源。
+
+### 方式二：直接编辑 `sources.json`
+
+```json
+{
+  "id": "my-feed",
+  "name": "我的订阅",
+  "type": "rss",
+  "url": "https://example.com/feed.xml",
+  "icon": "M",
+  "color": "#5566e8"
+}
+```
+
+改完重启后端生效。
+
+### 五种源类型
+
+| type | 说明 | 填什么 |
+|---|---|---|
+| `github` | 后端直接抓 `github.com/trending` 并解析（**不需要 token**） | `/trending?since=daily`、`/trending?since=weekly`、`/trending/python?since=daily` |
+| `hellogithub` | **直连 HelloGitHub 官网**，从页面 `__NEXT_DATA__` 取月刊数据（**不依赖 RSSHub**），带项目截图和中英描述 | 留空自动抓最近 3 期，或填期号如 `128,127` |
+| `hellogithub-home` | **直连官方 API** `api.hellogithub.com/v1/` 取开源精选（**不依赖 RSSHub**），带作者头像、点击/评论数、语言和中英简介 | 留空取 2 页（40 个），或配置 `pages` |
+| `rsshub` | 可选地代理本机 RSSHub 路由 | 已安装 RSSHub 时填 `/hckrnews/10` 等；不需要 RSSHub 时选 `rss` 类型直连公开 feed |
+| `rss` | 任意 RSS 2.0 / Atom 地址 | 完整 URL，如 `https://hellogithub.com/rss` |
+
+> 「HelloGitHub 月刊」用 `hellogithub` 类型、「HelloGitHub 开源精选」用 `hellogithub-home` 类型，
+> 两者都**不再经过 RSSHub**，所以本机 RSSHub 服务挂了也能打开。
+> 官网也抓不到时会回落显示 [fallback-hellogithub.json](fallback-hellogithub.json) 内置的第 128 期快照。
+>
+> 项目截图来自 `img.hellogithub.com`（注意不是 `hellogithub.com`），第 128 期 41 个项目里 35 个有截图，
+> 其余 6 个官网本身就没上传图，页面会自动隐藏图片位而不是显示破图。
+
+后端对每个源缓存 5 分钟（可在 **⚙ → 后端** 里改），顶栏 `⟳` 会强制刷新。
+
+## README 原始说明
+
+GitHub 趋势榜这类条目，阅读区不再显示「内容速览」那套自动拼装的摘要，而是**直接抓项目自己的 README**：
+
+- 后端 `GET /api/readme?owner=&repo=&file=` 先去 GitHub API 问默认分支，再依次尝试
+  `README.md / readme.md / README.markdown / README.rst / README.txt / README`；
+  传 `file` 时按该路径取（支持子目录，如 `docs/USAGE.md`，遍历路径会被拒绝）
+- 拿到 Markdown 后由前端用 **marked 18.4.0（GFM，与 GitHub 同语法）** 渲染，
+  再经 **DOMPurify 3.5.1** 清洗：标题、段落、粗斜体、行内代码、围栏代码块、引用、
+  有序/无序列表、表格、任务列表、分割线、链接和图片都支持
+- **README 里内嵌的 HTML 也能渲染**：`<div align="center">`、`<table>`、`<img>`、`<picture>`、
+  `<details>` 等标签由 marked 保留、DOMPurify 按白名单清洗；危险属性与协议被剥离
+- **相对路径图片会自动改写**成 `https://raw.githubusercontent.com/<owner>/<repo>/<branch>/<path>`，
+  否则 README 里的 `./images/logo.png` 全是破图
+- **相对文档链接在阅读器内打开**：指向 `.md/.markdown/.rst/.txt` 的相对链接（含裸文件名如
+  `README.zh.md`、子目录路径如 `docs/USAGE.md`）会被改造成内部链接，点击后在阅读器里加载该文件，
+  不跳转外部浏览器——这样 README 自带的中文版/其它语言版可以直接读和翻译。其余相对链接
+  补全为仓库 `blob` 地址后新标签打开
+- 安全：渲染结果一律过 DOMPurify，`<script>`、`onerror`/`onload`/`onclick` 等事件属性、
+  `javascript:` 协议、`<iframe>`/`<svg onload>` 等都会被剥离（已在真实浏览器中逐项实测）；
+  服务端 CSP 另限制外部脚本与对象加载
+- README 在服务端内存里缓存 30 分钟，前端还会在本次会话里再缓存一份，来回切条目不会重复请求
+- 抓不到 README 时显示提示和一个「去 GitHub 查看 ↗」链接，不会白屏
+- `.rst` / 无扩展名这类非 Markdown 的 README 会按等宽预格式文本显示，不做 Markdown 解析
+
+## 译文（术语表）
+
+GitHub 趋势榜的仓库描述由后端的**术语表** [glossary.json](glossary.json) 提供中文，并随返回数据一起下发
+（字段 `descZh`）。这样翻译能跟着榜单走 —— 前端写死字典永远追不上每天都在变的热门榜。
+
+- 后端在 `fetchSource()` 里用 `applyGlossary()` 给每条项目补上 `descZh`，`/api/feed` 一并返回
+- `GET /api/glossary` 查看全部词条，`POST /api/glossary` 传入 `{"仓库名": "中文描述"}` 批量补充
+  （会落盘、并清掉内存缓存让下次请求立即生效）
+- 顶栏有个译文状态徽标：全都有译文显示绿色的「译文完整 N 条」，有缺失显示橙色的「N 条待翻译」
+- `中文` 模式下若某条确实没有译文，会显示原文并标一行「暂无中文译文」，不会假装已翻译
+
+## 结构化内容（HelloGitHub 月刊等）
+
+有些源的一篇条目本身就是一整期内容（比如 HelloGitHub 月刊，一期 40 多个项目）。
+后端把它解析成结构化数据（`sections` → `projects`），阅读区用 **JS masonry 瀑布流**呈现：
+按容器宽度分成 1–3 列，每个项目依次落到当前最短的列，高度随内容自然变化，
+带**项目截图**、序号、项目名、Stars / Forks / Watch、中文简介和英文原文，**不再按语言分组**。
+窗口缩放 / 拖动分割线 / 展开目录时会重排列数。`hellogithub` 类型源直接提供官网的项目截图和中英描述。
+
+**单个项目的跳转**：项目名本身就是可点链接（带 `↗`），点条目空白处也会打开对应仓库，指向该期数据里真实的 GitHub 地址。
+不再放重复的「在 GitHub 打开」按钮；阅读区顶部工具条保留一个「打开本期原文 ↗」指向整期页面。
+
+**顶部固定工具条**：阅读区最上方有一条 `position:sticky` 的工具条，滚动长文时一直可见。
+左侧是三个操作按钮（打开本期原文 / 收藏 / 复制标题），**右上角是目录按钮 `☰`**。
+切到逐项浏览时，按钮会自动变成「在 GitHub 打开 ↗」「复制项目名」，链接指向当前项目。
+
+工具条会按阅读区宽度自适应（用 `ResizeObserver` 监听，缩放窗口或展开目录面板都会重算）：
+≥520px 显示完整文案，<520px 缩成「打开 ↗ / 收藏 / 复制」，<330px 只留图标 `↗ ☆ ⧉`，
+目录按钮始终固定在最右、不会被挤出。窗口 ≤760px 时顶栏也会自动精简（隐藏搜索框、状态徽标、
+语言版本快切与重复的 `Aa`；语言版本在阅读工具栏切换，`Aa` 仍可打开阅读设置），避免缩放后按钮互相挤压。
+
+**本期目录**：点阅读区右上角的 `☰` 打开右侧目录。目录是**并排面板**（正文自动让出空间，不遮挡），
+左缘有可拖的宽度条（双击复位、宽度会记住）。
+里面直接列出本期全部项目名称（带序号），**不写语言分组**；点任一项目名会滚动到对应卡片并高亮，
+在逐项浏览模式下则直接切到该项目。
+
+**逐项浏览**：卡片视图右上角有 `本期卡片 / 逐项浏览 41 个` 切换。切到「逐项浏览」后，左侧列表会展开成 41 个独立项目条目
+（可搜索、按 Stars 排序、按语言筛选），点任一条阅读区显示该项目的详情，项目标题本身即可跳转；
+`j` / `k` 可在项目间切换，左上角「← 返回分组视图」可退回整期视图。
+
+其它普通 RSS 条目仍按原来的正文段落渲染，目录也保留通用的大纲条目。
+
+## GitHub token 怎么配
+
+**推荐在 ⚙ → 后端 里直接填**，保存后立即生效（会写进 `config.json` 并清缓存），不用手改文件。
+
+分两个地方，用途不同，**都可以不配**：
+
+### 1. 本阅读器：`config.json` 的 `githubToken`
+
+在 **⚙ → 后端 → GitHub token** 粘贴即可（也可以手动改 [config.json](config.json) 后重启）。
+设置页里已配置时只显示末四位掩码，输入框留空表示不修改，另有「清除 token」按钮。
+
+填上后，后端抓 GitHub Trending 页面时会带 `Authorization: Bearer <token>`，避免匿名请求被限流；
+也为以后接 GitHub API（补全 topics / license / 贡献者）留好入口。**留空也能正常看趋势榜**，因为
+`github` 类型的源直接解析网页，不走 API。
+
+- 生成：GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained token**
+- 权限：Public Repositories 只读即可，**不要勾任何写权限**
+- 保存后 `/api/health` 的 `hasToken` 会变成 `true`
+
+### 2. RSSHub 的 `GITHUB_ACCESS_TOKEN`（可选）
+
+只有你想用 RSSHub 的 `/github/trending/daily/any` 这条**路由**时才需要。本阅读器已经内置了
+`github` 类型源，所以通常不必配。若确实要配：
+
+1. 找到这台机器上 RSSHub 的运行目录（本机实例在 `http://127.0.0.1:1200`）
+2. 在其 `.env`（或 docker-compose / 系统环境变量）里加一行：
+   ```
+   GITHUB_ACCESS_TOKEN=ghp_xxxxxxxxxxxxxxxxxxxx
+   ```
+3. 重启 RSSHub
+4. 验证：浏览器打开 `http://127.0.0.1:1200/github/trending/daily/any`，返回正常 RSS 即成功
+   （未配置时会返回 503：`GitHub trending RSS is disabled due to the lack of relevant config`）
+5. 回到阅读器，添加一个 `rsshub` 类型源，路径填 `/github/trending/daily/any`
+
+> token 只保存在本机，**不要**贴到聊天、截图或任何公开地方。
+
+## 界面与阅读路径
+
+宽屏使用源列表、条目列表和阅读区三栏布局，并可拖动调整分栏；窄屏在列表与阅读区之间切换。左侧栏提供「全部」「收藏」「未读」视图，收藏和未读视图汇总各订阅源。顶栏提供刷新、搜索和「全部标为已读」（只作用于**当前列表**：当前源或收藏/未读视图，叠加当前搜索词与逐项浏览筛选；按钮悬停提示会显示具体范围和未读数，没有未读时置灰）；阅读工具栏包含打开原文、收藏、翻译正文及 DSH 模式下的 AI 总结等操作。显示语言模式、主题和阅读排版偏好保存在当前浏览器。点击左侧「添加订阅源」或设置中的订阅源标签可以添加源。DSH 模式下，阅读器可把当前文章同步给 `rss_reader` 工具，并从面板打开当前 AI 对话；独立运行模式不提供 DSH 对话功能。GitHub 条目显示仓库 README；普通 RSS/Atom 条目显示来源摘要。Hacker News RSS 的 `description` 只有 Comments 链接，因此阅读器会通过 HN API 取故事网址、作者、分数和讨论数，再尝试提取原文网页正文；若来源不可抓取，会提供原文和 HN 讨论链接。
+
+收藏与已读状态两种模式都通过 `/api/reading-state/*` 写到后端数据目录（独立模式为本目录的 `reading-state.json`，DSH 插件版为 `~/.pandora-rss-reader/`），因此重启进程后仍在、且能与 agent 共用。只有以 `file://` 直接打开页面（后端未启动）时才退回浏览器本地存储。
+
+**专注阅读（顶栏 `▣`）**：不只是隐藏阅读器自己的侧栏，而是调用浏览器 Fullscreen API
+让页面**真正全屏、覆盖整个工作台**，同时把 `#app` 用 `position:fixed; inset:0` 铺满整个视口、
+隐藏顶栏与状态栏，只留阅读区和顶部固定工具条。工具条右侧会出现「退出专注 ✕」（窄屏缩成 `✕`），
+按 `Esc` 或用浏览器自带的退出全屏也会自动同步状态。若页面嵌在 iframe 里、Fullscreen API 被环境
+禁止，仍会以 CSS 覆盖当前视口，并给出提示。
+
+> 说明：`双语 / 中文` 的中文译文来自内置字典（目前覆盖 GitHub Trending 常见仓库）。
+> 其它源的条目没有译文时会回退显示原文，并在阅读区标注「该源暂无中文译文」。
+> 完整正文可通过设置中的「AI 正文翻译」选择 OpenAI 兼容 Chat Completions、百度机器翻译、DeepL 或 Google Cloud Translation，再点阅读工具栏的「翻译正文」。OpenAI 方式填写 API 地址、模型和 API Key；百度方式填写 API Key 与 Secret Key，后端获取并缓存 Access Token，按百度接口 6000 字节限制切段；DeepL 方式填写 API Key 并选择 Free 或 Pro 套餐；Google Cloud Translation 方式填写启用 Cloud Translation API 的项目 API Key。源语言和目标语言可在设置中选择，默认自动检测并翻译为简体中文；阅读工具栏可选择翻译引擎，选择会保存为默认引擎。点「翻译正文」会先查本地缓存，命中时直接打开，不重复请求服务商；换引擎会保存为另一译本。切换到已保存译本只影响当前文章的显示，不会更改全局默认引擎。右侧面板按「引擎 · 目标语言」列出译本，选中后可查看模型与生成时间；目标语言在设置中切换。点「打开已有译本」只读本地译本，未找到时会提示选择引擎并翻译。每次操作最多翻译 30000 字符。
+>
+> 文件保存在数据目录的 `translations/` 下，按「文章标题与文章标识哈希 / 原文版本哈希 / 目标语言 / 引擎与模型」分组；文件内容保留来源语言、目标语言、模型、生成时间和缓存键。目录内文件名便于浏览，缓存键仍负责精确区分服务配置与译文，旧的哈希文件会在读取时继续兼容。
+
+## 缓存（新打开不用重新加载）
+
+一共三层，**越靠前越先命中**：
+
+| 层 | 位置 | 作用 |
+|---|---|---|
+| 浏览器本地缓存 | `localStorage` 的 `rr_feed_<源id>` | 打开页面**立刻**渲染上次看到的内容（顶栏显示「本地缓存 · X 分钟前 · 后台更新中」），然后再静默请求最新数据覆盖；后端临时挂了也能正常看 |
+| Host 磁盘缓存 | 独立版为 `cache/<源id>.json`；DSH 版为 `~/.pandora-rss-reader/cache/` | 每个源抓取成功后落盘，带时间戳；进程重启后仍可在 TTL 内命中 |
+| 服务端内存缓存 | 进程内 `Map` | 同一进程内最快命中 |
+
+- 缓存时长默认 5 分钟，可在 **⚙ → 后端** 改（1–1440 分钟）。
+- 网络抓取失败时：优先返回磁盘/内存里的旧数据并标注 `stale`，同时**30 秒后后台自动重试**，用户不用干等重试超时。独立版和 DSH 插件版都会重试；插件卸载时通过 `cancelBackgroundRefreshes()` 清理计时器，后台重试补上的数据会在下次请求时命中缓存。
+- GitHub 趋势榜还额外有 [fallback-github.json](fallback-github.json) 内置快照：首次抓取就失败时也会立刻有内容，不会 502 白屏。
+- 顶栏 `⟳` 强制刷新（跳过缓存）；**⚙ → 后端** 保存配置或删除源时会清掉对应磁盘缓存。
+- `/api/health` 里的 `cacheFiles` 可以看到当前落盘了几份缓存。
+
+## 离线兜底
+
+独立运行版若后端没启动（或直接用 `file://` 打开页面），页面会先从浏览器本地缓存渲染；连缓存都没有时显示内置的
+14 条 GitHub Trending 快照。DSH 插件版通过宿主提供路由，不需要另启动 RSS 后台。
+
+## 许可
+
+本项目采用**个人使用许可**：允许个人 / 家庭设备范围内免费使用与运行；
+**禁止任何商业使用**（含收费产品、SaaS、付费内部工具、转售、商业广告变现等），
+也禁止公开分发或发布修改版。详见 [LICENSE](LICENSE)。
+
+本软件依赖的第三方组件（marked、DOMPurify、xml2js）仍适用其各自的开源许可证，
+您就这些组件本身享有的权利不受本许可限制。需要商业授权请联系版权人。
+
+## 文件
+
+| 文件 | 作用 |
+|---|---|
+| `server.cjs` | 后端：HTTP 服务、源管理、RSSHub 代理、GitHub Trending 抓取、RSS/Atom 解析、缓存 |
+| `config.json` | 端口、RSSHub 地址、GitHub token、缓存时长 |
+| `sources.json` | 订阅源列表（运行时自动创建 / 修改） |
+| `glossary.json` | 仓库中文译名词表，`POST /api/glossary` 可继续补充 |
+| `cache/` | 服务端磁盘缓存（自动创建，可安全删除，删后下次重新抓取） |
+| `fallback-github.json` | GitHub 趋势榜内置快照，首次抓取失败时的兜底 |
+| `fallback-hellogithub.json` | HelloGitHub 第 128 期内置快照（11 组 41 项目，含截图/中英描述），官网抓不到时的兜底 |
+| `public/index.html` | 前端页面（CSS 由 `build-frontend.cjs` 从 `frontend.css` 注入） |
+| `public/app.js` | 前端逻辑 |
+| `public/vendor/marked.umd.js` | Markdown 渲染引擎（marked 18.4.0，UMD，浏览器全局 `window.marked`）；与 `node_modules/marked` 字节一致，由 audit 校验 |
+| `public/vendor/purify.min.js` | HTML 清洗（DOMPurify 3.5.1，浏览器全局 `window.DOMPurify`）；与 `node_modules/dompurify` 字节一致，由 audit 校验 |
+| `start.cmd` | Windows 一键启动 |
+| `build-frontend.cjs` / `frontend-template.html` | 前端构建源，改 CSS 后重新 `node build-frontend.cjs` |
+| `frontend.css` | 前端样式源（构建时内联进 `public/index.html`） |
+| `lib/parse-feed.cjs` | 基于 `xml2js` 的 RSS/Atom 解析器 |
+| `docs/content-rendering-rules.md` | 内容识别与渲染规则（正文抽取、contentPlan 优先级、README 链接处理、渲染引擎、安全规则） |
+| `test-fixes.cjs` | 回归检查：状态键按源隔离、标记状态、删除源、RSS 本机地址拒绝。运行 `node test-fixes.cjs` |
+| `test-http.cjs` | 独立服务接口集成测试（需先启动 `node server.cjs`） |
+| `test-plugin.mjs` | 插件宿主胶水单测（`isLoopback` 等） |
+| `test-ui.cjs` | 前端契约冒烟测试 |
+| `pnpm-lock.yaml` | 依赖锁文件；干净环境用 `pnpm install --frozen-lockfile` 复现 |
+| `audit.cjs` | 全量自检：静态检查前端 id/函数引用、vendor 完整性、构建号一致性、lockfile 覆盖，并逐个请求正在运行的 Host 接口。运行 `node audit.cjs`（可用 `RSS_AUDIT_BASE` 指定面板地址） |
+| `LICENSE` | 许可协议：个人使用允许，商业使用禁止 |
+| `CHANGELOG.md` | 版本变更记录 |

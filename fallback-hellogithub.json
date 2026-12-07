@@ -1,0 +1,485 @@
+{
+ "source": {
+  "id": "hg-volume",
+  "name": "HelloGitHub 月刊",
+  "type": "hellogithub"
+ },
+ "updatedAt": "2026-12-03T09:04:36.597Z",
+ "items": [
+  {
+   "id": "hg-128",
+   "rank": 1,
+   "title": "《HelloGitHub》第 128 期",
+   "url": "https://hellogithub.com/periodical/volume/128",
+   "desc": "本期收录 41 个开源项目",
+   "date": "2026-11-27T08:11:37",
+   "sections": [
+    {
+     "title": "C 项目",
+     "projects": [
+      {
+       "name": "astroterm",
+       "url": "https://github.com/da-luce/astroterm",
+       "stars": 2596,
+       "forks": 68,
+       "watch": 15,
+       "desc": "终端里的天文馆。这是一款用 C 语言编写的终端星图工具，能用 ASCII 字符实时显示恒星、行星、月亮和星座的位置。它支持自定义日期和地理位置，可以查看过去、现在或未来的星空，还能显示精确的月相和星座连线。",
+       "descEn": "A Planetarium in Your Terminal.This is a terminal star chart tool written in C that uses ASCII characters to display the real-time positions of stars, planets, the Moon, and constellations. It supports custom dates and geographic locations, letting you view the night sky in the past, present, or future, and can also show precise lunar phases and constellation lines.",
+       "image": "https://img.hellogithub.com/i/Hl8vhTCqnMOQmEe_1794485541.png"
+      },
+      {
+       "name": "wireshark",
+       "url": "https://github.com/wireshark/wireshark",
+       "stars": 10344,
+       "forks": 2278,
+       "watch": 300,
+       "desc": "跨平台的网络抓包分析工具。这是一款开源的网络协议分析工具，可实时捕获数据包或读取抓包文件，解析数百种协议，让你看清网络上正在发生的事。它支持数据包过滤、离线分析、着色标记和多种格式导出，提供图形界面及 TShark 命令行工具，适用于 Windows、Linux 和 macOS。",
+       "descEn": "Cross-Platform Network Packet Capture and Analysis Tool.This open-source network protocol analyzer can capture packets in real time or read capture files, decode hundreds of protocols, and help you see exactly what's happening on your network. It supports packet filtering, offline analysis, color-coded highlighting, and exporting in multiple formats. It provides both a graphical interface and the TShark command-line tool, and is available for Windows, Linux, and macOS.",
+       "image": "https://img.hellogithub.com/i/r7X9EwuS4GdmUNg_1794486030.png"
+      }
+     ]
+    },
+    {
+     "title": "C# 项目",
+     "projects": [
+      {
+       "name": "BrimDeck",
+       "url": "https://github.com/MoFeng2223/BrimDeck",
+       "stars": 1002,
+       "forks": 100,
+       "watch": 1,
+       "desc": "查看 AI 编程额度的灵动岛。这是一款用 C# 编写的 Windows 灵动岛工具，可在屏幕顶部查看 Claude、Codex、Cursor 等 AI 编程工具的额度与用量，并集成音乐控制、系统监控、设备电量显示、剪贴板记录等功能。",
+       "descEn": "A Dynamic Island for Checking AI Coding Quotas.This is a Windows Dynamic Island tool written in C#. It lets you check quotas and usage for AI coding tools like Claude, Codex, and Cursor at the top of your screen, and also integrates music controls, system monitoring, device battery display, clipboard history, and more.",
+       "image": "https://img.hellogithub.com/i/uvE8Xrg3cKD9HOo_1795251280.png"
+      },
+      {
+       "name": "DiscImageStudio",
+       "url": "https://github.com/JiaFeiMiao-K-Cat/DiscImageStudio",
+       "stars": 10981,
+       "forks": 430,
+       "watch": 23,
+       "desc": "在光盘上刻出图案的工具。这是一款用 C# 编写的光盘绘图工具，可在兼容的 CD、DVD 和单层蓝光盘上刻出肉眼可见的图案。它支持图层排版、影调调整、盘面预览与镜像导出，提供 Windows 桌面版以及 Linux 和 macOS 的命令行版本。",
+       "descEn": "A Tool for Etching Patterns onto Optical Discs.This is an optical disc drawing tool written in C# that can etch visible patterns onto compatible CDs, DVDs, and single-layer Blu-ray discs. It supports layer layout, tone adjustment, disc surface preview, and image export, and is available as a Windows desktop app as well as command-line versions for Linux and macOS.",
+       "image": "https://img.hellogithub.com/i/I89SRUHTmWc5VON_1795230665.png"
+      }
+     ]
+    },
+    {
+     "title": "C++ 项目",
+     "projects": [
+      {
+       "name": "snow-shot",
+       "url": "https://github.com/mg-chao/snow-shot",
+       "stars": 7680,
+       "forks": 525,
+       "watch": 17,
+       "desc": "免费开源的截图和录屏工具。这是一款适用于 Windows 和 macOS 系统的免费开源截图工具，提供区域截图、滚动长截图、标注、贴图和离线 OCR 文字识别等功能。它能够录屏并导出视频或 GIF 动图，还可以开启 MCP 让 AI 调用截图功能。",
+       "descEn": "Free and Open-Source Screenshot and Screen Recording Tool.A free, open-source screenshot tool for Windows and macOS, featuring region capture, scrolling long screenshots, annotations, pinned images, and offline OCR. It can also record your screen and export videos or animated GIFs, plus you can enable MCP to let AI invoke its screenshot capabilities.",
+       "image": "https://img.hellogithub.com/i/6TWI2JNhPGu4lYH_1795065452.png"
+      }
+     ]
+    },
+    {
+     "title": "Go 项目",
+     "projects": [
+      {
+       "name": "ArcMD",
+       "url": "https://github.com/Ciao1019/ArcMD",
+       "stars": 709,
+       "forks": 43,
+       "watch": 7,
+       "desc": "Arc 风格的 Markdown 编辑器。这是一款用纯 Go 开发的 Markdown 编辑器，借鉴 Arc 浏览器的侧边栏与多空间设计，直接读写本地文件。它支持所见即所得编辑、12 种手绘标注、双向链接与 PDF 导出，适用于 Windows、macOS 和 Linux 平台。",
+       "descEn": "Arc-Style Markdown Editor.A Markdown editor written in pure Go, inspired by Arc browser's sidebar and multi-space design, with direct local file read/write. It offers WYSIWYG editing, 12 types of hand-drawn annotations, bidirectional links, and PDF export, and runs on Windows, macOS, and Linux.",
+       "image": "https://img.hellogithub.com/i/MDfNEplIT8mHGJd_1795435749.png"
+      },
+      {
+       "name": "cups-web",
+       "url": "https://github.com/hanxi/cups-web",
+       "stars": 1610,
+       "forks": 199,
+       "watch": 9,
+       "desc": "把家用打印机变成网络打印服务。这是一款基于通用打印系统实现的网页打印工具，可通过浏览器上传文件，向家用 USB 打印机下发打印任务。它支持 PDF、图片和 Office 文档打印，提供打印预览、多用户管理和打印记录查询，可用 Docker 部署，适合家庭和小型办公室使用。",
+       "descEn": "Turn Your Home Printer into a Network Printing Service.This is a web-based printing tool built on a general-purpose printing system. It lets you upload files through a browser and send print jobs to a home USB printer. It supports PDF, image, and Office document printing, offers print preview, multi-user management, and print history lookup, can be deployed with Docker, and is suitable for home and small office use.",
+       "image": "https://img.hellogithub.com/i/F0QEvpD94HPix3T_1795274067.png"
+      },
+      {
+       "name": "gatus",
+       "url": "https://github.com/TwiN/gatus",
+       "stars": 12939,
+       "forks": 928,
+       "watch": 42,
+       "desc": "可自托管的服务状态监控工具。这是一款用 Go 编写的服务监控工具，能够定期检查服务健康状况，并通过网页展示运行状态。它支持用 YAML 配置检查规则，可根据状态码、响应时间、返回内容和证书有效期判断异常，通过 Slack、Teams 等渠道发送告警，支持 Docker 部署。",
+       "descEn": "Self-Hostable Service Status Monitoring Tool.This is a service monitoring tool written in Go that periodically checks service health and displays operational status on a web page. It supports YAML-based check configuration, can detect issues based on status codes, response times, response content, and certificate expiration, sends alerts via Slack, Teams, and other channels, and supports Docker deployment.",
+       "image": "https://img.hellogithub.com/i/Af0gLe2rzK6bRwB_1795276581.jpg"
+      },
+      {
+       "name": "motty",
+       "url": "https://github.com/t8y2/motty",
+       "stars": 2212,
+       "forks": 190,
+       "watch": 4,
+       "desc": "集成 AI 助手的远程连接工具。这是一款用 Go 编写的桌面 SSH 客户端，不依赖 Electron 和内嵌浏览器。它把终端、SFTP 文件面板、端口转发、远程桌面和 AI 助手放在同一个窗口里，支持从 PuTTY、Xshell、MobaXterm 等 11 种工具导入主机，适用于 Windows、macOS 和 Linux 系统。",
+       "descEn": "Remote Connection Tool with Integrated AI Assistant.This is a desktop SSH client written in Go that doesn't rely on Electron or an embedded browser. It brings the terminal, SFTP file panel, port forwarding, remote desktop, and AI assistant together in one window, and supports importing hosts from 11 tools including PuTTY, Xshell, and MobaXterm. It works on Windows, macOS, and Linux.",
+       "image": "https://img.hellogithub.com/i/b0ByKoe95ETzRS2_1795234546.png"
+      },
+      {
+       "name": "mygo",
+       "url": "https://github.com/egoist/mygo",
+       "stars": 7054,
+       "forks": 461,
+       "watch": 18,
+       "desc": "纯 Go 的跨平台桌面开发框架。这是一个纯 Go 编写的桌面应用开发框架，支持用 Web 前端或原生界面构建应用，可生成几 MB 的可执行文件。它无需 cgo，提供系统托盘、全局快捷键和自动更新等功能，支持 Windows、macOS 和 Linux。",
+       "descEn": "A Pure Go Cross-Platform Desktop Development Framework.This is a desktop app development framework written entirely in Go. It supports building applications with either a web frontend or native UI and can produce executables just a few MB in size. It requires no cgo and provides features such as system tray, global hotkeys, and auto-update, with support for Windows, macOS, and Linux.",
+       "image": "https://img.hellogithub.com/i/wiHNKL917gFcRdf_1794137161.png"
+      }
+     ]
+    },
+    {
+     "title": "JavaScript 项目",
+     "projects": [
+      {
+       "name": "canvas-ui",
+       "url": "https://github.com/DavidHDev/canvas-ui",
+       "stars": 5638,
+       "forks": 290,
+       "watch": 17,
+       "desc": "为网页添加交互特效的组件库。这是一个基于 Canvas 的创意组件库，提供流体模拟、玻璃折射、粒子动画等 35 种特效组件，在叠加特效的同时保留文字选择、链接点击等交互。它支持 React、Vue、Svelte 等框架，提供 WebGL 和 WebGPU 两种渲染方式，可通过 shadcn 命令将源码添加到项目中。",
+       "descEn": "A Component Library for Interactive Web Effects.This is a Canvas-based creative component library offering 35 effect components, including fluid simulation, glass refraction, and particle animations. It overlays effects while preserving interactions such as text selection and link clicks. It supports frameworks like React, Vue, and Svelte, provides both WebGL and WebGPU rendering, and lets you add the source code to your project via shadcn commands.",
+       "image": "https://img.hellogithub.com/i/NIv2scHTm4AwWi3_1794140198.gif"
+      },
+      {
+       "name": "ForesightJS",
+       "url": "https://github.com/spaansba/ForesightJS",
+       "stars": 2000,
+       "forks": 43,
+       "watch": 3,
+       "desc": "预测用户意图的网页预加载库。该项目能够根据鼠标移动的方向预测用户要点击哪个链接，在光标移到链接上之前就开始加载目标内容，同时支持键盘导航，在手机上则可在链接进入可视区域或用户刚触碰链接时触发预取，减少等待时间。",
+       "descEn": "Web Preloading Library That Predicts User Intent.This project predicts which link a user is about to click based on mouse movement direction and starts loading the target content before the cursor reaches the link. It also supports keyboard navigation. On mobile, prefetching is triggered when a link enters the viewport or as soon as the user touches it, reducing wait time.",
+       "image": "https://img.hellogithub.com/i/PUruYFRbKZQtGBf_1795324208.gif"
+      },
+      {
+       "name": "pixelfx",
+       "url": "https://github.com/patch-gg/pixelfx",
+       "stars": 9640,
+       "forks": 1240,
+       "watch": 28,
+       "desc": "用代码生成的像素游戏特效库。这是一个零依赖的 JavaScript 像素特效库，内置火焰、爆炸、魔法、天气等 200 多种特效与动画。它支持修改配色、镜像和导出精灵图，可直接用于网页游戏或导入 Godot、Unity 等引擎使用，还提供了用于制作新特效的 Claude Code 技能。",
+       "descEn": "Code-Generated Pixel Game VFX Library.This is a zero-dependency JavaScript pixel VFX library with over 200 built-in effects and animations, including fire, explosions, magic, and weather. It supports color customization, mirroring, and sprite sheet export, and can be used directly in web games or imported into engines like Godot and Unity. It also includes a Claude Code skill for creating new effects.",
+       "image": "https://img.hellogithub.com/i/Czx0yj8oXvuiqKp_1794141601.gif"
+      },
+      {
+       "name": "velxio",
+       "url": "https://github.com/davidmonterocrespo24/velxio",
+       "stars": 3988,
+       "forks": 442,
+       "watch": 26,
+       "desc": "浏览器里的开发板与电路模拟器。这是一款开源的开发板与电路仿真工具，可在浏览器中编写代码、连接元件和运行程序，无需实体硬件。它支持 Arduino、ESP32 和 Raspberry Pi Pico 等开发板，提供 150 多种交互式电子元件、串口监视器和示波器，还可通过 Docker 自部署。",
+       "descEn": "Development Boards and Circuit Simulator in the Browser.An open-source development board and circuit simulation tool that lets you write code, wire up components, and run programs directly in your browser - no physical hardware required. It supports boards like Arduino, ESP32, and Raspberry Pi Pico, offers 150+ interactive electronic components, a serial monitor, and an oscilloscope, and can be self-hosted via Docker.",
+       "image": "https://img.hellogithub.com/i/OS2sYETnDBCm3cM_1794918138.png"
+      },
+      {
+       "name": "web-ocean",
+       "url": "https://github.com/Noniv/web-ocean",
+       "stars": 1150,
+       "forks": 167,
+       "watch": 5,
+       "desc": "浏览器里的实时海面模拟器。这是一个基于 WebGPU 的实时海洋渲染项目，不依赖游戏引擎或渲染库，压缩后的单个 HTML 文件仅 60KB 左右。它能呈现海浪、浪花、海面波光和日落云层，支持自由移动视角、调节风浪与光照，可在浏览器中直接打开。",
+       "descEn": "Real-Time Ocean Simulator in the Browser.This is a real-time ocean rendering project built on WebGPU, with no dependency on game engines or rendering libraries. The compressed single HTML file is only about 60KB. It renders ocean waves, foam, sea surface glints, and sunset clouds, supports free camera movement, adjustable wind and wave conditions, and lighting, and can be opened directly in the browser.",
+       "image": "https://img.hellogithub.com/i/QhoBEO6rHCsJRqV_1795521739.jpg"
+      }
+     ]
+    },
+    {
+     "title": "Python 项目",
+     "projects": [
+      {
+       "name": "auto-ontology",
+       "url": "https://github.com/NVIDIA/auto-ontology",
+       "stars": 15665,
+       "forks": 1416,
+       "watch": 67,
+       "desc": "帮 AI 看懂业务数据的框架。这是一个 NVIDIA 开源的 Python 框架，可自动梳理数据库结构，建立业务术语、指标定义与数据表之间的对应关系，帮助 AI 理解业务数据。它支持 PostgreSQL、MySQL 等 10 种数据引擎，提供自然语言查询、可视化编辑和人工审核，查询结果附带 SQL 与执行步骤。",
+       "descEn": "A Framework to Help AI Understand Business Data.This is an open-source Python framework from NVIDIA that automatically maps database schemas and establishes relationships between business terms, metric definitions, and data tables to help AI understand business data. It supports 10 data engines, including PostgreSQL and MySQL, and offers natural language querying, visual editing, and human review. Query results include the SQL and execution steps.",
+       "image": ""
+      },
+      {
+       "name": "kornia",
+       "url": "https://github.com/kornia/kornia",
+       "stars": 12445,
+       "forks": 1551,
+       "watch": 124,
+       "desc": "可微分的计算机视觉库。这是一个基于 PyTorch 的计算机视觉库，提供 1200 多个算子，涵盖图像滤波、几何变换、边缘检测、相机模型和特征匹配等功能。它支持批量处理和 GPU 加速，多数算子可自动求导，内置 LoFTR、LightGlue、SAM 等预训练模型，适用于深度学习训练、三维视觉和机器人等场景。",
+       "descEn": "A Differentiable Computer Vision Library.This is a PyTorch-based computer vision library that provides over 1,200 operators, covering image filtering, geometric transformations, edge detection, camera models, and feature matching. It supports batch processing and GPU acceleration, and most operators support automatic differentiation. It also includes pretrained models such as LoFTR, LightGlue, and SAM, making it suitable for deep learning training, 3D vision, robotics, and other applications.",
+       "image": "https://img.hellogithub.com/i/qbPX8FTumpjZWo9_1794201455.png"
+      },
+      {
+       "name": "phone-harness",
+       "url": "https://github.com/phone-harness/phone-harness",
+       "stars": 6097,
+       "forks": 639,
+       "watch": 29,
+       "desc": "让 AI 助手帮你操作手机的命令行工具。这是一款让 AI 智能体操作手机的工具，可接入 Claude Code、Codex 等，完成屏幕读取、点击、滑动和文字输入。它通过 Mac 的 iPhone 镜像或 Android 的 adb 连接手机，无需在手机上安装额外应用。",
+       "descEn": "A Command-Line Tool That Lets AI Assistants Control Your Phone.This tool enables AI agents to operate a phone, integrating with Claude Code, Codex, and more to read the screen, tap, swipe, and enter text. It connects to phones via iPhone Mirroring on Mac or Android adb, with no extra app required on the phone.",
+       "image": "https://img.hellogithub.com/i/ec28uOLiFbJ7X69_1795278044.gif"
+      },
+      {
+       "name": "trash-cli",
+       "url": "https://github.com/andreafrancia/trash-cli",
+       "stars": 4643,
+       "forks": 216,
+       "watch": 33,
+       "desc": "命令行里的回收站工具。这是一款用 Python 编写的命令行回收站工具，删除文件时会先将其移入回收站，能够避免 rm 误删后无法找回。它与桌面共用同一个回收站，会记录文件的原始路径、删除时间和权限，提供放入、查看、恢复、清空和按规则删除等命令，可清空指定天数前删除的文件，支持在脚本或终端中使用。",
+       "descEn": "A Command-Line Trash Tool.This is a command-line trash tool written in Python. When deleting a file, it first moves it to the trash, preventing accidental rm deletions from becoming unrecoverable. It shares the same trash as the desktop environment and records each file's original path, deletion time, and permissions. It provides commands for trashing, listing, restoring, emptying, and rule-based deletion, and can purge files deleted more than a specified number of days ago. It works in scripts and terminals.",
+       "image": ""
+      }
+     ]
+    },
+    {
+     "title": "Rust 项目",
+     "projects": [
+      {
+       "name": "nectarlink",
+       "url": "https://github.com/thtbee/nectarlink",
+       "stars": 7303,
+       "forks": 591,
+       "watch": 36,
+       "desc": "安卓手机与电脑的互联工具。这是一款连接 Android 手机与 Windows、Linux 电脑的开源工具，无需注册，支持本地直连和端到端加密。它集成通知同步、消息回复、剪贴板共享、文件传输和投屏等功能，还可在电脑上独立打开手机应用。",
+       "descEn": "Android Phone-PC Connectivity Tool.This is an open-source tool for connecting Android phones to Windows and Linux computers. It requires no sign-up and supports direct local connections and end-to-end encryption. It offers notification syncing, message replies, clipboard sharing, file transfer, and screen mirroring, and even lets you open mobile apps independently on your computer.",
+       "image": "https://img.hellogithub.com/i/5XRfNYcdhlBOGez_1794146483.png"
+      },
+      {
+       "name": "obscura",
+       "url": "https://github.com/h4ckf0r0day/obscura",
+       "stars": 37776,
+       "forks": 3021,
+       "watch": 103,
+       "desc": "面向 AI 智能体的轻量级无头浏览器。这是一款用 Rust 编写的无头浏览器，专为网页抓取和 AI 智能体自动化设计，可以直接替换无头 Chrome。它内置 V8 引擎并实现了 CDP 协议，兼容 Puppeteer 和 Playwright，内存占用仅 30MB，支持截图、导出 PDF、并行抓取和反指纹检测，无需安装 Chrome 和 Node.js。",
+       "descEn": "Lightweight Headless Browser for AI Agents.This Rust-based headless browser is designed for web scraping and AI agent automation, and serves as a drop-in replacement for headless Chrome. It embeds the V8 engine and implements the CDP protocol, making it compatible with Puppeteer and Playwright. With a memory footprint of just 30MB, it supports screenshots, PDF export, parallel scraping, and anti-fingerprinting detection—no need to install Chrome or Node.js.",
+       "image": "https://img.hellogithub.com/i/s48LX2eVG9noIyk_1794901354.png"
+      },
+      {
+       "name": "oink",
+       "url": "https://github.com/oinkvm/oink",
+       "stars": 3258,
+       "forks": 311,
+       "watch": 1,
+       "desc": "一套键鼠操控多台 Mac 和 PC。这是一款跨电脑共享键鼠与音频的工具，支持 Windows 和 macOS 系统。它可用任意电脑的键鼠操控其他电脑，支持剪贴板同步、跨设备拖拽文件、局域网自动发现，以及将多台电脑的声音汇集到一副耳机播放。",
+       "descEn": "Control Multiple Macs and PCs with One Keyboard and Mouse.This tool enables keyboard, mouse, and audio sharing across computers, with support for both Windows and macOS. You can use the keyboard and mouse from any computer to control the others, sync clipboards, drag files across devices, automatically discover computers on the local network, and route audio from multiple computers to a single pair of headphones.",
+       "image": "https://img.hellogithub.com/i/yYjLiN43nTOdEbP_1794919368.png"
+      },
+      {
+       "name": "worktrunk",
+       "url": "https://github.com/max-sixty/worktrunk",
+       "stars": 12793,
+       "forks": 516,
+       "watch": 28,
+       "desc": "并行开发的 Git 工作树工具。这是一款用 Rust 编写的 Git 工作树管理工具，方便在独立目录中并行运行 Claude Code、Codex 等编程助手。它支持按分支名创建和切换工作树、查看变更状态、合并后自动清理，并可通过钩子自动安装依赖和启动开发服务。",
+       "descEn": "Git Worktree Tool for Parallel Development.A Git worktree management tool written in Rust that makes it easy to run coding assistants like Claude Code and Codex in parallel across separate directories. It supports creating and switching worktrees by branch name, checking change status, automatic cleanup after merges, and hooks for automatically installing dependencies and starting development services.",
+       "image": "https://img.hellogithub.com/i/8cVULy6pAmJef40_1794145121.gif"
+      }
+     ]
+    },
+    {
+     "title": "Skills",
+     "projects": [
+      {
+       "name": "Claude-Code-Game-Studios",
+       "url": "https://github.com/Donchitos/Claude-Code-Game-Studios",
+       "stars": 41192,
+       "forks": 5407,
+       "watch": 276,
+       "desc": "用 Claude Code 组建游戏开发团队。这是一个面向 Claude Code 的游戏开发模板，内置 40+ 个智能体和 70 多项技能，模拟游戏工作室的分工协作。它覆盖策划、编程、美术、测试和发布等环节，并提供 Godot、Unity、Unreal Engine 专业智能体，辅助开发者推进游戏项目。",
+       "descEn": "Building a Game Development Team with Claude Code.This is a game development template for Claude Code, featuring 40+ agents and 70+ skills that simulate the division of labor in a game studio. It covers planning, programming, art, testing, and release, and includes specialist agents for Godot, Unity, and Unreal Engine to help developers move their game projects forward.",
+       "image": ""
+      },
+      {
+       "name": "geo-sleuth",
+       "url": "https://github.com/Oldcircle/geo-sleuth",
+       "stars": 7735,
+       "forks": 950,
+       "watch": 21,
+       "desc": "让 AI 看照片推断拍摄地点。这是一个根据照片地理定位技能，支持 Claude Code、Codex 等 6 款 AI 编程助手。它通过分析照片中的山脊、桥梁和阴影等线索，结合地图数据、高程数据、卫星图与街景查找拍摄地点，输出坐标、镜头朝向、误差范围和证据图。",
+       "descEn": "Let AI Infer Where a Photo Was Taken.This is a photo geolocation skill that supports six AI coding assistants, including Claude Code and Codex. It analyzes clues in photos such as ridges, bridges, and shadows, and combines map data, elevation data, satellite imagery, and street view to locate the shooting spot. It outputs coordinates, camera heading, margin of error, and evidence images.",
+       "image": "https://img.hellogithub.com/i/W7vIp6HZ0mKXNuG_1795520075.gif"
+      },
+      {
+       "name": "kubai-icons",
+       "url": "https://github.com/kubai087/kubai-icons",
+       "stars": 1399,
+       "forks": 67,
+       "watch": 1,
+       "desc": "用 AI 绘制整套的动态图标。这是一个适用于 Claude Code 和 Codex 的 AI 技能，能根据文字描述绘制风格统一的动态图标，比如鼠标移上去，文件夹会打开、日历会翻页。它包含 2000 多个图标，可直接用作 React 或 Vue 组件，也可下载为静态 SVG 文件。",
+       "descEn": "Drawing a Full Set of Animated Icons with AI.This is an AI skill for Claude Code and Codex that draws style-consistent animated icons from text descriptions—for example, a folder opens or a calendar flips when you hover over it. It includes 2,000+ icons that can be used directly as React or Vue components, or downloaded as static SVG files.",
+       "image": "https://img.hellogithub.com/i/R5nLKifza9IbAZH_1795489991.gif"
+      },
+      {
+       "name": "modern-web-guidance",
+       "url": "https://github.com/GoogleChrome/modern-web-guidance",
+       "stars": 27037,
+       "forks": 1169,
+       "watch": 102,
+       "desc": "让 AI 写出现代 Web 代码的技能包。该项目是由 Chrome、Edge、Firefox 和 MDN 团队共同维护的 AI 编程技能，引导编程智能体放弃过时写法，改用浏览器原生的现代 Web 特性。它涵盖 200 多个 Web 新特性的用法、兼容性和降级方案，能够离线检索指南、扫描代码中的过时写法，支持 Claude Code、Codex 和 GitHub Copilot CLI 等工具。",
+       "descEn": "A Skill Pack That Gets AI to Write Modern Web Code.This project is an AI coding skill maintained by the Chrome, Edge, Firefox, and MDN teams. It guides coding agents away from outdated patterns and toward native modern Web features. It covers the usage, compatibility, and fallback strategies for more than 200 new Web features, can retrieve guides offline and scan code for outdated patterns, and supports tools such as Claude Code, Codex, and GitHub Copilot CLI.",
+       "image": ""
+      },
+      {
+       "name": "Papermorph",
+       "url": "https://github.com/DozenTwelve/Papermorph",
+       "stars": 2252,
+       "forks": 309,
+       "watch": 11,
+       "desc": "把课本变成会讲解的互动网页。这是一款适用于 Claude Code 和 OpenCode 的 AI 技能，可将 PDF 教材、故事转化为带旁白、动画和交互内容的网页。支持随堂测验、学习进度保存和 MP4 视频导出，生成的网页还可以作为静态网站独立部署。",
+       "descEn": "Turn Textbooks into Interactive, Narrated Web Pages.This is an AI skill for Claude Code and OpenCode that turns PDF textbooks and stories into web pages with narration, animations, and interactive content. It supports quizzes, learning progress saving, and MP4 video export, and the generated pages can also be deployed independently as static websites.",
+       "image": "https://img.hellogithub.com/i/NpSbFrClIYJ5Hzv_1795326578.png"
+      },
+      {
+       "name": "video-shotcraft",
+       "url": "https://github.com/Vincentwei1021/video-shotcraft",
+       "stars": 23110,
+       "forks": 2106,
+       "watch": 42,
+       "desc": "让 AI 帮你做产品宣传片。这是一款适用于 Claude Code 和 Codex 的 AI 制作视频技能，能够基于产品的真实页面截图，用 Remotion 绘制可编辑的产品宣传片。它内置 100 多张镜头配方卡、150 个动效样片，支持自动分镜、音乐卡点、音效设计和逐帧检查，还能导出为剪映草稿。",
+       "descEn": "Let AI Create Your Product Promo Videos.This is an AI video creation skill for Claude Code and Codex that uses Remotion to produce editable product promo videos based on real screenshots of your product pages. It comes with 100+ shot recipe cards and 150 motion samples, supports automatic storyboarding, beat-synced music, sound design, and frame-by-frame review, and can even export drafts to CapCut.",
+       "image": "https://img.hellogithub.com/i/DzFdslEctB7L4Am_1794224613.gif"
+      }
+     ]
+    },
+    {
+     "title": "Swift 项目",
+     "projects": [
+      {
+       "name": "esp32-iphone-agent",
+       "url": "https://github.com/onehumanbeing/esp32-iphone-agent",
+       "stars": 5416,
+       "forks": 756,
+       "watch": 19,
+       "desc": "让 AI 自己操作苹果手机。该项目是用一块约 7 美元的 ESP32-S3 开发板，让 AI 通过 AirPlay 看到 iPhone 屏幕，再借助开发板模拟的鼠标和键盘点击、滑动和打字。手机无需越狱，就能完成自动化操作。",
+       "descEn": "Let AI Control an iPhone on Its Own.This project uses an approximately $7 ESP32-S3 development board to let AI see the iPhone screen via AirPlay, then simulate mouse and keyboard input through the board to click, swipe, and type. It enables automated phone operation without jailbreaking.",
+       "image": ""
+      },
+      {
+       "name": "sill",
+       "url": "https://github.com/Saffsanity/sill",
+       "stars": 5160,
+       "forks": 327,
+       "watch": 12,
+       "desc": "在手机和平板上操作 Mac 窗口。这是一款免费开源的 Mac 远程控制工具，能够在 iPhone 或 iPad 上查看和操作单个窗口或整个桌面。它支持触控、键鼠、Apple Pencil 和文本剪贴板共享，可通过局域网、USB 或无线直连使用，无需账号或服务器。",
+       "descEn": "Control Mac Windows from Your Phone or Tablet.A free, open-source Mac remote control tool that lets you view and control individual windows or the entire desktop on an iPhone or iPad. It supports touch, keyboard and mouse, Apple Pencil, and text clipboard sharing, and can be used over LAN, USB, or a direct wireless connection—no account or server required.",
+       "image": "https://img.hellogithub.com/i/Y4dXQRBWL78C2zV_1795592573.png"
+      },
+      {
+       "name": "terminal-mac",
+       "url": "https://github.com/govijr/terminal-mac",
+       "stars": 2979,
+       "forks": 213,
+       "watch": 6,
+       "desc": "在终端里运行完整的 macOS。这是一款用 Swift 编写的 macOS 虚拟机工具，能在终端里显示和操控一台独立的 Mac，专为 AI 智能体的电脑操作设计。它基于 Apple 虚拟化框架运行，通过 MCP 提供截图、点击、输入等工具，智能体操作时不会移动宿主机的鼠标，也不会改动剪贴板，支持在 Ghostty、Kitty 和 iTerm2 中查看画面。",
+       "descEn": "Running a Full macOS in the Terminal.This is a macOS virtual machine tool written in Swift that displays and controls an isolated Mac in the terminal, designed for AI agents to operate a computer. Built on Apple's Virtualization framework, it provides tools like screenshots, clicks, and typing via MCP. When an agent operates it, it doesn't move the host machine's mouse or alter the clipboard, and it supports viewing the display in Ghostty, Kitty, and iTerm2.",
+       "image": ""
+      }
+     ]
+    },
+    {
+     "title": "人工智能",
+     "projects": [
+      {
+       "name": "agent-desktop",
+       "url": "https://github.com/vercel-labs/agent-desktop",
+       "stars": 27085,
+       "forks": 2037,
+       "watch": 59,
+       "desc": "让 AI 智能体操作桌面应用。这是一款 Vercel 开源的桌面自动化工具，通过操作系统无障碍接口读取界面结构，让 AI 智能体直接定位并操作控件。它支持点击、输入、窗口管理和滚动等操作，提供命令行、库和 MCP 服务多种接入方式，适用于 macOS、Windows 和 Linux。",
+       "descEn": "Let AI Agents Operate Desktop Apps.This is an open-source desktop automation tool from Vercel that reads UI structure through OS accessibility APIs, allowing AI agents to directly locate and interact with controls. It supports actions such as clicking, typing, window management, and scrolling, and offers multiple integration options including CLI, library, and MCP service. It works on macOS, Windows, and Linux.",
+       "image": "https://img.hellogithub.com/i/sJ9TuVNypUGna0Z_1794148251.png"
+      },
+      {
+       "name": "DS-Bot",
+       "url": "https://github.com/Fei-Craft/DS-Bot",
+       "stars": 9143,
+       "forks": 920,
+       "watch": 19,
+       "desc": "专为 DSH 设计的 AI 机器人团队。这是一款基于 DeepSeek Harness 构建的 AI 协作工具，可创建拥有独立记忆的助手，在群聊中分派任务、协作完成工作。它支持定时任务、浏览器操作和 Office 文档编辑，也能接入微信、飞书等聊天软件，适用于 Windows、macOS 和 Linux 系统。",
+       "descEn": "AI Bot Team Designed for DSH.This is an AI collaboration tool built on DeepSeek Harness that lets you create assistants with independent memories, assign tasks in group chats, and collaborate to get work done. It supports scheduled tasks, browser operations, and Office document editing, and can also connect to chat apps like WeChat and Feishu. It runs on Windows, macOS, and Linux.",
+       "image": "https://img.hellogithub.com/i/QMBFlzS5wJgXLep_1795269992.png"
+      },
+      {
+       "name": "powercontext",
+       "url": "https://github.com/oceanbase/powercontext",
+       "stars": 1892,
+       "forks": 689,
+       "watch": 10,
+       "desc": "让 AI 助手共享项目记忆。这是一个由 OceanBase 开源的智能体上下文服务，可长期保存项目决策、约束和进度，方便跨会话、跨智能体接续工作。它支持接入 Claude Code、Codex，提供任务交接、经验复用、历史版本追溯和可视化管理等功能。",
+       "descEn": "Let AI Assistants Share Project Memory.This is an agent context service open-sourced by OceanBase. It persistently stores project decisions, constraints, and progress, making it easy to resume work across sessions and agents. It integrates with Claude Code and Codex, and offers features such as task handoff, experience reuse, historical version tracking, and visual management.",
+       "image": "https://img.hellogithub.com/i/hgT0KbDvfkjAw2e_1795345109.gif"
+      }
+     ]
+    },
+    {
+     "title": "其它",
+     "projects": [
+      {
+       "name": "chimera-vocal-synth",
+       "url": "https://github.com/jamesondh/chimera-vocal-synth",
+       "stars": 3381,
+       "forks": 428,
+       "watch": 15,
+       "desc": "模拟人体发声的人声合成器。这是一款基于物理建模的人声合成器，用 Rust 编写并编译为 WebAssembly 在浏览器中运行。它不用采样也不用神经网络，而是模拟肺、声带、声道、嘴唇和鼻腔来发出声音，支持拖动舌头和嘴唇实时发音、输入文字朗读或演唱、Beatbox 打击乐，还能模拟鸟鸣、海豹和大象等动物叫声。",
+       "descEn": "A Vocal Synthesizer That Simulates Human Speech Production.This is a physically modeled vocal synthesizer written in Rust and compiled to WebAssembly to run in the browser. Instead of relying on samples or neural networks, it simulates the lungs, vocal folds, vocal tract, lips, and nasal cavity to generate sound. It supports real-time articulation by dragging the tongue and lips, text input for speech or singing, beatboxing, and even imitations of animal sounds such as birds, seals, and elephants.",
+       "image": "https://img.hellogithub.com/i/BgU07b4Zf6wmVKY_1794914888.png"
+      },
+      {
+       "name": "github-chinese",
+       "url": "https://github.com/setube/github-chinese",
+       "stars": 1092,
+       "forks": 70,
+       "watch": 0,
+       "desc": "GitHub 界面汉化与增强插件。这是一款将 GitHub 界面翻译成中文的浏览器插件，可跟随页面切换实时翻译，支持下载加速、搜索结果过滤、图片预览和文件夹打包下载，适用于 Chrome、Edge、Firefox 和 Safari 浏览器。",
+       "descEn": "GitHub UI Localization and Enhancement Extension.This browser extension translates the GitHub interface into Chinese, with real-time translation as you navigate pages. It also supports download acceleration, search result filtering, image previews, and batch folder downloads, and works across Chrome, Edge, Firefox, and Safari.",
+       "image": "https://img.hellogithub.com/i/1JwFBihKlTbOsv4_1795785760.jpg"
+      },
+      {
+       "name": "hop",
+       "url": "https://github.com/Arjun-Ingole/hop",
+       "stars": 1986,
+       "forks": 74,
+       "watch": 2,
+       "desc": "无需 U 盘安装双系统。这是一款 Windows 下的双系统安装辅助工具，无需 U 盘即可在保留 Windows 的同时安装 Linux。它支持 Ubuntu、Linux Mint、Fedora 等发行版，可下载镜像、分配磁盘空间并配置启动项，重启后进入 Linux 安装程序，根据提示就能完成安装。",
+       "descEn": "Install Dual Boot Without a USB Drive.This is a Windows dual-boot installation helper that lets you install Linux alongside Windows without a USB drive. It supports distributions such as Ubuntu, Linux Mint, and Fedora, and can download ISOs, allocate disk space, and configure boot entries. After rebooting, it launches the Linux installer, and you can complete the installation by following the prompts.",
+       "image": "https://img.hellogithub.com/i/iGMvazETAd1IwZn_1795253810.png"
+      },
+      {
+       "name": "OpenBot",
+       "url": "https://github.com/ob-f/OpenBot",
+       "stars": 3754,
+       "forks": 701,
+       "watch": 150,
+       "desc": "用安卓手机打造低成本机器人。该项目是用智能手机当“大脑”的开源机器人项目，可将 Android 手机与小车机身结合，机身参考成本约 50 美元。它提供硬件制作指南、手机应用和模型训练代码，支持人物跟随、实时自主导航和遥控驾驶。",
+       "descEn": "Building a Low-Cost Robot with an Android Phone.This open-source robotics project uses a smartphone as its 'brain' and combines an Android phone with a small robot car chassis, with a reference chassis cost of around $50. It provides hardware assembly guides, a mobile app, and model training code, and supports person following, real-time autonomous navigation, and remote-controlled driving.",
+       "image": "https://img.hellogithub.com/i/VfdAUaTngh8vwsz_1795490326.jpg"
+      },
+      {
+       "name": "pikvm",
+       "url": "https://github.com/pikvm/pikvm",
+       "stars": 10522,
+       "forks": 580,
+       "watch": 141,
+       "desc": "基于树莓派的远程电脑控制方案。这是一个基于树莓派的开源远程控制方案，通过浏览器即可查看电脑画面、操作键鼠，无需依赖被控电脑的操作系统。支持 1080p 视频传输、电源控制和虚拟光驱，即使系统无法启动，也能远程进入 BIOS 排查问题，或挂载镜像重装系统。",
+       "descEn": "Raspberry Pi-Based Remote PC Control Solution.This is an open-source remote control solution based on Raspberry Pi. It lets you view the computer screen and control the keyboard and mouse through a browser, without relying on the controlled computer's operating system. It supports 1080p video transmission, power control, and a virtual optical drive, so even if the system fails to boot, you can remotely access the BIOS to troubleshoot or mount an image to reinstall the OS.",
+       "image": "https://img.hellogithub.com/i/qlL1MY8G3xmO7u2_1795515793.png"
+      },
+      {
+       "name": "swarm-cursors",
+       "url": "https://github.com/DhvanilPatel/swarm-cursors",
+       "stars": 3856,
+       "forks": 425,
+       "watch": 12,
+       "desc": "看一群光标重新绘制网页。这是一款有趣的 Chrome 浏览器扩展插件，可将当前网页暂时变成空白画布，再用一群光标画框、打字、对齐和拖拽，逐步还原页面界面。它支持跟随滚动构建、倍速播放和交互音效，还可随时切回原网页。",
+       "descEn": "Watch a Swarm of Cursors Redraw a Web Page.This fun Chrome extension temporarily turns the current page into a blank canvas, then uses a swarm of cursors to draw boxes, type, align elements, and drag things around to gradually reconstruct the interface. It supports scroll-following building, speed playback, and interactive sound effects, and you can switch back to the original page at any time.",
+       "image": "https://img.hellogithub.com/i/wd4buUHVWXDkhZn_1794146910.png"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

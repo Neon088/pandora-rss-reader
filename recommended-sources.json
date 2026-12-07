@@ -1,0 +1,122 @@
+[
+  {
+    "id": "rec-ruanyf",
+    "name": "阮一峰的网络日志",
+    "url": "https://www.ruanyifeng.com/blog/atom.xml",
+    "type": "rss",
+    "icon": "阮",
+    "color": "#2f7d5c",
+    "category": "中文 · 技术",
+    "desc": "知名前端与技术作者阮一峰的博客，Web 开发、技术趋势随笔。"
+  },
+  {
+    "id": "rec-sspai",
+    "name": "少数派",
+    "url": "https://sspai.com/feed",
+    "type": "rss",
+    "icon": "少",
+    "color": "#c0392b",
+    "category": "中文 · 效率",
+    "desc": "效率工具、数字生活与软件评测的原创内容。"
+  },
+  {
+    "id": "rec-ifanr",
+    "name": "爱范儿",
+    "url": "https://www.ifanr.com/feed",
+    "type": "rss",
+    "icon": "爱",
+    "color": "#e67e22",
+    "category": "中文 · 科技",
+    "desc": "科技数码、产品与行业资讯。"
+  },
+  {
+    "id": "rec-solidot",
+    "name": "Solidot",
+    "url": "https://www.solidot.org/index.rss",
+    "type": "rss",
+    "icon": "S",
+    "color": "#34495e",
+    "category": "中文 · 科技资讯",
+    "desc": "奇客资讯（Solidot），面向技术人群的每日科技新闻。"
+  },
+  {
+    "id": "rec-appinn",
+    "name": "小众软件",
+    "url": "https://www.appinn.com/feed/",
+    "type": "rss",
+    "icon": "软",
+    "color": "#2980b9",
+    "category": "中文 · 软件",
+    "desc": "发现、推荐好用的软件与应用。"
+  },
+  {
+    "id": "rec-zhangxinxu",
+    "name": "张鑫旭的博客",
+    "url": "https://www.zhangxinxu.com/wordpress/feed/",
+    "type": "rss",
+    "icon": "张",
+    "color": "#8e44ad",
+    "category": "中文 · 前端",
+    "desc": "前端开发、CSS 与 JavaScript 深度技术文章。"
+  },
+  {
+    "id": "rec-smashing",
+    "name": "Smashing Magazine",
+    "url": "https://www.smashingmagazine.com/feed/",
+    "type": "rss",
+    "icon": "S",
+    "color": "#d35400",
+    "category": "英文 · 设计前端",
+    "desc": "Web 设计与前端开发的高质量长文与教程。"
+  },
+  {
+    "id": "rec-css-tricks",
+    "name": "CSS-Tricks",
+    "url": "https://css-tricks.com/feed/",
+    "type": "rss",
+    "icon": "C",
+    "color": "#16a085",
+    "category": "英文 · 前端",
+    "desc": "CSS 与前端工程技巧、实战教程。"
+  },
+  {
+    "id": "rec-theverge",
+    "name": "The Verge",
+    "url": "https://www.theverge.com/rss/index.xml",
+    "type": "rss",
+    "icon": "V",
+    "color": "#6c5ce7",
+    "category": "英文 · 科技媒体",
+    "desc": "科技、产品与数字文化的综合科技媒体报道。"
+  },
+  {
+    "id": "rec-arstechnica",
+    "name": "Ars Technica",
+    "url": "https://feeds.arstechnica.com/arstechnica/index",
+    "type": "rss",
+    "icon": "A",
+    "color": "#0984e3",
+    "category": "英文 · 科技深度",
+    "desc": "深度科技新闻与技术评论。"
+  },
+  {
+    "id": "rec-freecodecamp",
+    "name": "freeCodeCamp",
+    "url": "https://www.freecodecamp.org/news/rss/",
+    "type": "rss",
+    "icon": "F",
+    "color": "#27ae60",
+    "category": "英文 · 编程学习",
+    "desc": "编程学习教程与开发者文章。"
+  },
+  {
+    "id": "rec-hn",
+    "name": "Hacker News 今日",
+    "url": "https://news.ycombinator.com/rss",
+    "type": "rss",
+    "icon": "Y",
+    "color": "#ff7500",
+    "category": "英文 · 技术社区",
+    "desc": "Hacker News 热门资讯与讨论入口。"
+  }
+]

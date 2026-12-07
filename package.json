@@ -1,0 +1,71 @@
+{
+  "name": "pandora-rss-reader",
+  "version": "1.1.0",
+  "type": "module",
+  "description": "Pandora RSS Reader — a shared RSS reader for DeepSeek Harness agents, also runnable as a standalone Node web service.",
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "Pandora",
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "rss",
+    "atom",
+    "rsshub",
+    "reader",
+    "github-trending",
+    "hellogithub",
+    "markdown",
+    "translation"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md",
+    "server.cjs",
+    "lib/parse-feed.cjs",
+    "public/**",
+    "sources.json",
+    "config.json",
+    "glossary.json",
+    "fallback-github.json",
+    "fallback-hellogithub.json",
+    "recommended-sources.json"
+  ],
+  "scripts": {
+    "test": "node test-fixes.cjs",
+    "test:http": "node test-http.cjs",
+    "test:plugin": "node test-plugin.mjs",
+    "test:ui": "node test-ui.cjs",
+    "audit": "node audit.cjs",
+    "build": "node build-frontend.cjs"
+  },
+  "dependencies": {
+    "dompurify": "3.5.1",
+    "marked": "18.4.0",
+    "xml2js": "0.5.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  }
+}

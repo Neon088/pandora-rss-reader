@@ -1,0 +1,6 @@
+{
+  "port": 8790,
+  "rsshubBase": "http://127.0.0.1:1200",
+  "githubToken": "",
+  "cacheTTL": 300000
+}

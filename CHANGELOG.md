@@ -1,0 +1,86 @@
+# Changelog
+
+## 1.1.0 — 2026-12-08
+
+### 改名：RSSReader → Pandora RSS Reader
+
+项目更名为 **Pandora RSS Reader**，技术标识符同步更换：
+
+| 项 | 旧 | 新 |
+|---|---|---|
+| 产品名 / 页面标题 / 面板标题 | RSSReader · RSS 阅读器 | Pandora RSS Reader |
+| npm 包名 / DSH 插件 id | `dsh-rss-reader` | `pandora-rss-reader` |
+| 宿主 API 前缀 | `/api/dsh-rss-reader` | `/api/pandora-rss-reader` |
+| 数据目录 | `~/.dsh-rss-reader` | `~/.pandora-rss-reader` |
+| token 请求头 | `x-dsh-rss-reader-token` | `x-pandora-rss-reader-token` |
+| postMessage 类型前缀 | `dsh-rss-reader:` | `pandora-rss-reader:` |
+
+**迁移说明**：旧数据目录 `~/.dsh-rss-reader` 已完整复制到 `~/.pandora-rss-reader`
+（订阅源、配置、阅读状态、译文缓存、磁盘缓存），旧目录保留未删以便回退。
+DSH profile 的 `package.json` 依赖名与 `node_modules` junction 已同步更新。
+**改插件 id 需要重启 DSH 宿主并新开会话才生效**（DSH 在启动时锁定插件集）。
+
+其余变更见 1.0.0 条目下的工程小节（marked 迁移、vendor 路由修复、构建号统一、
+lockfile 补齐、README/LICENSE 完善、历史文件清理）。
+
+## 1.0.0 — 2026-12-07
+
+首个商用交付版本。相对 0.1.0 的主要变化：
+
+### 功能与体验
+- 阅读区「Aa」新增「左栏字号」滑块，可分别调整订阅源栏与条目列表两列字号。
+- 阅读区正文与 GitHub README 现在会随「字号」滑块缩放（此前为固定像素，滑块无效）。
+- 左侧两列新增最小宽度限制（订阅源 ≥224px、条目列表 ≥308px），拖到下限后不再收窄。
+- 新增「推荐源」入口（设置页「推荐源」标签页）：列出常用 RSS 源并标注订阅地址，支持一键订阅与取消订阅；数据来自包内 recommended-sources.json，含 12 个已实测可达的中英文源。
+- 左侧「添加订阅源」按钮上移到订阅源列表顶部，更易触达。
+- 修复条目列表「热度 / 最新」切换无效：热度改为按星标（或点击）总数排序，最新按发布时间排序、无日期源按榜单顺序；GitHub 周榜/月榜的「近期新增」改为按周/月解析（此前周榜恒为 0）。
+- 修复全文 RSS（如阮一峰周刊）正文被压成一整段的问题：按原文段落拆分为多个段落并清理行内链接留下的多余空格，长文在窄屏下不再是一大坨。
+- 摘要型 RSS（如少数派，正文只给“查看全文”摘要）现在会自动从原文抓取全文，用安全白名单渲染段落/标题/图片/链接；抓取失败时回退显示摘要并提供「打开原文」链接。
+- 全文型 RSS（如阮一峰周刊）改为保留 feed 自带 HTML 并做安全白名单渲染（链接可点、图片、标题、列表、代码块保留，相对地址自动补全），不再退化为纯文本分段；同时保留对脚本/样式/表单等危险标签的剔除。
+- 修复失效图片显示“破图/alt 文字”的问题：README、HN 正文与富文本 RSS 中的图片加载失败会自动隐藏（含加载前已失败的判断），空 figure 一并收起。
+- 统一正文识别与渲染规则：前端收敛为唯一 `contentPlan()`（fixed 优先级 + `CONTENT_RULES` 常量），后端正文抽取为线性 token 扫描（非递归）并保留 `descHtml`；规则写入 docs/content-rendering-rules.md，由测试守护，终端用户不可配置。
+- 窄屏不再自动折叠左侧源列表：原先 ≤900px 会 `display:none`、以及翻译面板打开且 ≤1200px 会隐藏侧栏，均已调整；现在 ≤900px 保留约 170px 的源列表（仅隐藏拖拽条），仅手机级 ≤600px 单栏阅读时隐藏。
+
+### 安全与合规
+- 所有 HTTP 响应增加 Content-Security-Policy，限制外部脚本与对象加载。
+- 数据文件（配置、阅读状态、缓存、译文）落盘权限收紧为属主可读写（POSIX 下 0600），避免密钥被其它用户读取。
+- 页面标题本地化为「RSS 阅读器」，并加空 favicon 以避免 404。
+
+### 可访问性
+- toast 提示改为 aria-live 礼貌播报区。
+- 交互元素补充 :focus-visible 键盘焦点样式。
+
+### 工程
+- 前端 CSS 固化进包内 frontend.css，构建不再依赖包外文件。
+- 新增测试：test-http.cjs（独立服务接口集成）、test-plugin.mjs（plugin 主机胶水单测）、test-ui.cjs（前端契约冒烟）。
+- Markdown 渲染引擎从自写行解析器换为 marked 18.4.0（GFM，与 GitHub 同语法）+ DOMPurify 3.5.1。
+  两个库以 UMD 形式固化在 public/vendor/，由 /static/vendor/* 路由提供，不经运行时 require。
+  此改动修复了自写解析器在混合 HTML/Markdown 文档上的多处渲染缺陷（未闭合 HTML 块吞掉后续
+  正文、HTML 块内裸文件名链接被清成死链、HTML 注释泄露为可见文本）。旧解析器已整体移除。
+- 修复 DSH 宿主 /ui 路由未重写 vendor 脚本前缀，导致 marked/DOMPurify 在宿主上 404、
+  README 渲染静默退化为转义原文的问题。
+- 统一构建号：index.js/client.js 的 PANEL_BUILD、public/app.js 的 RR_BUILD 与构建产物查询串
+  此前不一致（20261206-23 vs 20261207-19），会让宿主提供过期缓存脚本；现由 audit 守护一致性。
+- 独立服务 server.cjs 补齐 /api/current-item 路由，与 DSH 插件接口表面对齐。
+- pnpm-lock.yaml 补齐 marked/dompurify/@types/trusted-types 条目（含 integrity），
+  干净环境 `pnpm install --frozen-lockfile` 已用 pnpm 9.15.9 实测通过；
+  audit 新增「pnpm-lock 覆盖全部依赖」断言守护。
+- /api/readme 的 file 参数改用逐段校验（isGithubRepoPath）：README 常链接子目录文档
+  （如 docs/USAGE.md），旧的 isGithubSegment 禁止 '/' 会把这类链接判为 bad file；
+  新校验放行子目录路径，同时拒绝遍历（../）、绝对路径、反斜杠、控制字符与 query/fragment。
+  audit 新增三条遍历拒绝断言。
+- 清理仓库历史遗留文件：删除 server.cjs.bak、trending-sample.html、rss-reader.log；
+  新增 .gitignore 忽略运行时产物（reading-state.json、cache/、translations/、日志）
+  与 node_modules。reading-state.json 与 cache/ 保留在目录中但不再入库。
+- README 全面修订以匹配当前实现：新增功能概览；更正「插件尚未安装/未验证」（实际已 link: 接入并在宿主运行）；
+  更正渲染描述（自写解析器 → marked 18.4.0 + DOMPurify 3.5.1，含相对文档链接内部打开）；
+  更正收藏/已读存储位置（两种模式都落盘到后端，非浏览器本地）；补齐 agent 工具 get_current_item；
+  合并重复的启动说明；文件表补齐 frontend.css、lib、docs、test-http、test-plugin、pnpm-lock、CHANGELOG。
+- 新增 LICENSE：个人使用许可（个人/家庭设备免费使用；禁止商业使用、禁止公开分发与修改版发布），
+  并列明第三方组件（marked MIT、DOMPurify Apache-2.0/MPL-2.0、xml2js MIT）各自适用原许可证。
+  README 增加「许可」章节。
+- package.json 补齐发布元数据：license、author、keywords、engines(node>=20，与 marked 要求一致)；
+  files 白名单补入 LICENSE、README.md、CHANGELOG.md（npm pack 实测已包含）。
+
+## 0.1.0
+- 初始版本：共享 RSS 阅读器，支持 GitHub Trending、HelloGitHub、RSS/Atom、RSSHub，含翻译、收藏/已读、README 渲染与缓存。

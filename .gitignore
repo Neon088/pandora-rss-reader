@@ -1,0 +1,14 @@
+# 运行时产物（独立模式下 DATA_ROOT 即项目目录）
+reading-state.json
+translation-cache.json
+cache/
+translations/
+rss-reader.log
+
+# 依赖与构建中间物
+node_modules/
+
+# 编辑器/系统
+*.swp
+.DS_Store
+Thumbs.db

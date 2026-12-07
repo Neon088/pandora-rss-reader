@@ -1,0 +1,5 @@
+- insert:
+    - id: pandora-rss-reader
+      name: 'pandora-rss-reader'
+      config:
+        dataDir: ""

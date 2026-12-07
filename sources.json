@@ -1,0 +1,43 @@
+[
+  {
+    "id": "gh-daily",
+    "name": "GitHub 今日趋势",
+    "type": "github",
+    "path": "/trending?since=daily",
+    "icon": "G",
+    "color": "#5566e8"
+  },
+  {
+    "id": "gh-weekly",
+    "name": "GitHub 本周趋势",
+    "type": "github",
+    "path": "/trending?since=weekly",
+    "icon": "G",
+    "color": "#5566e8"
+  },
+  {
+    "id": "hg-volume",
+    "name": "HelloGitHub 月刊",
+    "type": "hellogithub",
+    "path": "",
+    "icon": "H",
+    "color": "#e0526b"
+  },
+  {
+    "id": "hg-home",
+    "name": "HelloGitHub 开源精选",
+    "type": "hellogithub-home",
+    "path": "",
+    "icon": "H",
+    "color": "#e0526b",
+    "pages": 2
+  },
+  {
+    "id": "hn-top",
+    "name": "Hacker News 今日",
+    "type": "rss",
+    "url": "https://news.ycombinator.com/rss",
+    "icon": "Y",
+    "color": "#ff7500"
+  }
+]
