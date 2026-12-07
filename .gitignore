@@ -12,3 +12,9 @@ node_modules/
 *.swp
 .DS_Store
 Thumbs.db
+
+# Windows 保留设备名误产物
+CON
+PRN
+AUX
+NUL
