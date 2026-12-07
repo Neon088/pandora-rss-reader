@@ -817,8 +817,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
           <div class="cfg-row"><label>缓存时长（分钟）</label><input id="cfgCache" type="number" min="1" max="1440" value="5"></div>
         </section>
         <section class="cfg-section" aria-labelledby="cfgProxyTitle">
-          <div class="cfg-section-head"><div><h4 id="cfgProxyTitle">上游代理</h4><p>抓取 RSSHub、GitHub 或文章正文失败时，可通过 HTTP 代理访问外网；留空表示不使用代理。</p></div><span class="cfg-section-mark">可选</span></div>
-          <div class="cfg-row"><label>代理地址</label><input id="cfgUpstreamProxy" placeholder="留空表示不使用代理，例如 http://127.0.0.1:7890"></div>
+          <div class="cfg-section-head"><div><h4 id="cfgProxyTitle">上游代理</h4><p>抓取 RSSHub、GitHub 或文章正文失败时，可通过 HTTP 或 SOCKS5 代理访问外网；留空表示不使用代理。</p></div><span class="cfg-section-mark">可选</span></div>
+          <div class="cfg-row"><label>代理地址</label><input id="cfgUpstreamProxy" placeholder="留空表示不使用代理，例如 http://127.0.0.1:7890 或 socks5://127.0.0.1:7891"></div>
           <div class="cfg-note" id="cfgProxyResult"></div>
           <div class="cfg-actions cfg-section-actions"><button class="btn" id="cfgTestProxy" type="button">测试代理</button><button class="btn" id="cfgClearProxy" type="button">清除代理</button></div>
         </section>

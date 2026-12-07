@@ -163,41 +163,116 @@ function cacheFileCount() {
 
 /* ---------------- http helpers ---------------- */
 /* SOCKS5 support: many local proxies (Clash/v2ray defaults) speak SOCKS, not HTTP CONNECT.
-   Detecting the protocol keeps proxy testing and article fetching working with either kind. */
-class Socks5Agent extends https.Agent {
-  constructor(proxy) { super({ keepAlive: false }); this.proxy = proxy; }
-  createConnection(options, callback) {
-    const done = once(callback);
-    const host = String(options.hostname || options.host || '').replace(/^\[|\]$/g, '');
-    const port = Number(options.port || 443);
-    const socket = net.connect(Number(this.proxy.port) || 1080, this.proxy.hostname.replace(/^\[|\]$/g, ''), () => {
-      const methods = this.proxy.username ? Buffer.from([0x05, 0x01, 0x02]) : Buffer.from([0x05, 0x01, 0x00]);
-      socket.write(methods);
-    });
-    let stage = 0;
-    let buffer = Buffer.alloc(0);
-    const onData = (chunk) => {
-      buffer = Buffer.concat([buffer, chunk]);
-      if (stage === 0) {
-        if (buffer.length < 2) return;
-        stage = 1;
-        buffer = Buffer.alloc(0);
-        const name = Buffer.from(host, 'utf8');
-        const targetPort = Buffer.alloc(2);
-        targetPort.writeUInt16BE(port);
-        socket.write(Buffer.concat([Buffer.from([0x05, 0x01, 0x00, 0x03, name.length]), name, targetPort]));
+   socks5Connect() performs the RFC 1928 handshake (with RFC 1929 username/password when the proxy
+   URL carries credentials) and hands back a raw TCP socket to the target. The HTTPS agent wraps that
+   socket in TLS itself (SNI = target host name); the HTTP agent uses it as-is. */
+function socks5Connect(proxy, targetHost, targetPort, callback) {
+  const done = once(callback);
+  const host = String(targetHost || '').replace(/^\[|\]$/g, '');
+  const port = Number(targetPort);
+  const username = proxy.username ? decodeURIComponent(proxy.username) : '';
+  const password = proxy.password ? decodeURIComponent(proxy.password) : '';
+  const socket = net.connect(Number(proxy.port) || 1080, proxy.hostname.replace(/^\[|\]$/g, ''), () => {
+    socket.write(username ? Buffer.from([0x05, 0x02, 0x00, 0x02]) : Buffer.from([0x05, 0x01, 0x00]));
+  });
+  let stage = 'method';
+  let buffer = Buffer.alloc(0);
+  const fail = (message) => { socket.destroy(); done(new Error(message)); };
+  const sendConnect = () => {
+    stage = 'connect';
+    const portBuffer = Buffer.alloc(2);
+    portBuffer.writeUInt16BE(port);
+    let address;
+    if (net.isIPv4(host)) address = Buffer.concat([Buffer.from([0x01]), Buffer.from(host.split('.').map(Number))]);
+    else if (net.isIPv6(host)) address = Buffer.concat([Buffer.from([0x04]), ipv6ToBuffer(host)]);
+    else {
+      const name = Buffer.from(host, 'utf8');
+      if (!name.length || name.length > 255) return fail('SOCKS5 目标主机名无效');
+      address = Buffer.concat([Buffer.from([0x03, name.length]), name]);
+    }
+    socket.write(Buffer.concat([Buffer.from([0x05, 0x01, 0x00]), address, portBuffer]));
+  };
+  const onData = (chunk) => {
+    buffer = Buffer.concat([buffer, chunk]);
+    if (stage === 'method') {
+      if (buffer.length < 2) return;
+      const method = buffer[1];
+      buffer = buffer.subarray(2);
+      if (method === 0x00) return sendConnect();
+      if (method === 0x02 && username) {
+        stage = 'auth';
+        const user = Buffer.from(username, 'utf8');
+        const pass = Buffer.from(password, 'utf8');
+        if (user.length > 255 || pass.length > 255) return fail('SOCKS5 用户名或密码过长');
+        socket.write(Buffer.concat([Buffer.from([0x01, user.length]), user, Buffer.from([pass.length]), pass]));
         return;
       }
-      if (stage === 1) {
-        if (buffer.length < 5) return;
-        if (buffer[0] !== 0x05 || buffer[1] !== 0x00) { socket.destroy(); done(new Error('SOCKS5 代理连接失败：状态 ' + buffer[1])); return; }
-        socket.removeListener('data', onData);
-        done(null, socket);
-      }
-    };
-    socket.on('data', onData);
-    socket.on('error', (error) => done(error));
-    socket.setTimeout(12000, () => socket.destroy(new Error('SOCKS5 代理连接超时')));
+      return fail(method === 0x02 ? 'SOCKS5 代理要求用户名和密码' : 'SOCKS5 代理不接受可用的认证方式');
+    }
+    if (stage === 'auth') {
+      if (buffer.length < 2) return;
+      const status = buffer[1];
+      buffer = buffer.subarray(2);
+      if (status !== 0x00) return fail('SOCKS5 代理认证失败');
+      return sendConnect();
+    }
+    if (stage === 'connect') {
+      if (buffer.length < 5) return;
+      if (buffer[0] !== 0x05 || buffer[1] !== 0x00) return fail('SOCKS5 代理连接失败：状态 ' + buffer[1]);
+      const atyp = buffer[3];
+      const length = 4 + (atyp === 0x01 ? 4 : atyp === 0x04 ? 16 : atyp === 0x03 ? 1 + buffer[4] : 0) + 2;
+      if (length <= 6) return fail('SOCKS5 代理返回了无法识别的地址类型');
+      if (buffer.length < length) return;
+      const rest = buffer.subarray(length);
+      stage = 'done';
+      socket.removeListener('data', onData);
+      socket.setTimeout(0);
+      if (rest.length) socket.unshift(rest);
+      done(null, socket);
+    }
+  };
+  socket.on('data', onData);
+  socket.on('error', (error) => done(error));
+  socket.setTimeout(12000, () => socket.destroy(new Error('SOCKS5 代理连接超时')));
+}
+function ipv6ToBuffer(address) {
+  const [head, tail = ''] = address.split('::');
+  const parse = (part) => part ? part.split(':') : [];
+  let headParts = parse(head);
+  let tailParts = parse(tail);
+  const expand = (parts) => parts.flatMap((part) => net.isIPv4(part)
+    ? [((+part.split('.')[0] << 8) | +part.split('.')[1]).toString(16), ((+part.split('.')[2] << 8) | +part.split('.')[3]).toString(16)]
+    : [part]);
+  headParts = expand(headParts);
+  tailParts = expand(tailParts);
+  const fill = address.includes('::') ? Array(8 - headParts.length - tailParts.length).fill('0') : [];
+  const groups = headParts.concat(fill, tailParts);
+  const out = Buffer.alloc(16);
+  groups.forEach((group, i) => out.writeUInt16BE(parseInt(group || '0', 16), i * 2));
+  return out;
+}
+class Socks5HttpsAgent extends https.Agent {
+  constructor(proxy, targetAddress, servername) { super({ keepAlive: false }); this.proxy = proxy; this.targetAddress = targetAddress || ''; this.servername = servername || ''; }
+  createConnection(options, callback) {
+    const done = once(callback);
+    const host = this.targetAddress || String(options.hostname || options.host || '');
+    const servername = String(this.servername || options.servername || options.hostname || options.host || '').replace(/^\[|\]$/g, '');
+    socks5Connect(this.proxy, host, Number(options.port || 443), (error, socket) => {
+      if (error) return done(error);
+      const tlsOptions = { socket };
+      if (!net.isIP(servername)) tlsOptions.servername = servername;
+      const secureSocket = tls.connect(tlsOptions);
+      secureSocket.once('secureConnect', () => done(null, secureSocket));
+      secureSocket.once('error', done);
+    });
+    return undefined;
+  }
+}
+class Socks5HttpAgent extends http.Agent {
+  constructor(proxy, targetAddress) { super({ keepAlive: false }); this.proxy = proxy; this.targetAddress = targetAddress || ''; }
+  createConnection(options, callback) {
+    socks5Connect(this.proxy, this.targetAddress || String(options.hostname || options.host || ''), Number(options.port || 80), callback);
+    return undefined;
   }
 }
 function parseUpstreamProxy(value) {
@@ -211,11 +286,19 @@ function parseUpstreamProxy(value) {
   else if (proxy.protocol !== 'http:') {
     throw new Error('代理仅支持 http://主机:端口 或 socks5://主机:端口 格式');
   }
-  if (!proxy.hostname || proxy.pathname !== '/' || proxy.search || proxy.hash) {
+  /* socks5: is not a WHATWG "special" scheme, so its empty path parses as '' instead of '/'. */
+  if (!proxy.hostname || !['', '/'].includes(proxy.pathname) || proxy.search || proxy.hash) {
     throw new Error('代理地址格式无效');
   }
   if (proxy.username && !proxy.password) throw new Error('代理认证需同时提供用户名和密码');
   return proxy;
+}
+/* Credential-free display form of the saved proxy URL (scheme://host:port). */
+function upstreamProxyHint(value) {
+  const proxy = new URL(value);
+  const host = proxy.hostname.replace('[', '').replace(']', '');
+  const defaultPort = /^socks5:?$/i.test(proxy.protocol) ? '1080' : '80';
+  return proxy.protocol + '//' + (host.includes(':') ? '[' + host + ']' : host) + ':' + (proxy.port || defaultPort);
 }
 function proxyAuthorization(proxy) {
   if (!proxy || (!proxy.username && !proxy.password)) return '';
@@ -384,8 +467,8 @@ async function requestOnce(urlStr, opts = {}, redirects = 0) {
     };
     if (useProxy && /^socks5:?$/i.test(String(proxy.protocol))) {
       /* SOCKS5 proxies speak their own handshake; route both HTTP and HTTPS targets through it. */
-      const requestOptions = { headers, timeout: opts.timeout || 9000, agent: new Socks5Agent(proxy) };
-      req = mod.get(u, requestOptions, onResponse);
+      const agent = u.protocol === 'https:' ? new Socks5HttpsAgent(proxy, '', u.hostname) : new Socks5HttpAgent(proxy, '');
+      req = mod.get(u, { headers, timeout: opts.timeout || 9000, agent }, onResponse);
     } else if (useProxy && u.protocol === 'http:') {
       const proxyHeaders = Object.assign({}, headers, { Host: u.host });
       const authorization = proxyAuthorization(proxy);
@@ -1206,10 +1289,7 @@ async function testUpstreamProxy(proxyOverride) {
   /* Empty input means use the configured proxy. The settings field is prefilled with its masked URL,
      so accept that exact visible value as a reference to the saved credential-bearing URL. */
   const entered = String(proxyOverride ?? '').trim();
-  const savedHint = config.upstreamProxy ? (() => { try {
-    const p = new URL(config.upstreamProxy); const host = p.hostname.replace('[', '').replace(']', '');
-    return p.protocol + '//' + (host.includes(':') ? '[' + host + ']' : host) + ':' + (p.port || '80');
-  } catch { return ''; } })() : '';
+  const savedHint = config.upstreamProxy ? (() => { try { return upstreamProxyHint(config.upstreamProxy); } catch { return ''; } })() : '';
   const proxy = !entered || (savedHint && entered === savedHint) ? config.upstreamProxy : entered;
   if (!proxy) throw Object.assign(new Error('尚未配置代理'), { status: 400 });
   try {
@@ -1311,7 +1391,7 @@ function publicConfig() {
   return {
     port: config.port, rsshubBase: config.rsshubBase,
     hasUpstreamProxy: !!config.upstreamProxy,
-    upstreamProxyHint: config.upstreamProxy ? (() => { const proxy = new URL(config.upstreamProxy); const host = proxy.hostname.replace('[', '').replace(']', ''); return proxy.protocol + '//' + (host.includes(':') ? '[' + host + ']' : host) + ':' + (proxy.port || '80'); })() : '',
+    upstreamProxyHint: config.upstreamProxy ? upstreamProxyHint(config.upstreamProxy) : '',
     cacheTTL: config.cacheTTL, cacheMinutes: Math.round((config.cacheTTL || 300000) / 60000),
     hasToken: !!config.githubToken,
     tokenHint: config.githubToken ? '••••' + config.githubToken.slice(-4) : '',

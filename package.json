@@ -43,7 +43,7 @@
     "recommended-sources.json"
   ],
   "scripts": {
-    "test": "node test-fixes.cjs && node test-data.cjs",
+    "test": "node test-fixes.cjs && node test-data.cjs && node test-proxy.cjs",
     "test:http": "node test-http.cjs",
     "test:plugin": "node test-plugin.mjs",
     "test:ui": "node test-ui.cjs",
