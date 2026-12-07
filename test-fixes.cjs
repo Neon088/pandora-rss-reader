@@ -118,7 +118,7 @@ local.listen(0, '127.0.0.1', async () => {
     console.log('HTTP proxy request routing ok');
 
     // Background retry is no longer suppressed in plugin mode, and disposal is exposed.
-    const src = fs.readFileSync(path.join(__dirname, 'server.cjs'), 'utf8');
+    const src = fs.readFileSync(path.join(__dirname, 'lib', 'sources.cjs'), 'utf8');
     assert.ok(!/if \(PLUGIN_MODE \|\| bgPending\.has\(src\.id\)\) return;/.test(src), 'plugin mode must not suppress background refresh');
     assert.ok(/const bgTimers = new Set\(\)/.test(src));
     assert.strictEqual(typeof localReader.cancelBackgroundRefreshes, 'function');

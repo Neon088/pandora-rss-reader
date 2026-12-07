@@ -5,7 +5,7 @@
 
 ## 一、后端如何识别正文（非递归）
 
-`server.cjs` 的 `extractArticleHtml(html, baseUrl)` 采用**单次线性 token 扫描 + 标签栈**，不是递归下降：
+`lib/article.cjs` 的 `extractArticleHtml(html, baseUrl)` 采用**单次线性 token 扫描 + 标签栈**，不是递归下降：
 
 1. 预处理：用正则整段删除 `script/style/noscript/svg/nav/header/footer/aside/form/iframe/button/video/audio`。
 2. 作用域：若页面含 `<article>` 或 `<main>`，只处理其内部；否则处理整页。
@@ -17,7 +17,7 @@
    - 文本一律先 `escapeHtml` 再拼接（原文标记无法逃逸成标签）。
 4. 输出截断到 120000 字符。
 
-相关常量（`server.cjs`）：
+相关常量（`lib/article.cjs`）：
 - `ARTICLE_ALLOWED_TAGS`：P, BR, HR, H1–H6, UL, OL, LI, BLOCKQUOTE, PRE, CODE, STRONG, EM, B/I, A, IMG, FIGURE, FIGCAPTION, TABLE/THEAD/TBODY/TR/TH/TD, SUP, SUB。
 - `ARTICLE_DROP_TAGS`：SCRIPT, STYLE, NOSCRIPT, SVG, NAV, HEADER, FOOTER, ASIDE, FORM, IFRAME, BUTTON, VIDEO, AUDIO, INPUT, SELECT, TEXTAREA, LINK, META, BASE。
 - `ARTICLE_BLOCK_TAGS`：用于相邻块级元素自动闭合。
@@ -90,7 +90,7 @@ GitHub 仓库的 README 渲染时，对相对路径链接执行以下规则：
   FORBID_TAGS:['style','form','input','button']})`。
 - 两个库以 UMD 形式 vendor 在 `public/vendor/`（marked.umd.js、purify.min.js），
   由 `frontend-template.html` 在 `app.js` 之前引入。**两个入口都必须提供路由**：
-  `server.cjs` 的 `/static/vendor/*` 与 `index.js`（DSH 宿主）的
+  独立模式（`lib/standalone-server.cjs`）的 `/static/vendor/*` 与 `index.js`（DSH 宿主）的
   `static/vendor/*`；且宿主的 `/ui` 路由必须把 vendor 的 `<script src>` 一并重写到
   `API_PREFIX` 下——漏掉会让 marked/DOMPurify 在宿主上 404，README 渲染静默退化为
   转义原文。此坑已发生并修复，由 `audit.cjs` 守护。

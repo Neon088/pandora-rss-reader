@@ -316,7 +316,14 @@ GitHub 趋势榜的仓库描述由后端的**术语表**（包内默认值 [glos
 
 | 文件 | 作用 |
 |---|---|
-| `server.cjs` | 后端：HTTP 服务、源管理、RSSHub 代理、GitHub Trending 抓取、RSS/Atom 解析、缓存 |
+| `server.cjs` | 独立模式入口与后端装配：按数据目录创建一个阅读器实例并导出其 API（`module.exports` 供 `index.js` 与 agent 工具使用）；直接运行时启动独立 HTTP 服务 |
+| `lib/data-files.cjs` | 数据目录布局、JSON 读写、旧版根目录数据迁移到 `data/` |
+| `lib/config.cjs` | 配置存储（默认值 ← `config.example.json` ← 数据目录 `config.json`）与设置接口 |
+| `lib/net/ssrf.cjs` / `lib/net/proxy.cjs` / `lib/net/request.cjs` / `lib/net/proxy-test.cjs` | 公网地址校验与 DNS 固定、HTTP CONNECT / SOCKS5 隧道、出站 HTTP 客户端（大小 / 超时 / 重定向 / 重试 / 代理）、代理测试 |
+| `lib/feed-parse.cjs` / `lib/fetchers.cjs` / `lib/article.cjs` | RSS/Atom 解析入口、GitHub Trending / HelloGitHub / Hacker News 抓取、正文抽取 |
+| `lib/sources.cjs` / `lib/cache.cjs` / `lib/glossary.cjs` / `lib/readme.cjs` | 订阅源管理与加载（去重、TTL、过期兜底、后台重试）、磁盘缓存、术语表、README 获取 |
+| `lib/reading-state.cjs` / `lib/translate.cjs` | 已读 / 收藏状态与当前文章、翻译引擎与译文缓存 |
+| `lib/standalone-server.cjs` | 独立模式 HTTP 服务：本机同源准入、静态文件、共享路由表 |
 | `config.example.json` | 配置字段示例与包内默认值（端口、RSSHub 地址、代理、token、翻译服务、缓存时长）；**不含密钥，运行时不会写入** |
 | `sources.default.json` | 包内默认订阅源；用户的源列表保存在数据目录的 `sources.json` |
 | `glossary.default.json` | 包内仓库中文译名词表；`POST /api/glossary` 补充的条目保存在数据目录的 `glossary.json`，与默认词表合并 |

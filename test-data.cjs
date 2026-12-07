@@ -52,6 +52,10 @@ try {
   assert.ok(!fs.existsSync(path.join(dataDir, 'config.json')), 'loading must not write config.json');
   assert.strictEqual(reader.getConfig().configPath, path.join(dataDir, 'config.json'));
 
+  // The public reader API (module.exports of server.cjs) is a stable contract for index.js and the agent tool.
+  assert.deepStrictEqual(Object.keys(reader).sort(), ["addSource", "addressesForLookup", "cancelBackgroundRefreshes", "deleteTranslationVariant", "extractArticleHtml", "extractArticleText", "getArticle", "getConfig", "getCurrentItem", "getGlossary", "getItemStateKey", "getReadingState", "getReadme", "getRecommended", "getState", "getTranslatedArticleKeys", "getTranslationVariant", "getTranslationVariants", "importReadingState", "listSources", "loadFeed", "markItemState", "markItemsState", "mergeGlossary", "normalizeHackerNewsItem", "pinPublicLookup", "refreshSource", "refreshSourceNow", "removeSource", "setCurrentItem", "testProxy", "translateText", "updateConfig", "updateSource", "updateTranslationProvider"].sort());
+  for (const [name, value] of Object.entries(reader)) assert.strictEqual(typeof value, 'function', name + ' must be a function');
+
   // Saving a secret writes it to the data dir only.
   reader.updateConfig({ githubToken: 'ghp_test_secret_value' });
   const saved = JSON.parse(fs.readFileSync(path.join(dataDir, 'config.json'), 'utf8'));
@@ -78,8 +82,9 @@ try {
   delete env.DSH_RSS_READER_DATA_DIR;
   const configPath = execFileSync(process.execPath, ['-e', "process.stdout.write(require('./server.cjs').getConfig().configPath)"], { cwd: ROOT, env, encoding: 'utf8' });
   assert.strictEqual(configPath, path.join(standaloneDir, 'config.json'));
-  const src = fs.readFileSync(path.join(ROOT, 'server.cjs'), 'utf8');
-  assert.ok(/path\.join\(ROOT, 'data'\)/.test(src), 'standalone default data dir must be ./data');
+  const { resolvePaths } = require(path.join(ROOT, 'lib', 'data-files.cjs'));
+  assert.strictEqual(resolvePaths(ROOT, {}).DATA_ROOT, path.join(ROOT, 'data'), 'standalone default data dir must be ./data');
+  assert.strictEqual(resolvePaths(ROOT, { DSH_RSS_READER_DATA_DIR: '/x/plugin' }).DATA_ROOT, '/x/plugin');
 } finally {
   fs.rmSync(standaloneDir, { recursive: true, force: true });
 }
