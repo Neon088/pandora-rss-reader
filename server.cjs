@@ -25,7 +25,15 @@ const { createHash } = require('crypto');
 
 const ROOT = __dirname;
 const PLUGIN_MODE = Boolean(process.env.DSH_RSS_READER_DATA_DIR);
-const DATA_ROOT = process.env.DSH_RSS_READER_DATA_DIR || ROOT;
+/* Runtime data (config with API keys / proxy credentials, sources, reading state, caches) must never
+   live in a file Git tracks. Plugin mode passes its data dir (~/.pandora-rss-reader) through
+   DSH_RSS_READER_DATA_DIR; standalone mode honours PANDORA_RSS_DATA_DIR and otherwise uses ./data,
+   which is git-ignored. Package defaults ship as *.example / *.default files next to this script. */
+const LEGACY_STANDALONE_DATA = !process.env.DSH_RSS_READER_DATA_DIR && !process.env.PANDORA_RSS_DATA_DIR;
+const DATA_ROOT = process.env.DSH_RSS_READER_DATA_DIR || process.env.PANDORA_RSS_DATA_DIR || path.join(ROOT, 'data');
+const DEFAULT_CONFIG_FILE = path.join(ROOT, 'config.example.json');
+const DEFAULT_SOURCES_FILE = path.join(ROOT, 'sources.default.json');
+const DEFAULT_GLOSSARY_FILE = path.join(ROOT, 'glossary.default.json');
 const PUBLIC = path.join(ROOT, 'public');
 const SOURCES_FILE = path.join(DATA_ROOT, 'sources.json');
 const CONFIG_FILE = path.join(DATA_ROOT, 'config.json');
@@ -52,6 +60,23 @@ function writeJSON(file, obj) {
     return false;
   }
 }
+/* One-time migration for standalone installs that predate ./data: earlier versions kept the runtime
+   files in the package directory itself. Copy (never move) them into the new data directory the
+   first time it is created, so upgrading keeps settings and reading history. */
+function migrateLegacyStandaloneData() {
+  if (!LEGACY_STANDALONE_DATA || fs.existsSync(DATA_ROOT)) return;
+  const entries = ['config.json', 'sources.json', 'glossary.json', 'reading-state.json', 'translation-cache.json', 'cache', 'translations'];
+  const present = entries.filter((name) => fs.existsSync(path.join(ROOT, name)));
+  if (!present.length) return;
+  try {
+    fs.mkdirSync(DATA_ROOT, { recursive: true });
+    for (const name of present) fs.cpSync(path.join(ROOT, name), path.join(DATA_ROOT, name), { recursive: true, errorOnExist: false, force: false });
+    console.log('[pandora-rss-reader] copied legacy runtime data into ' + DATA_ROOT + ': ' + present.join(', '));
+  } catch (e) {
+    console.warn('[pandora-rss-reader] legacy data migration failed: ' + e.message);
+  }
+}
+migrateLegacyStandaloneData();
 
 let config = Object.assign({
   port: 8790,
@@ -70,7 +95,7 @@ let config = Object.assign({
   deeplApiType: 'free',
   googleTranslateApiKey: '',
   cacheTTL: 5 * 60 * 1000
-}, readJSON(CONFIG_FILE, readJSON(path.join(ROOT, 'config.json'), {})));
+}, readJSON(DEFAULT_CONFIG_FILE, {}), readJSON(CONFIG_FILE, {}));
 if (String(config.translationModel || '').trim().toLowerCase() === 'baidu' && !config.translationApiBase && !config.baiduApiKey) {
   config.translationProvider = 'baidu';
   config.translationModel = '';
@@ -89,7 +114,10 @@ if (!config.translationProvider && String(config.translationApiBase || '').toLow
   }
 }
 
-let sources = readJSON(SOURCES_FILE, readJSON(path.join(ROOT, 'sources.json'), null));
+/* User data first, then the packaged defaults. The defaults are only copied into the data dir when the
+   user changes the list, so an untouched install keeps picking up updated defaults. */
+let sources = readJSON(SOURCES_FILE, null);
+if (!Array.isArray(sources)) sources = readJSON(DEFAULT_SOURCES_FILE, null);
 if (!Array.isArray(sources)) {
   sources = [
     { id: 'gh-daily', name: 'GitHub 今日趋势', type: 'github', path: '/trending?since=daily', icon: 'G', color: '#CC785C' },
@@ -777,7 +805,8 @@ function cancelBackgroundRefreshes() {
    translation survives restarts and covers whatever the live trending list
    contains (a hard-coded front-end dictionary can never keep up). */
 const GLOSSARY_FILE = path.join(DATA_ROOT, 'glossary.json');
-let glossary = readJSON(GLOSSARY_FILE, readJSON(path.join(ROOT, 'glossary.json'), {}));
+/* Packaged glossary entries are the base; entries saved by the user (POST /api/glossary) win. */
+let glossary = Object.assign({}, readJSON(DEFAULT_GLOSSARY_FILE, {}), readJSON(GLOSSARY_FILE, {}));
 function saveGlossary() {
   try { writeJSON(GLOSSARY_FILE, glossary); } catch (e) {}
 }

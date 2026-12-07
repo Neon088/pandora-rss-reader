@@ -104,7 +104,9 @@ Host 半边复用 DSH 自己的 `webServer` 挂载路由，不另开 RSS 端口�
 
 源列表保存在后端数据目录，重启后仍在。设置页中的源列表可以切换或删除订阅源；左侧栏源项旁的删除按钮也可使用。删除所有源后，阅读器会保留空列表并显示添加引导，不会在重启时自动恢复默认源。
 
-### 方式二：直接编辑 `sources.json`
+### 方式二：直接编辑数据目录里的 `sources.json`
+
+（独立模式为 `data/sources.json`，插件模式为 `~/.pandora-rss-reader/sources.json`；文件不存在时后端使用包内的 `sources.default.json`，复制一份过去再改即可。）
 
 ```json
 {
@@ -165,7 +167,7 @@ GitHub 趋势榜这类条目，阅读区不再显示「内容速览」那套自�
 
 ## 译文（术语表）
 
-GitHub 趋势榜的仓库描述由后端的**术语表** [glossary.json](glossary.json) 提供中文，并随返回数据一起下发
+GitHub 趋势榜的仓库描述由后端的**术语表**（包内默认值 [glossary.default.json](glossary.default.json)，加上数据目录里用户补充的 `glossary.json`）提供中文，并随返回数据一起下发
 （字段 `descZh`）。这样翻译能跟着榜单走 —— 前端写死字典永远追不上每天都在变的热门榜。
 
 - 后端在 `fetchSource()` 里用 `applyGlossary()` 给每条项目补上 `descZh`，`/api/feed` 一并返回
@@ -207,13 +209,13 @@ GitHub 趋势榜的仓库描述由后端的**术语表** [glossary.json](glossar
 
 ## GitHub token 怎么配
 
-**推荐在 ⚙ → 后端 里直接填**，保存后立即生效（会写进 `config.json` 并清缓存），不用手改文件。
+**推荐在 ⚙ → 后端 里直接填**，保存后立即生效（会写进数据目录的 `config.json` 并清缓存），不用手改文件。
 
 分两个地方，用途不同，**都可以不配**：
 
-### 1. 本阅读器：`config.json` 的 `githubToken`
+### 1. 本阅读器：数据目录 `config.json` 的 `githubToken`
 
-在 **⚙ → 后端 → GitHub token** 粘贴即可（也可以手动改 [config.json](config.json) 后重启）。
+在 **⚙ → 后端 → GitHub token** 粘贴即可（也可以手动改数据目录里的 `config.json` 后重启；字段说明见 [config.example.json](config.example.json)，不要把 token 写进这个示例文件）。
 设置页里已配置时只显示末四位掩码，输入框留空表示不修改，另有「清除 token」按钮。
 
 填上后，后端抓 GitHub Trending 页面时会带 `Authorization: Bearer <token>`，避免匿名请求被限流；
@@ -245,7 +247,7 @@ GitHub 趋势榜的仓库描述由后端的**术语表** [glossary.json](glossar
 
 宽屏使用源列表、条目列表和阅读区三栏布局，并可拖动调整分栏；窄屏在列表与阅读区之间切换。左侧栏提供「全部」「收藏」「未读」视图，收藏和未读视图汇总各订阅源。顶栏提供刷新、搜索和「全部标为已读」（只作用于**当前列表**：当前源或收藏/未读视图，叠加当前搜索词与逐项浏览筛选；按钮悬停提示会显示具体范围和未读数，没有未读时置灰）；阅读工具栏包含打开原文、收藏、翻译正文及 DSH 模式下的 AI 总结等操作。显示语言模式、主题和阅读排版偏好保存在当前浏览器。点击左侧「添加订阅源」或设置中的订阅源标签可以添加源。DSH 模式下，阅读器可把当前文章同步给 `rss_reader` 工具，并从面板打开当前 AI 对话；独立运行模式不提供 DSH 对话功能。GitHub 条目显示仓库 README；普通 RSS/Atom 条目显示来源摘要。Hacker News RSS 的 `description` 只有 Comments 链接，因此阅读器会通过 HN API 取故事网址、作者、分数和讨论数，再尝试提取原文网页正文；若来源不可抓取，会提供原文和 HN 讨论链接。
 
-收藏与已读状态两种模式都通过 `/api/reading-state/*` 写到后端数据目录（独立模式为本目录的 `reading-state.json`，DSH 插件版为 `~/.pandora-rss-reader/`），因此重启进程后仍在、且能与 agent 共用。只有以 `file://` 直接打开页面（后端未启动）时才退回浏览器本地存储。
+收藏与已读状态两种模式都通过 `/api/reading-state/*` 写到后端数据目录（独立模式为 `data/reading-state.json`，DSH 插件版为 `~/.pandora-rss-reader/`），因此重启进程后仍在、且能与 agent 共用。只有以 `file://` 直接打开页面（后端未启动）时才退回浏览器本地存储。
 
 **专注阅读（顶栏 `▣`）**：不只是隐藏阅读器自己的侧栏，而是调用浏览器 Fullscreen API
 让页面**真正全屏、覆盖整个工作台**，同时把 `#app` 用 `position:fixed; inset:0` 铺满整个视口、
@@ -266,7 +268,7 @@ GitHub 趋势榜的仓库描述由后端的**术语表** [glossary.json](glossar
 | 层 | 位置 | 作用 |
 |---|---|---|
 | 浏览器本地缓存 | `localStorage` 的 `rr_feed_<源id>` | 打开页面**立刻**渲染上次看到的内容（顶栏显示「本地缓存 · X 分钟前 · 后台更新中」），然后再静默请求最新数据覆盖；后端临时挂了也能正常看 |
-| Host 磁盘缓存 | 独立版为 `cache/<源id>.json`；DSH 版为 `~/.pandora-rss-reader/cache/` | 每个源抓取成功后落盘，带时间戳；进程重启后仍可在 TTL 内命中 |
+| Host 磁盘缓存 | 独立版为 `data/cache/<源id>.json`；DSH 版为 `~/.pandora-rss-reader/cache/` | 每个源抓取成功后落盘，带时间戳；进程重启后仍可在 TTL 内命中 |
 | 服务端内存缓存 | 进程内 `Map` | 同一进程内最快命中 |
 
 - 缓存时长默认 5 分钟，可在 **⚙ → 后端** 改（1–1440 分钟）。
@@ -295,10 +297,10 @@ GitHub 趋势榜的仓库描述由后端的**术语表** [glossary.json](glossar
 | 文件 | 作用 |
 |---|---|
 | `server.cjs` | 后端：HTTP 服务、源管理、RSSHub 代理、GitHub Trending 抓取、RSS/Atom 解析、缓存 |
-| `config.json` | 端口、RSSHub 地址、GitHub token、缓存时长 |
-| `sources.json` | 订阅源列表（运行时自动创建 / 修改） |
-| `glossary.json` | 仓库中文译名词表，`POST /api/glossary` 可继续补充 |
-| `cache/` | 服务端磁盘缓存（自动创建，可安全删除，删后下次重新抓取） |
+| `config.example.json` | 配置字段示例与包内默认值（端口、RSSHub 地址、代理、token、翻译服务、缓存时长）；**不含密钥，运行时不会写入** |
+| `sources.default.json` | 包内默认订阅源；用户的源列表保存在数据目录的 `sources.json` |
+| `glossary.default.json` | 包内仓库中文译名词表；`POST /api/glossary` 补充的条目保存在数据目录的 `glossary.json`，与默认词表合并 |
+| `data/` | 独立模式的数据目录（`config.json`、`sources.json`、`glossary.json`、`reading-state.json`、`cache/`、`translations/`），已被 `.gitignore` 忽略，可用 `PANDORA_RSS_DATA_DIR` 改位置 |
 | `fallback-github.json` | GitHub 趋势榜内置快照，首次抓取失败时的兜底 |
 | `fallback-hellogithub.json` | HelloGitHub 第 128 期内置快照（11 组 41 项目，含截图/中英描述），官网抓不到时的兜底 |
 | `public/index.html` | 前端页面（CSS 由 `build-frontend.cjs` 从 `frontend.css` 注入） |

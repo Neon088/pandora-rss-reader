@@ -1,4 +1,11 @@
-# 运行时产物（独立模式下 DATA_ROOT 即项目目录）
+# 运行时用户数据：可能含 GitHub token、翻译 API Key、带凭据的代理地址，绝不能提交。
+# 包内默认值见 config.example.json / sources.default.json / glossary.default.json。
+/data/
+/config.json
+/sources.json
+/glossary.json
+
+# 运行时产物（旧版独立模式直接写在项目目录，保留以免误提交）
 reading-state.json
 translation-cache.json
 cache/

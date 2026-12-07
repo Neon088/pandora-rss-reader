@@ -1,0 +1,18 @@
+{
+  "port": 8790,
+  "rsshubBase": "http://127.0.0.1:1200",
+  "upstreamProxy": "",
+  "githubToken": "",
+  "translationProvider": "",
+  "translationApiBase": "",
+  "translationModel": "",
+  "translationApiKey": "",
+  "translationSourceLanguage": "auto",
+  "translationTargetLanguage": "zh-CN",
+  "baiduApiKey": "",
+  "baiduSecretKey": "",
+  "deeplApiKey": "",
+  "deeplApiType": "free",
+  "googleTranslateApiKey": "",
+  "cacheTTL": 300000
+}
