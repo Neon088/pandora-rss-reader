@@ -36,28 +36,9 @@ export function isLoopback(req) {
   return ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(address) && req.headers?.['sec-fetch-site'] !== 'cross-site'
 }
 
-const CONTENT_SECURITY_POLICY = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
-function send(res, status, payload, type = 'application/json; charset=utf-8') {
-  res.statusCode = status
-  res.setHeader('content-type', type)
-  res.setHeader('cache-control', 'no-store')
-  res.setHeader('x-content-type-options', 'nosniff')
-  res.setHeader('content-security-policy', CONTENT_SECURITY_POLICY)
-  res.end(type.startsWith('application/json') ? JSON.stringify(payload) : payload)
-}
-
-async function readBody(req, maxBytes = 1024 * 1024) {
-  const chunks = []
-  let size = 0
-  for await (const chunk of req) {
-    size += chunk.length
-    if (size > maxBytes) throw Object.assign(new Error('请求内容过大'), { status: 413 })
-    chunks.push(chunk)
-  }
-  const raw = Buffer.concat(chunks).toString('utf8')
-  if (!raw) return {}
-  try { return JSON.parse(raw) } catch { throw Object.assign(new Error('JSON 格式无效'), { status: 400 }) }
-}
+/* Response helpers and the API route table are shared with the standalone server (server.cjs). */
+const { send } = require('./lib/http-util.cjs')
+const { createApiHandler } = require('./lib/routes.cjs')
 
 function buildTool(reader) {
   return {
@@ -174,6 +155,7 @@ export function apply(ctx, config = {}) {
   }
 
   const token = randomBytes(32).toString('hex')
+  const apiHandler = createApiHandler(reader, { onError: (error) => logger.warn?.('[pandora-rss-reader] ' + String(error?.message ?? error)) })
   /* webServer does not necessarily await our return value, so a rejected promise would surface as an
      unhandled rejection and terminate the whole Host. The async body must never be able to reject. */
   const handleRequest = async (req, res) => {
@@ -213,73 +195,7 @@ export function apply(ctx, config = {}) {
     if (route === 'token' && req.method === 'GET') return send(res, 200, { token })
     if (String(req.headers?.['x-pandora-rss-reader-token'] ?? '') !== token) return send(res, 401, { error: '阅读器凭证缺失或已失效，请刷新面板' })
 
-    try {
-      if (route === 'api/state' && req.method === 'GET') return send(res, 200, reader.getState())
-      if (route === 'api/health' && req.method === 'GET') return send(res, 200, reader.getState().health)
-      if (route === 'api/config' && req.method === 'GET') return send(res, 200, reader.getConfig())
-      if (route === 'api/config' && req.method === 'POST') return send(res, 200, { ok: true, config: reader.updateConfig(await readBody(req)) })
-      if (route === 'api/proxy-test' && req.method === 'POST') {
-        const b = await readBody(req)
-        return send(res, 200, await reader.testProxy(b.proxy))
-      }
-      if (route === 'api/translation-provider' && req.method === 'POST') { const b = await readBody(req); return send(res, 200, reader.updateTranslationProvider(b.translationProvider)) }
-      if (route === 'api/translation-state' && req.method === 'GET') return send(res, 200, { articleKeys: reader.getTranslatedArticleKeys(url.searchParams.get('targetLanguage') ?? '') })
-      if (route === 'api/translation-variants' && req.method === 'POST') {
-        const b = await readBody(req)
-        return send(res, 200, { variants: reader.getTranslationVariants(String(b.articleKey ?? ''), String(b.source ?? ''), String(b.targetLanguage ?? 'zh-CN')) })
-      }
-      if (route === 'api/translation-variant' && req.method === 'POST') {
-        const b = await readBody(req)
-        const variant = reader.getTranslationVariant(b.cacheKey, b.articleKey, b.sourceHash, b.targetLanguage)
-        return variant ? send(res, 200, variant) : send(res, 404, { error: '译本不存在或已过期' })
-      }
-      if (route === 'api/translation-variant-delete' && req.method === 'POST') {
-        const b = await readBody(req)
-        const result = reader.deleteTranslationVariant(b.cacheKey, b.articleKey)
-        return result.deleted ? send(res, 200, result) : send(res, 404, { error: '译本不存在或已被删除' })
-      }
-      if (route === 'api/translate' && req.method === 'POST') {
-        const b = await readBody(req)
-        return send(res, 200, await reader.translateText(b.text, { provider: b.provider, sourceLanguage: b.sourceLanguage, targetLanguage: b.targetLanguage, articleKey: b.articleKey, articleTitle: b.articleTitle, cacheOnly: b.cacheOnly === true }))
-      }
-      if (route === 'api/sources' && req.method === 'POST') return send(res, 200, { ok: true, source: await reader.addSource(await readBody(req)) })
-      if (route === 'api/sources' && req.method === 'GET') return send(res, 200, { sources: reader.listSources() })
-      if (route === 'api/sources' && req.method === 'PUT') {
-        const source = reader.updateSource(await readBody(req))
-        return source ? send(res, 200, { ok: true, source }) : send(res, 404, { error: '订阅源不存在' })
-      }
-      const sourceMatch = route.match(/^api\/sources\/([^/]+)(?:\/(refresh))?$/)
-      if (sourceMatch && req.method === 'DELETE' && !sourceMatch[2]) return reader.removeSource(decodeURIComponent(sourceMatch[1])) ? send(res, 200, { ok: true }) : send(res, 404, { error: '订阅源不存在' })
-      if (sourceMatch && req.method === 'POST' && sourceMatch[2]) {
-        const feed = await reader.refreshSourceNow(decodeURIComponent(sourceMatch[1]))
-        return send(res, 200, { ok: true, count: feed.items?.length ?? 0, updatedAt: feed.updatedAt ?? null, stale: feed.stale === true })
-      }
-      if (route === 'api/feed' && req.method === 'GET') return send(res, 200, await reader.loadFeed(url.searchParams.get('id'), url.searchParams.get('refresh') === '1'))
-      if (route === 'api/recommended' && req.method === 'GET') return send(res, 200, { recommended: reader.getRecommended() })
-      if (route === 'api/readme' && req.method === 'GET') return send(res, 200, await reader.getReadme(url.searchParams.get('owner') ?? '', url.searchParams.get('repo') ?? '', url.searchParams.get('file') ?? ''))
-      if (route === 'api/reading-state' && req.method === 'GET') return send(res, 200, reader.getReadingState())
-      if (route === 'api/reading-state/import' && req.method === 'POST') return send(res, 200, reader.importReadingState(await readBody(req)))
-      if (route === 'api/reading-state/item' && req.method === 'POST') {
-        const b = await readBody(req)
-        return send(res, 200, { readingState: reader.markItemState(b.kind, b.key, b.enabled === true) })
-      }
-      if (route === 'api/reading-state/items' && req.method === 'POST') {
-        const b = await readBody(req)
-        return send(res, 200, { readingState: reader.markItemsState(b.kind, b.keys, b.enabled === true) })
-      }
-      if (route === 'api/article' && req.method === 'GET') {
-        const address = url.searchParams.get('url') ?? ''
-        return send(res, 200, await reader.getArticle(address))
-      }
-      if (route === 'api/current-item' && req.method === 'POST') {
-        const b = await readBody(req)
-        return send(res, 200, { ok: true, item: reader.setCurrentItem(b.item) })
-      }
-      return send(res, 404, { error: '未知的 Pandora RSS Reader 路由' })
-    } catch (error) {
-      logger.warn?.('[pandora-rss-reader] ' + String(error?.message ?? error))
-      return send(res, error.status ?? 400, { error: String(error?.message ?? error) })
-    }
+    return apiHandler(req, res, route, url)
   }
   const handler = (req, res) => {
     handleRequest(req, res).catch((error) => {

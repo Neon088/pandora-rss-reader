@@ -932,6 +932,22 @@ function applyGlossary(it) {
   if (glossary[k]) it.descZh = glossary[k];
   return it;
 }
+function getGlossary() { return { ...glossary }; }
+function mergeGlossary(entries) {
+  if (!entries || typeof entries !== 'object' || Array.isArray(entries)) throw Object.assign(new Error('need a map of name -> 中文描述'), { status: 400 });
+  let n = 0;
+  for (const k of Object.keys(entries)) {
+    const v = String(entries[k] || '').trim();
+    if (!k || !v) continue;
+    glossary[k] = v.slice(0, 600);
+    n++;
+  }
+  saveGlossary();
+  // Stale cached feeds predate the new translations: drop them so the
+  // next request re-applies the glossary to freshly fetched items.
+  cache.clear();
+  return { ok: true, saved: n, total: Object.keys(glossary).length };
+}
 
 /* Built-in public endpoints are trusted; RSSHub base comes from settings, so its reachability is what
    decides whether it may be local. That keeps a local RSSHub working while blocking a public name
@@ -1372,41 +1388,16 @@ function isGithubRepoPath(value) {
   return segments.every((s) => /^[A-Za-z0-9._-]+$/.test(s));
 }
 async function loadReaderReadme(owner, repo, file) {
-  if (!isGithubSegment(owner) || !isGithubSegment(repo)) throw new Error('bad owner/repo');
-  if (file && !isGithubRepoPath(file)) throw new Error('bad file');
+  if (!isGithubSegment(owner) || !isGithubSegment(repo)) throw Object.assign(new Error('bad owner/repo'), { status: 400 });
+  if (file && !isGithubRepoPath(file)) throw Object.assign(new Error('bad file'), { status: 400 });
   return fetchReadme(owner, repo, file);
 }
 
 /* ---------------- server ---------------- */
-/* Conservative CSP: block external scripts / objects while still allowing the app's inline
-   style attributes, the injected token script and remote article images. */
-const CONTENT_SECURITY_POLICY = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'";
-function send(res, code, body, type) {
-  const payload = (typeof body === 'string' || Buffer.isBuffer(body)) ? body : JSON.stringify(body);
-  const ct = type || (String(payload).trim().startsWith('<') ? 'text/html; charset=utf-8' : 'application/json; charset=utf-8');
-  res.writeHead(code, { 'Content-Type': ct, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': CONTENT_SECURITY_POLICY });
-  res.end(payload);
-}
-function body(req) {
-  return new Promise((resolve, reject) => {
-    let s = '';
-    let bytes = 0;
-    let overflow = false;
-    const maxBytes = 1024 * 1024;
-    req.on('data', c => {
-      bytes += Buffer.byteLength(c, 'utf8');
-      /* Stop buffering once over the cap but keep draining so the socket stays healthy and the
-         caller can still send a clean 413 instead of the connection being reset mid-upload. */
-      if (bytes > maxBytes) { overflow = true; s = ''; return; }
-      s += c;
-    });
-    req.on('end', () => {
-      if (overflow) { reject(Object.assign(new Error('请求内容过大'), { status: 413 })); return; }
-      try { resolve(JSON.parse(s || '{}')); } catch (e) { resolve({}); }
-    });
-    req.on('error', reject);
-  });
-}
+/* Response helpers, request-body parsing and the API route table are shared with the DSH plugin glue
+   (index.js) so the two run modes cannot drift apart again. */
+const { send } = require('./lib/http-util.cjs');
+const { createApiHandler } = require('./lib/routes.cjs');
 function getRecommended() {
   const list = readJSON(RECOMMENDED_FILE, []);
   return Array.isArray(list) ? list.filter((item) => item && item.name && item.url && item.type) : [];
@@ -1839,151 +1830,31 @@ function isLocalRequest(req) {
   return req.headers['sec-fetch-site'] !== 'cross-site';
 }
 
+const PUBLIC_FILES = {
+  '/': { file: 'index.html', type: 'text/html; charset=utf-8' },
+  '/index.html': { file: 'index.html', type: 'text/html; charset=utf-8' },
+  '/static/app.js': { file: 'app.js', type: 'application/javascript; charset=utf-8' },
+  '/static/vendor/marked.umd.js': { file: path.join('vendor', 'marked.umd.js'), type: 'application/javascript; charset=utf-8' },
+  '/static/vendor/purify.min.js': { file: path.join('vendor', 'purify.min.js'), type: 'application/javascript; charset=utf-8' }
+};
+let apiHandler = null;
 const server = http.createServer(async (req, res) => {
-  const u = new URL(req.url, 'http://localhost');
-  const p = u.pathname;
   try {
+    const u = new URL(req.url, 'http://localhost');
+    const p = u.pathname;
+    /* Standalone admission: loopback socket and same-origin loopback Host/Origin (no token). */
     if (!isLocalRequest(req)) return send(res, 403, { error: '仅允许本机同源访问' });
     if (req.method === 'OPTIONS') return send(res, 403, { error: '不支持跨域预检请求' });
-    if (p === '/' || p === '/index.html') {
-      const f = path.join(PUBLIC, 'index.html');
-      if (!fs.existsSync(f)) return send(res, 404, 'public/index.html not found');
-      return send(res, 200, fs.readFileSync(f), 'text/html; charset=utf-8');
+    const asset = PUBLIC_FILES[p];
+    if (asset && (req.method === 'GET' || req.method === 'HEAD')) {
+      const f = path.join(PUBLIC, asset.file);
+      if (!fs.existsSync(f) || !fs.statSync(f).isFile()) return send(res, 404, { error: 'not found' });
+      return send(res, 200, fs.readFileSync(f), asset.type);
     }
-    if (p === '/static/app.js') {
-      const f = path.join(PUBLIC, 'app.js');
-      if (!fs.existsSync(f) || !fs.statSync(f).isFile()) return send(res, 404, 'not found');
-      return send(res, 200, fs.readFileSync(f), 'application/javascript; charset=utf-8');
-    }
-    if (p === '/static/vendor/marked.umd.js' || p === '/static/vendor/purify.min.js') {
-      const f = path.join(PUBLIC, 'vendor', path.basename(p));
-      if (!fs.existsSync(f) || !fs.statSync(f).isFile()) return send(res, 404, 'not found');
-      return send(res, 200, fs.readFileSync(f), 'application/javascript; charset=utf-8');
-    }
-    if (p === '/api/state' && req.method === 'GET') return send(res, 200, { sources, health: health(), readingState: getReadingState() });
-    if (p === '/api/reading-state' && req.method === 'GET') return send(res, 200, getReadingState());
-    if (p === '/api/reading-state/import' && req.method === 'POST') {
-      const b = await body(req);
-      return send(res, 200, importReadingState(b));
-    }
-    if (p === '/api/reading-state/item' && req.method === 'POST') {
-      const b = await body(req);
-      return send(res, 200, { readingState: markItemState(b.kind, b.key, b.enabled === true) });
-    }
-    if (p === '/api/reading-state/items' && req.method === 'POST') {
-      const b = await body(req);
-      return send(res, 200, { readingState: markItemsState(b.kind, b.keys, b.enabled === true) });
-    }
-    if (p === '/api/health' && req.method === 'GET') return send(res, 200, health());
-    if (p === '/api/proxy-test' && req.method === 'POST') {
-      const b = await body(req);
-      try { return send(res, 200, await testUpstreamProxy(b.proxy)); }
-      catch (e) { return send(res, e.status || 502, { error: e.message }); }
-    }
-    if (p === '/api/config' && req.method === 'GET') return send(res, 200, publicConfig());
-    if (p === '/api/translation-provider' && req.method === 'POST') { const b = await body(req); return send(res, 200, updateTranslationProvider(b.translationProvider)); }
-    if (p === '/api/translation-state' && req.method === 'GET') return send(res, 200, { articleKeys: getTranslatedArticleKeys(u.searchParams.get('targetLanguage') || '') });
-    if (p === '/api/translation-variants' && req.method === 'POST') {
-      const b = await body(req);
-      return send(res, 200, { variants: getTranslationVariants(String(b.articleKey || ''), String(b.source || ''), String(b.targetLanguage || 'zh-CN')) });
-    }
-    if (p === '/api/translation-variant' && req.method === 'POST') {
-      const b = await body(req);
-      const variant = getTranslationVariant(b.cacheKey, b.articleKey, b.sourceHash, b.targetLanguage);
-      return variant ? send(res, 200, variant) : send(res, 404, { error: '译本不存在或已过期' });
-    }
-    if (p === '/api/translation-variant-delete' && req.method === 'POST') {
-      const b = await body(req);
-      const result = deleteTranslationVariant(b.cacheKey, b.articleKey);
-      return result.deleted ? send(res, 200, result) : send(res, 404, { error: '译本不存在或已被删除' });
-    }
-    if (p === '/api/translate' && req.method === 'POST') {
-      const b = await body(req);
-      const translated = await translateText(b.text, { provider: b.provider, sourceLanguage: b.sourceLanguage, targetLanguage: b.targetLanguage, articleKey: b.articleKey, articleTitle: b.articleTitle, cacheOnly: b.cacheOnly === true });
-      return send(res, 200, translated);
-    }
-    if (p === '/api/config' && req.method === 'POST') {
-      const b = await body(req);
-      return send(res, 200, { ok: true, config: updateReaderConfig(b) });
-    }
-    if (p === '/api/sources' && req.method === 'GET') return send(res, 200, { sources: sources.map((source) => ({ ...source })) });
-    if (p === '/api/sources' && req.method === 'POST') {
-      try { return send(res, 200, { ok: true, source: await addReaderSource(await body(req)) }); }
-      catch (e) { return send(res, e.status || 500, { error: e.message }); }
-    }
-    if (p === '/api/sources' && req.method === 'PUT') {
-      try {
-        const updated = updateReaderSource(await body(req));
-        return updated ? send(res, 200, { ok: true, source: updated }) : send(res, 404, { error: 'no such source' });
-      } catch (e) { return send(res, e.status || 500, { error: e.message }); }
-    }
-    if (p.startsWith('/api/sources/') && p.endsWith('/refresh') && req.method === 'POST') {
-      try { const feed = await loadReaderFeed(p.split('/')[3], true); return send(res, 200, { ok: true, count: (feed.items || []).length, updatedAt: feed.updatedAt || null, stale: feed.stale === true }); }
-      catch (e) { return send(res, e.status || 502, { error: e.message }); }
-    }
-    if (p.startsWith('/api/sources/') && req.method === 'DELETE') {
-      /* Reuse the shared removal path so the standalone server also drops the cache and prunes the
-         deleted source's reading state, exactly like the DSH plugin mode. */
-      const id = decodeURIComponent(p.split('/')[3] || '');
-      return removeReaderSource(id) ? send(res, 200, { ok: true }) : send(res, 404, { error: 'no such source' });
-    }
-    if (p === '/api/feed' && req.method === 'GET') {
-      const id = u.searchParams.get('id');
-      const src = sources.find(s => s.id === id);
-      if (!src) return send(res, 404, { error: sources.length ? 'source not found' : 'no sources' });
-      try {
-        return send(res, 200, await loadSource(src, u.searchParams.get('refresh') === '1'));
-      } catch (e) {
-        const stale = cache.get(src.id) || readDisk(src.id);
-        if (stale) return send(res, 200, Object.assign({}, stale.data || stale, { warning: e.message, stale: true }));
-        return send(res, 502, { error: e.message, source: { id: src.id, name: src.name } });
-      }
-    }
-    if (p === '/api/glossary' && req.method === 'GET') return send(res, 200, { glossary });
-    if (p === '/api/glossary' && req.method === 'POST') {
-      const b = await body(req);
-      if (!b || typeof b !== 'object') return send(res, 400, { error: 'need a map of name -> 中文描述' });
-      let n = 0;
-      for (const k of Object.keys(b)) {
-        const v = String(b[k] || '').trim();
-        if (!k || !v) continue;
-        glossary[k] = v.slice(0, 600);
-        n++;
-      }
-      saveGlossary();
-      // Stale cached feeds predate the new translations: drop them so the
-      // next request re-applies the glossary to freshly fetched items.
-      cache.clear();
-      return send(res, 200, { ok: true, saved: n, total: Object.keys(glossary).length });
-    }
-    if (p === '/api/recommended' && req.method === 'GET') return send(res, 200, { recommended: getRecommended() });
-    if (p === '/api/current-item' && req.method === 'POST') {
-      /* Mirrors the plugin route so the standalone fallback exposes the same surface:
-         the shared frontend posts the open article here to sync it with AI chat. */
-      const b = await body(req);
-      return send(res, 200, { ok: true, item: setCurrentItem(b.item) });
-    }
-    if (p === '/api/article' && req.method === 'GET') {
-      /* The shared frontend fetches Hacker News story bodies through this route in both run modes,
-         but only the DSH plugin registered it. Mirroring it here keeps the standalone fallback's
-         API surface identical to the plugin's. */
-      const address = u.searchParams.get('url') || '';
-      return send(res, 200, await fetchArticleText(address));
-    }
-    if (p === '/api/readme' && req.method === 'GET') {
-      const owner = (u.searchParams.get('owner') || '').trim();
-      const repo = (u.searchParams.get('repo') || '').trim();
-      const file = (u.searchParams.get('file') || '').trim();
-      if (!isGithubSegment(owner) || !isGithubSegment(repo) || (file && !isGithubRepoPath(file))) return send(res, 400, { error: 'bad owner/repo/file' });
-      try {
-        return send(res, 200, await fetchReadme(owner, repo, file));
-      } catch (e) {
-        return send(res, 404, { error: e.message });
-      }
-    }
-    return send(res, 404, { error: 'not found' });
+    if (!apiHandler) apiHandler = createApiHandler(module.exports);
+    return await apiHandler(req, res, p.replace(/^\/+/, '').replace(/\/+$/, ''), u);
   } catch (e) {
-    return send(res, e.status || 500, { error: e.message });
+    try { return send(res, e.status || 500, { error: e.message }); } catch {}
   }
 });
 
@@ -2021,6 +1892,8 @@ module.exports = {
   loadFeed: loadReaderFeed,
   getReadme: loadReaderReadme,
   getRecommended,
+  getGlossary,
+  mergeGlossary,
   getArticle: fetchArticleText,
   normalizeHackerNewsItem,
   extractArticleText,

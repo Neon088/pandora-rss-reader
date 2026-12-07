@@ -33,7 +33,7 @@
     "README.md",
     "CHANGELOG.md",
     "server.cjs",
-    "lib/parse-feed.cjs",
+    "lib/**",
     "public/**",
     "sources.default.json",
     "config.example.json",

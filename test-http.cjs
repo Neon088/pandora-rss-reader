@@ -137,6 +137,28 @@ async function main() {
     assert.strictEqual(tooBig.status, 413, 'oversized body should be 413, got ' + tooBig.status);
     console.log('request body size limit ok');
 
+    // 7. Malformed JSON is a 400 (same as plugin mode), not silently treated as {}.
+    const badJson = await call('/api/reading-state/item', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{"kind":"read",'
+    });
+    assert.strictEqual(badJson.status, 400, 'malformed JSON should be 400, got ' + badJson.status);
+    assert.ok(/JSON/.test(badJson.json.error));
+    const notObject = await call('/api/config', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '"x"' });
+    assert.strictEqual(notObject.status, 400, 'non-object JSON should be 400, got ' + notObject.status);
+    console.log('malformed JSON rejected ok');
+
+    // 8. Shared route table: glossary, method mismatch and unknown routes behave like plugin mode.
+    const glossary = await call('/api/glossary');
+    assert.strictEqual(glossary.status, 200);
+    assert.ok(glossary.json.glossary && typeof glossary.json.glossary === 'object');
+    assert.strictEqual((await call('/api/state', { method: 'DELETE' })).status, 405);
+    assert.strictEqual((await call('/api/nope')).status, 404);
+    // Cross-site requests are still refused by the standalone admission check.
+    assert.strictEqual((await call('/api/state', { headers: { origin: 'http://evil.example' } })).status, 403);
+    console.log('shared route table ok');
+
     console.log('standalone HTTP integration checks passed');
   } finally {
     try { if (child) child.kill('SIGKILL'); } catch {}

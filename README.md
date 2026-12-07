@@ -331,6 +331,8 @@ GitHub 趋势榜的仓库描述由后端的**术语表**（包内默认值 [glos
 | `build-frontend.cjs` / `frontend-template.html` | 前端构建源，改 CSS 后重新 `node build-frontend.cjs` |
 | `frontend.css` | 前端样式源（构建时内联进 `public/index.html`） |
 | `lib/parse-feed.cjs` | 基于 `xml2js` 的 RSS/Atom 解析器 |
+| `lib/routes.cjs` | 共享 API 路由表：独立模式（`server.cjs`）与插件模式（`index.js`）在各自的鉴权之后挂载同一张表 |
+| `lib/http-util.cjs` | 共享响应 / 请求体工具（统一的 CSP 头；请求体不是合法 JSON 对象时统一返回 400，超过 1 MiB 返回 413） |
 | `docs/content-rendering-rules.md` | 内容识别与渲染规则（正文抽取、contentPlan 优先级、README 链接处理、渲染引擎、安全规则） |
 | `test-fixes.cjs` | 回归检查：状态键按源隔离、标记状态、删除源、RSS 本机地址拒绝。运行 `node test-fixes.cjs` |
 | `test-http.cjs` | 独立服务接口集成测试（需先启动 `node server.cjs`） |
