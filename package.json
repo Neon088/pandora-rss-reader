@@ -43,10 +43,12 @@
     "recommended-sources.json"
   ],
   "scripts": {
-    "test": "node test-fixes.cjs && node test-data.cjs && node test-proxy.cjs",
-    "test:http": "node test-http.cjs",
-    "test:plugin": "node test-plugin.mjs",
-    "test:ui": "node test-ui.cjs",
+    "test": "node --test test/fixes.test.cjs test/data.test.cjs test/proxy.test.cjs",
+    "test:http": "node --test test/http.test.cjs",
+    "test:plugin": "node --test test/plugin.test.cjs",
+    "test:ui": "node --test test/ui.test.cjs",
+    "test:all": "node --test test/fixes.test.cjs test/data.test.cjs test/proxy.test.cjs test/http.test.cjs test/plugin.test.cjs test/ui.test.cjs",
+    "lint": "eslint .",
     "audit": "node audit.cjs",
     "build": "node build-frontend.cjs"
   },
@@ -67,5 +69,10 @@
         "@deepseek-ai/dsh-client-ui-conversation"
       ]
     }
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5",
+    "globals": "17.15.0"
   }
 }

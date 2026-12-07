@@ -345,7 +345,9 @@ GitHub 趋势榜的仓库描述由后端的**术语表**（包内默认值 [glos
 | `test-http.cjs` | 独立服务接口集成测试（需先启动 `node server.cjs`） |
 | `test-plugin.mjs` | 插件宿主胶水单测（`isLoopback` 等） |
 | `test-ui.cjs` | 前端契约冒烟测试 |
-| `pnpm-lock.yaml` | 依赖锁文件；干净环境用 `pnpm install --frozen-lockfile` 复现 |
+| `pnpm-lock.yaml` / `package-lock.json` | 依赖锁文件；干净环境用 `pnpm install --frozen-lockfile` 或 `npm ci` 复现（CI 使用 `npm ci`） |
+| `test/*.test.cjs` | `node:test` 入口：每个旧检查脚本在独立进程里运行。`npm test`（单元）、`npm run test:http` / `test:plugin` / `test:ui`、`npm run test:all`、`npm run lint` |
+| `.github/workflows/ci.yml` | CI：Node 20 / 22 上执行 `npm ci`、lint 与全部测试 |
 | `audit.cjs` | 全量自检：静态检查前端 id/函数引用、vendor 完整性、构建号一致性、lockfile 覆盖，并逐个请求正在运行的 Host 接口。运行 `node audit.cjs`（可用 `RSS_AUDIT_BASE` 指定面板地址） |
 | `LICENSE` | 许可协议：个人使用与公开分发允许，商业使用禁止 |
 | `CHANGELOG.md` | 版本变更记录 |
