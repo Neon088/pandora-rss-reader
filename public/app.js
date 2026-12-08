@@ -1,3 +1,4 @@
+/* ===== 入口：IIFE、全局命名空间、runtime config ===== */
 (function(){
 'use strict';
 /* Runtime config comes from <body data-rss-runtime='...'> (set by the host /ui route in plugin
@@ -77,6 +78,7 @@ S.fs=Number(store.getItem('rr_fs'))||S.fs;
 S.lfs=Number(store.getItem('rr_lfs'))||S.lfs;
 S.lh=Number(store.getItem('rr_lh'))||S.lh;
 S.mw=Number(store.getItem('rr_mw'))||S.mw;
+/* ===== 状态持久化：save/load/store ===== */
 function save(){try{
   store.setItem('rr_fs',String(S.fs));store.setItem('rr_lfs',String(S.lfs));store.setItem('rr_lh',String(S.lh));store.setItem('rr_mw',String(S.mw));
   store.setItem('rr_star',JSON.stringify([].slice.call(S.starred)));
@@ -87,6 +89,7 @@ function save(){try{
 function toast(msg){var t=$('#toast');if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('show');},1800);}
 function setHealth(ok,txt){var b=$('#updated');if(!b)return;b.classList.toggle('off',!ok);var s=b.querySelector('span');if(s)s.textContent=txt;}
 var todayDateTimer=null;
+/* ===== API 网络层 ===== */
 function updateTodayDate(){
   var label=$('#todayDateText');if(!label)return;
   var now=new Date();
@@ -121,6 +124,7 @@ async function api(p,opt){
   if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
   return j;
 }
+/* ===== 阅读状态同步（persistSharedItem/s） ===== */
 function persistSharedItem(kind,key,enabled){
   if(location.protocol==='file:')return;
   api('/api/reading-state/item',{method:'POST',body:JSON.stringify({kind:kind,key:String(key),enabled:!!enabled})}).catch(function(e){toast('本机阅读状态保存失败：'+e.message);});
@@ -154,6 +158,7 @@ async function refreshSharedReadingState(){
     if(changed){renderNav();renderList();}
   }catch(e){}
 }
+/* ===== 源查找与缓存 ===== */
 function srcById(id){for(var i=0;i<S.sources.length;i++)if(S.sources[i].id===id)return S.sources[i];return null;}
 function curSrc(){return srcById(S.activeId)||S.sources[0]||null;}
 
@@ -329,6 +334,7 @@ async function loadGlobalView(force){
   renderAll();
   if(errors.length)toast('部分订阅源加载失败');
 }
+/* ===== 条目工具：keyOf/zhOf/itemDesc/color/date/stamp ===== */
 function keyOf(it){
   if(it&&it.itemKey)return String(it.itemKey);
   var raw=String(it&&(it.id||it.url||it.title)||'');
@@ -429,6 +435,7 @@ function listDesc(it){
   if(!zh)return '<div class="rd">'+esc(en)+'</div>';
   return '<div class="rd zh">'+esc(zh)+'</div><div class="rd en">'+esc(en)+'</div>';
 }
+/* ===== 列表渲染：visible/renderNav/renderList/rowHTML ===== */
 function visible(){
   var a=(S.expanded?S.expandedItems:S.items).slice();
   if(S.feed==='starred')a=a.filter(function(x){return S.starred.has(keyOf(x));});
@@ -583,6 +590,7 @@ function renderList(){
   $$('#list .row').forEach(function(el){el.onclick=null;});
 
 }
+/* ===== 结构化内容（HelloGitHub 月刊瀑布流） ===== */
 function statBlock(zh,en,n,hl){return '<div class="stat'+(hl?' hl':'')+'"><div class="n">'+esc(n)+'</div><div class="l">'+esc(zh)+(S.mode==='both'?'<span class="l-en">'+esc(en)+'</span>':'')+'</div></div>';}
 /* Masonry flow — like the original HelloGitHub page: unequal-height items
    with screenshots flowing down into the shortest column, not a rigid grid. */
@@ -697,6 +705,7 @@ function applyTools(){
   var translate=$('#toolTranslate');if(translate)translate.textContent=tiny?'译':(small?'翻译':'翻译正文');
   var openTranslation=$('#toolOpenTranslation');
   if(openTranslation){
+/* ===== 阅读器主渲染：renderReader/contentPlan ===== */
     var trOpen=!!(document.querySelector('#translationPanel')&&!document.querySelector('#translationPanel').hidden);
     openTranslation.textContent=trOpen?(tiny?'关':(small?'关闭':'关闭译本')):(tiny?'译本':(small?'已有译本':'打开已有译本'));
     openTranslation.setAttribute('aria-pressed',trOpen?'true':'false');
@@ -1127,6 +1136,7 @@ async function selectTranslationVariant(variant,button){
   }catch(e){toast('读取译本失败：'+e.message);}
   finally{if(button)button.disabled=false;}
 }
+/* ===== 翻译面板 ===== */
 function setTranslationPanelOpen(open){
   var panel=$('#translationPanel'),handle=$('#translationResizer'),body=$('.body');
   if(panel)panel.hidden=!open;
@@ -1200,6 +1210,7 @@ function toggleTranslationSource(){
   button.textContent=translationShowingOriginal?'看译文':'看原文';
   button.setAttribute('aria-pressed',translationShowingOriginal?'true':'false');
 }
+/* ===== README 加载与渲染 ===== */
 function loadReadme(it){
   currentReadmeText='';
   var body=$('#readmeBody'), tag=$('#readmeTag');
@@ -1433,6 +1444,7 @@ async function openCachedTranslation(){
     toast('打开缓存译文失败：'+e.message);
   }finally{if(button)button.disabled=false;}
 }
+/* ===== 阅读器装配 ===== */
 function renderReader(){
   var a=visible(), it=a[S.idx], box=$('#readerInner'); if(!box)return;
   var translationPanel=$('#translationPanel');
@@ -1530,6 +1542,7 @@ function renderReader(){
   renderOutline(secs,-1);
 }
 function renderAll(){try{renderNav();}catch(e){}try{renderList();}catch(e){}try{syncMarkAllReadLabel();}catch(e){}try{renderReader();}catch(e){}}
+/* ===== 阅读动作：markRead/toggleStar/markAll ===== */
 function syncCurrentItem(it){
   if(!window.__RSS_READER__)return Promise.resolve(false);
   return api('/api/current-item',{method:'POST',body:JSON.stringify({item:it||null})}).then(function(){return true;}).catch(function(e){if(it)toast('同步当前文章到 AI 对话失败：'+e.message);return false;});
@@ -1574,6 +1587,7 @@ function markAllVisibleRead(){
 function toggleStar(i){var a=visible(),it=a[i];if(!it)return;var k=keyOf(it),enabled=!S.starred.has(k);
   if(enabled){S.starred.add(k);toast('已收藏');}else{S.starred.delete(k);toast('已取消收藏');}
   persistSharedItem('starred',k,enabled);save();renderNav();renderList();fitTools();}
+/* ===== 源切换 ===== */
 function switchSource(id){
   if(!srcById(id))return;
   S.mobileReading=false;$('#app .body').classList.remove('reading');
@@ -1602,6 +1616,7 @@ async function delSource(id){
 }
 
 /* ---- add-source modal ---- */
+/* ===== 设置面板 ===== */
 function openSettings(tab){
   var m=$('#settingsModal'); if(!m)return;
   m.classList.add('show');
@@ -1866,6 +1881,7 @@ async function submitSource(){
 }
 
 /* ---- resizers (inline width beats every CSS rule) ---- */
+/* ===== UI：resizer/theme/typo/focus/fullscreen ===== */
 function makeResizer(handleId,targetId,opt){
   var h=$('#'+handleId),t=$('#'+targetId);if(!h||!t)return;
   var MIN=opt.min,MAX=opt.max,vn=opt.varName,sk=opt.key;
@@ -1935,6 +1951,7 @@ function leaveFocus(){
 }
 function toggleFocus(){if(S.focus)leaveFocus();else enterFocus();}
 
+/* ===== 事件绑定与初始化 ===== */
 function bind(){
   var aiChatBtn=$('#aiChatBtn');
   if(aiChatBtn){
