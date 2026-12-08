@@ -1172,13 +1172,22 @@ function renderTranslationMarkdown(text){
   var source=splitFlatParagraphs(String(text||'')).trim();
   /* Translation services (Baidu, DeepL, Google) often insert spaces inside Markdown
      syntax when translating mixed CJK/Latin text: '! [alt](url)' instead of '![alt](url)',
-     or '] (' instead of ']('. These break marked's image/link parsers. Repair the most
-     common cases before rendering — only inside non-code regions to avoid corrupting
-     literal code examples. */
+     or '] (' instead of ']('. They also convert half-width parentheses in link syntax
+     to full-width （）: '[text](url)' becomes '[text]（url）', and '!' in '![' becomes
+     full-width '！'. These break marked's image/link parsers. Repair the common
+     cases before rendering — only inside non-code regions. */
   source=source.replace(/```[\s\S]*?```|~~~[\s\S]*?~~~/g,function(code){return code;})
     .replace(/!\s+\[/g,'![')
     .replace(/\]\s+\(/g,'](')
-    .replace(/^(#{1,6})([^\s#])/gm,'$1 $2');
+    .replace(/^(#{1,6})([^\s#])/gm,'$1 $2')
+    /* Full-width parens in link context: ]（url） → ](url). The ] before （ is the
+       markdown label closer, so normal prose （） is untouched. */
+    .replace(/\]（([^）\s]+)）/g,']($1)')
+    /* Full-width ！ before a link/image bracket → half-width ! */
+    .replace(/！\s*\[/g,'![')
+    /* Baidu rewrites [label](url) into 【label】（url） (CJK title brackets).
+       Convert back when followed by a （url） closer, i.e. only in link context. */
+    .replace(/【([^】\n]+)】\s*（([^）\s]+)）/g,'[$1]($2)');
   var htmlProbe=source.replace(/```[\s\S]*?```|~~~[\s\S]*?~~~/g,'');
   var isHtmlFragment=/<(?:!doctype\s+html|html|body|head|h[1-6]|p|div|section|article|main|ul|ol|li|table|thead|tbody|tr|th|td|blockquote|pre|figure|figcaption|center|hr|br|a|img)(?:\s|\/?>)/i.test(htmlProbe);
   var html=isHtmlFragment?source:markdownToSafeHTML(source);
