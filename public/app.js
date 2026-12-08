@@ -1945,8 +1945,8 @@ function applyTheme(){
 function applyTypo(){var r=document.documentElement.style;r.setProperty('--font-size',S.fs+'px');r.setProperty('--list-font-size',S.lfs+'px');r.setProperty('--line-height',S.lh);r.setProperty('--measure',S.mw+'px');}
 /* Keep the top-bar search field's left edge on the same vertical line as the source
    sidebar's right border, so the divider running down the body continues straight up
-   into the search box. Measured at runtime (never hard-coded): the sidebar can be
-   dragged wider or narrower, and the top bar has to follow. */
+   into the search box. The position is pinned to that line and does NOT drift with
+   the window width — only the field's width gives way on a narrow bar. */
 function syncSearchLead(){
   var wrap=$('#searchWrap'),brand=$('.brand'),side=$('#sidebar'),bar=$('.topbar');
   if(!wrap||!brand||!side||!bar)return;
@@ -1957,23 +1957,7 @@ function syncSearchLead(){
      brand and this wrapper is not included in brandR, hence the subtraction. */
   var gap=parseFloat(getComputedStyle(bar).columnGap)||0;
   var want=Math.round(sideR-brandR-gap);
-  if(want<=0){wrap.style.marginLeft='0px';return;}
-  /* Only take the offset when the bar can still afford the whole search group; on a
-     narrow window the group has to shrink instead, and the offset would starve it.
-     The trailing controls cannot shrink below their text (nowrap), so their width is
-     the same laid out or not, and only the group gives way. */
-  var cs=getComputedStyle(bar);
-  var inner=bar.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
-  var trail=0;
-  ['markAllReadBtn','aiChatBtn'].forEach(function(id){
-    var el=document.getElementById(id);if(el)trail+=el.getBoundingClientRect().width;
-  });
-  var acts=bar.querySelector('.top-actions');if(acts)trail+=acts.getBoundingClientRect().width;
-  var badge=bar.querySelector('.badge.health');if(badge)trail+=badge.getBoundingClientRect().width;
-  var GROUP=290;   /* the search field at its max width plus the refresh button */
-  var free=inner-brand.getBoundingClientRect().width-gap*5-trail-GROUP;
-  var lead=free>=want?want:(free>0?Math.round(free):0);
-  wrap.style.marginLeft=Math.max(0,lead)+'px';
+  wrap.style.marginLeft=Math.max(0,want)+'px';
 }
 function toggleFontPopover(force){
   var pop=$('#fontPopover'),btn=$('#settingBtn');if(!pop||!btn)return;

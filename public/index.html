@@ -82,6 +82,13 @@
   .topbar .top-actions{min-width:0;flex-shrink:1}
   .topbar #aiChatBtn{min-width:0;flex-shrink:1;overflow:hidden}
   .topbar .badge.health{flex-shrink:1;min-width:0;overflow:hidden}
+  /* Below this width the search field is pinned to the sidebar divider, so the
+     trailing controls have to give up their labels to leave it room. */
+  @media(max-width:1100px){
+    .topbar .top-action-label{display:none}
+    .topbar .top-action{width:32px;padding:0}
+    .topbar .top-actions{gap:3px}
+  }
   .search-history{
     display:none;position:absolute;top:34px;left:0;right:0;z-index:40;
     background:var(--panel);border:1px solid var(--border);border-radius:7px;
