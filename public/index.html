@@ -453,6 +453,11 @@
 .cfg-section .cfg-row:last-of-type{margin-bottom:6px}
 .cfg-section-actions{margin-top:8px}
 .protocol-note{margin:12px 0 2px;border-left:3px solid var(--warning)}
+/* Provider sign-up links: the API key pages live on the providers' own sites, so
+   put them one click away instead of making the user go and look them up. */
+.cfg-links{margin:8px 0 14px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px}
+.cfg-links a{color:var(--accent-text);text-decoration:none;white-space:nowrap}
+.cfg-links a:hover{text-decoration:underline}
 .cfg-global-actions{position:sticky;bottom:-24px;padding:12px 0 4px;background:var(--panel);border-top:1px solid var(--border);z-index:2}
 .cfg-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .seg-line{display:flex;gap:6px}
@@ -903,20 +908,24 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
             <div class="cfg-row"><label>模型名称</label><input id="cfgTranslationModel" placeholder="例如：gpt-4o-mini"></div>
             <div class="cfg-row"><label>API Key</label><input id="cfgTranslationKey" type="password" placeholder="留空表示不修改" autocomplete="new-password"></div>
             <div class="cfg-note protocol-note"><b>接口格式：</b>OpenAI Chat Completions（后端请求 <code>/chat/completions</code>，Bearer Key）。Key 保存在本机后端配置中；文章正文会发送给该服务商。</div>
+            <div class="cfg-links"><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">申请 OpenAI API Key↗</a> · <a href="https://api.openai.com/v1" target="_blank" rel="noopener">OpenAI 兼容端点示例地址↗</a></div>
           </div>
           <div id="baiduTranslationFields" hidden>
             <div class="cfg-row"><label>百度 API Key（client_id）</label><input id="cfgBaiduApiKey" type="password" placeholder="填写百度控制台的 API Key" autocomplete="new-password"></div>
             <div class="cfg-row"><label>百度 Secret Key（client_secret）</label><input id="cfgBaiduSecretKey" type="password" placeholder="填写与 API Key 配对的 Secret Key" autocomplete="new-password"></div>
             <div class="cfg-note protocol-note"><b>凭据说明：</b>这里填写百度控制台的 API Key 和 Secret Key；后端用它们向百度鉴权接口换取 Access Token，不需要手动填写 Token。<br><b>翻译请求：</b>后端自动调用文本翻译接口，正文作为 <code>q</code>，源语言和目标语言按上方选择发送；无需手动填写请求参数，也无需填写模型或接口地址。长文按接口 6000 字节限制切段。</div>
+            <div class="cfg-links"><a href="https://fanyi-api.baidu.com/product/11" target="_blank" rel="noopener">申请百度翻译 API（开放平台）↗</a></div>
           </div>
           <div id="deeplTranslationFields" hidden>
             <div class="cfg-row"><label>DeepL API Key</label><input id="cfgDeepLApiKey" type="password" placeholder="填写 DeepL API Key" autocomplete="new-password"></div>
             <div class="cfg-row"><label>DeepL 套餐</label><select id="cfgDeepLApiType"><option value="free">DeepL API Free</option><option value="pro">DeepL API Pro</option></select></div>
             <div class="cfg-note protocol-note"><b>接口格式：</b>使用 DeepL 官方翻译 API，Key 通过 <code>DeepL-Auth-Key</code> 请求头发送；Free 与 Pro 使用不同官方地址；语言方向按上方选择。</div>
+            <div class="cfg-links"><a href="https://www.deepl.com/pro-api" target="_blank" rel="noopener">申请 DeepL API Key（API Developer 免费额度 100 万字符）↗</a> · <a href="https://support.deepl.com/hc/en-us/articles/360020695820-API-key-for-DeepL-API" target="_blank" rel="noopener">在哪里找到 Key↗</a></div>
           </div>
           <div id="googleTranslationFields" hidden>
             <div class="cfg-row"><label>Google Cloud Translation API Key</label><input id="cfgGoogleTranslateApiKey" type="password" placeholder="填写 Google Cloud API Key" autocomplete="new-password"></div>
             <div class="cfg-note protocol-note"><b>接口格式：</b>使用 Cloud Translation Basic v2，API Key 通过请求参数发送，正文以纯文本按上方语言方向翻译。请在 Google Cloud 项目中启用 Cloud Translation API，并为 Key 设置 API 限制。</div>
+            <div class="cfg-links"><a href="https://docs.cloud.google.com/translate/docs/setup" target="_blank" rel="noopener">开通 Google Cloud Translation API（官方步骤）↗</a> · <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">创建 API Key↗</a></div>
           </div>
           <div class="cfg-actions cfg-section-actions"><button class="btn" id="cfgClearTranslationKey" type="button">清除当前服务凭证</button></div>
         </section>
@@ -927,6 +936,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
           <div class="cfg-row"><label>API Key</label><input id="cfgSummaryKey" type="password" placeholder="留空表示不修改" autocomplete="new-password"></div>
           <div class="cfg-row"><label>总结要求（可选）</label><textarea id="cfgSummaryPrompt" rows="3" placeholder="留空使用默认要求：先给一句话概述，再列 3–5 条要点，最后说明结论"></textarea></div>
           <div class="cfg-note protocol-note"><b>接口格式：</b>OpenAI Chat Completions（后端请求 <code>/chat/completions</code>，Bearer Key）。任何 OpenAI 兼容端点都可以，包括本机的 Ollama / vLLM。Key 保存在本机后端配置中；文章正文会发送给该服务商。</div>
+          <div class="cfg-links"><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">申请 OpenAI API Key↗</a> · <a href="https://api.openai.com/v1" target="_blank" rel="noopener">OpenAI 兼容端点示例地址↗</a> · <a href="https://ollama.com/library" target="_blank" rel="noopener">本地模型（Ollama）↗</a></div>
           <div class="cfg-actions cfg-section-actions"><button class="btn" id="cfgClearSummaryKey" type="button">清除当前服务凭证</button></div>
         </section>
         <section class="cfg-section" aria-labelledby="cfgGithubTitle">
