@@ -971,7 +971,7 @@ var translationShowingOriginal=false;
 var translationVariants=[];
 var translationVariantsArticleKey='';
 var translationActiveCacheKey='';
-var TRANSLATION_PROVIDER_NAMES={openai:'OpenAI',baidu:'百度',deepl:'DeepL',google:'Google',custom:'其他'};
+var TRANSLATION_PROVIDER_NAMES={openai:'OpenAI',anthropic:'Anthropic',baidu:'百度',deepl:'DeepL',google:'Google',custom:'其他'};
 /* 工具栏的源/目标语言下拉框优先，其次设置面板，最后 localStorage / 默认值。 */
 function toolSourceLanguage(){
   var s=$('#toolTranslateSourceLang');if(s&&s.value)return s.value;
@@ -1826,12 +1826,32 @@ async function renameSource(id){
 function syncTranslationProvider(){
   var provider=$('#cfgTranslationProvider')?$('#cfgTranslationProvider').value:'openai';
   /* 'custom' shares the OpenAI-compatible fields: same protocol, same endpoint,
-     just a separate engine name (and its own cached translations). */
-  var fields={openai:'openaiTranslationFields',custom:'openaiTranslationFields',baidu:'baiduTranslationFields',deepl:'deeplTranslationFields',google:'googleTranslationFields'};
+     just a separate engine name (and its own cached translations).
+     'anthropic' has its own fields because it speaks a different protocol. */
+  var fields={openai:'openaiTranslationFields',custom:'openaiTranslationFields',anthropic:'anthropicTranslationFields',baidu:'baiduTranslationFields',deepl:'deeplTranslationFields',google:'googleTranslationFields'};
   Object.keys(fields).forEach(function(key){var el=$('#'+fields[key]);if(el)el.hidden=provider!==key;});
   var clear=$('#cfgClearTranslationKey');
-  var labels={openai:'清除 OpenAI API Key',custom:'清除 OpenAI 兼容 API Key',baidu:'清除百度 API Key / Secret Key',deepl:'清除 DeepL API Key',google:'清除 Google Cloud API Key'};
+  var labels={openai:'清除 OpenAI API Key',custom:'清除 OpenAI 兼容 API Key',anthropic:'清除 Anthropic API Key',baidu:'清除百度 API Key / Secret Key',deepl:'清除 DeepL API Key',google:'清除 Google Cloud API Key'};
   if(clear)clear.textContent=labels[provider]||'清除当前服务凭证';
+}
+/* The AI summary section can talk to either protocol; the note and the sign-up
+   links follow the selected one. */
+function syncSummaryProtocol(){
+  var proto=$('#cfgSummaryProtocol')?$('#cfgSummaryProtocol').value:'openai';
+  var note=$('#cfgSummaryProtocolNote'),links=$('#cfgSummaryLinks');
+  var base=$('#cfgSummaryBase'),model=$('#cfgSummaryModel');
+  if(note){
+    note.innerHTML=proto==='anthropic'
+      ?'<b>接口格式：</b>Anthropic Messages（后端请求 <code>/v1/messages</code>，<code>x-api-key</code> 请求头）。地址可填到 <code>/v1</code> 为止，后端会自动补全路径。Key 保存在本机后端配置中；文章正文会发送给该服务商。'
+      :'<b>接口格式：</b>OpenAI Chat Completions（后端请求 <code>/chat/completions</code>，Bearer Key）。任何 OpenAI 兼容端点都可以，包括本机的 Ollama / vLLM。Key 保存在本机后端配置中；文章正文会发送给该服务商。';
+  }
+  if(links){
+    links.innerHTML=proto==='anthropic'
+      ?'<a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">申请 Anthropic API Key↗</a> · <a href="https://docs.anthropic.com/en/api/messages" target="_blank" rel="noopener">Messages API 文档↗</a>'
+      :'<a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">申请 OpenAI API Key↗</a> · <a href="https://api.openai.com/v1" target="_blank" rel="noopener">OpenAI 兼容端点示例地址↗</a> · <a href="https://ollama.com/library" target="_blank" rel="noopener">本地模型（Ollama）↗</a>';
+  }
+  if(base)base.placeholder=proto==='anthropic'?'https://api.anthropic.com':'https://api.example.com/v1';
+  if(model)model.placeholder=proto==='anthropic'?'例如：claude-sonnet-4-5':'例如：gpt-4o-mini';
 }
 async function loadCfg(){
   try{
@@ -1844,7 +1864,7 @@ async function loadCfg(){
     $('#cfgToken').placeholder=c.hasToken?('已配置 '+c.tokenHint+'，留空表示不修改'):'留空表示不修改';
     var translationBase=String(c.translationApiBase||'').toLowerCase();
     /* The backend is the single source of truth for the engine; localStorage only mirrors it. */
-    var provider=['openai','baidu','deepl','google','custom'].indexOf(c.translationProvider)>=0?c.translationProvider:(translationBase.indexOf('baidubce.com')>=0?'baidu':'openai');
+    var provider=['openai','anthropic','baidu','deepl','google','custom'].indexOf(c.translationProvider)>=0?c.translationProvider:(translationBase.indexOf('baidubce.com')>=0?'baidu':'openai');
     $('#cfgTranslationBase').value=provider==='baidu'&&translationBase.indexOf('baidubce.com')>=0?'':(c.translationApiBase||'');
     $('#cfgTranslationModel').value=c.translationModel||'';
     $('#cfgTranslationKey').value='';
@@ -1855,6 +1875,10 @@ async function loadCfg(){
     $('#cfgDeepLApiKey').value='';$('#cfgDeepLApiKey').placeholder=c.hasDeepLApiKey?'已配置，留空表示不修改':'填写 DeepL API Key';
     $('#cfgDeepLApiType').value=c.deeplApiType||'free';
     $('#cfgGoogleTranslateApiKey').value='';$('#cfgGoogleTranslateApiKey').placeholder=c.hasGoogleTranslateApiKey?'已配置，留空表示不修改':'填写 Google Cloud Translation API Key';
+    $('#cfgAnthropicBase').value=c.anthropicApiBase||'';
+    $('#cfgAnthropicModel').value=c.anthropicModel||'';
+    $('#cfgAnthropicKey').value='';
+    $('#cfgAnthropicKey').placeholder=c.hasAnthropicApiKey?('已配置 '+c.anthropicKeyHint+'，留空表示不修改'):'填写 Anthropic API Key';
     $('#cfgTranslationProvider').value=provider;
     if($('#toolTranslateProvider'))$('#toolTranslateProvider').value=provider;
     store.setItem('rr_translation_provider',provider);
@@ -1864,11 +1888,13 @@ async function loadCfg(){
     if($('#toolTranslateTargetLang'))$('#toolTranslateTargetLang').value=$('#cfgTranslationTargetLanguage').value;
     syncTranslationProvider();
     /* AI 总结配置（独立服务端模式使用） */
+    if($('#cfgSummaryProtocol'))$('#cfgSummaryProtocol').value=c.summaryProtocol||'openai';
     if($('#cfgSummaryBase'))$('#cfgSummaryBase').value=c.summaryApiBase||'';
     if($('#cfgSummaryModel'))$('#cfgSummaryModel').value=c.summaryModel||'';
     if($('#cfgSummaryPrompt'))$('#cfgSummaryPrompt').value=c.summaryPrompt||'';
+    syncSummaryProtocol();
     var runMode=HAS_HOST_RUNTIME?'由 DSH 宿主提供':'本机端口 '+(c.port||'');
-    var translationReady=provider==='baidu'?c.hasBaiduCredentials:provider==='deepl'?c.hasDeepLApiKey:provider==='google'?c.hasGoogleTranslateApiKey:(c.hasTranslationApiKey&&c.translationModel&&c.translationApiBase);
+    var translationReady=provider==='baidu'?c.hasBaiduCredentials:provider==='deepl'?c.hasDeepLApiKey:provider==='google'?c.hasGoogleTranslateApiKey:provider==='anthropic'?(c.hasAnthropicApiKey&&c.anthropicModel&&c.anthropicApiBase):(c.hasTranslationApiKey&&c.translationModel&&c.translationApiBase);
     var translationState=translationReady?'已配置（未测试）':(provider==='baidu'&&c.hasBaiduApiKey?'缺 Secret Key':'未配置');
     $('#cfgStatus').innerHTML='<b>服务状态：</b>'+runMode+' · '+S.sources.length+' 个源 · GitHub token '+(c.hasToken?'<b>已配置</b>':'未配置（可留空）')+' · 翻译 API '+translationState+'<br>配置文件：'+esc(c.configPath||'');
     $$('#themeSeg button').forEach(function(b){b.classList.toggle('active',b.dataset.theme===S.theme);});
@@ -1904,6 +1930,12 @@ async function saveCfg(){
   if($('#cfgSummaryModel'))body.summaryModel=$('#cfgSummaryModel').value.trim();
   if($('#cfgSummaryPrompt'))body.summaryPrompt=$('#cfgSummaryPrompt').value;
   if(summaryKey)body.summaryApiKey=summaryKey;
+  if($('#cfgSummaryProtocol'))body.summaryProtocol=$('#cfgSummaryProtocol').value;
+  /* Anthropic 兼容翻译（有自己的一组地址/模型/Key，与 OpenAI 那组并存） */
+  var anthropicKey=$('#cfgAnthropicKey')?$('#cfgAnthropicKey').value.trim():'';
+  if($('#cfgAnthropicBase'))body.anthropicApiBase=$('#cfgAnthropicBase').value.trim();
+  if($('#cfgAnthropicModel'))body.anthropicModel=$('#cfgAnthropicModel').value.trim();
+  if(anthropicKey)body.anthropicApiKey=anthropicKey;
   try{
     var r=await api('/api/config',{method:'POST',body:JSON.stringify(body)});
     translationCacheClient.clear();
@@ -1919,6 +1951,7 @@ async function saveCfg(){
     if(deeplKey)$('#cfgDeepLApiKey').value=deeplKey;
     if(googleKey)$('#cfgGoogleTranslateApiKey').value=googleKey;
     if(summaryKey&&$('#cfgSummaryKey'))$('#cfgSummaryKey').value=summaryKey;
+    if(anthropicKey&&$('#cfgAnthropicKey'))$('#cfgAnthropicKey').value=anthropicKey;
     $('#cfgToken').value='';
     if(saved){
       $('#cfgTranslationProvider').value=saved.translationProvider||body.translationProvider;
@@ -1961,8 +1994,8 @@ async function clearUpstreamProxy(){
 }
 async function clearTranslationKey(){
   var provider=$('#cfgTranslationProvider').value;
-  var clear={openai:{clearTranslationApiKey:true},baidu:{clearBaiduCredentials:true},deepl:{clearDeepLApiKey:true},google:{clearGoogleTranslateApiKey:true}}[provider]||{clearTranslationApiKey:true};
-  var label={openai:'OpenAI API Key',baidu:'百度 API Key 和 Secret Key',deepl:'DeepL API Key',google:'Google Cloud API Key'}[provider]||'当前服务凭证';
+  var clear={openai:{clearTranslationApiKey:true},custom:{clearTranslationApiKey:true},anthropic:{clearAnthropicApiKey:true},baidu:{clearBaiduCredentials:true},deepl:{clearDeepLApiKey:true},google:{clearGoogleTranslateApiKey:true}}[provider]||{clearTranslationApiKey:true};
+  var label={openai:'OpenAI API Key',custom:'OpenAI 兼容 API Key',anthropic:'Anthropic API Key',baidu:'百度 API Key 和 Secret Key',deepl:'DeepL API Key',google:'Google Cloud API Key'}[provider]||'当前服务凭证';
   try{await api('/api/config',{method:'POST',body:JSON.stringify(clear)});loadCfg();toast(label+'已清除');}
   catch(e){toast('清除失败：'+e.message);}
 }
@@ -2190,6 +2223,7 @@ function bind(){
   if($('#cfgClearProxy'))$('#cfgClearProxy').onclick=clearUpstreamProxy;
   if($('#cfgTestProxy'))$('#cfgTestProxy').onclick=testUpstreamProxy;
   $('#cfgTranslationProvider').onchange=syncTranslationProvider;
+  if($('#cfgSummaryProtocol'))$('#cfgSummaryProtocol').onchange=syncSummaryProtocol;
   $('#cfgTranslationSourceLanguage').onchange=function(){store.setItem('rr_translation_source',this.value);};
   $('#cfgTranslationTargetLanguage').onchange=function(){
     store.setItem('rr_translation_target',this.value);
