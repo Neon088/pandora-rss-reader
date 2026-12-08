@@ -476,14 +476,40 @@ function expandedFrom(it){
   var out=[];
   (it.sections||[]).forEach(function(s){
     (s.projects||[]).forEach(function(p){
+      var repo=parseGithubRepo(p.url);
       out.push({id:p.url||p.name,sourceId:it.sourceId||S.activeId||'',itemKey:'v2:'+JSON.stringify([String(it.sourceId||S.activeId||''),String(p.url||p.name||'')]),title:p.name,name:p.name,url:p.url,desc:p.desc,descZh:'',
+        owner:repo.owner,name2:repo.repo,repo:repo.repo,
         group:s.title,lang:String(s.title||'').replace(/\s*项目$/,''),
         stars:p.stars||0,forks:p.forks||0,watch:p.watch||0,today:0,
         color:LC[String(s.title||'').replace(/\s*项目$/,'')]||'#CC785C',
-        date:'',author:'',rank:out.length+1});
+        date:'',author:repo.owner||'',rank:out.length+1});
     });
   });
   return out;
+}
+/* "https://github.com/owner/repo" -> {owner, repo}; anything else -> empty. */
+function parseGithubRepo(url){
+  try{
+    var u=new URL(String(url||''));
+    var h=u.hostname.toLowerCase().replace(/^www\./,'');
+    if(h!=='github.com')return {owner:'',repo:''};
+    var parts=u.pathname.split('/').filter(Boolean);
+    if(parts.length<2)return {owner:'',repo:''};
+    return {owner:parts[0],repo:parts[1]};
+  }catch(e){return {owner:'',repo:''};}
+}
+/* Open a project of a HelloGitHub issue inside the reader: the list column turns
+   into the issue's project directory and the reader shows the project itself,
+   with a back button to the issue. Ctrl/Cmd/middle click still opens GitHub. */
+function openFlowProject(issue,project){
+  if(!issue||!issue.sections||!issue.sections.length||!project)return;
+  setExpanded(true,issue);
+  var url=String(project.url||'');
+  for(var i=0;i<S.expandedItems.length;i++){
+    if(String(S.expandedItems[i].url||'')===url){S.idx=i;break;}
+  }
+  renderAll();
+  var r=$('#reader');if(r)r.scrollTop=0;
 }
 function setExpanded(on,it){
   if(on&&it&&it.sections&&it.sections.length){
@@ -605,7 +631,7 @@ function statBlock(zh,en,n,hl){return '<div class="stat'+(hl?' hl':'')+'"><div c
 /* Masonry flow — like the original HelloGitHub page: unequal-height items
    with screenshots flowing down into the shortest column, not a rigid grid. */
 function flowItemHTML(p,i){
-  var h='<div class="flow-item" id="proj-'+i+'" data-url="'+esc(p.url||'')+'">';
+  var h='<div class="flow-item" id="proj-'+i+'" data-url="'+esc(p.url||'')+'" data-index="'+i+'">';
   if(p.image)h+='<img class="flow-img" src="'+esc(p.image)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">';
   h+='<div class="flow-body">';
   h+='<h4><a href="'+esc(p.url||'#')+'" target="_blank" rel="noopener"><span class="n">'+(i+1)+'</span> '+esc(p.name)+' ↗</a></h4>';
@@ -797,9 +823,18 @@ function updateTools(it,label,isSingle){
   }
   applyTools();
 }
-/* Expanded view: one row per project, with a prominent per-project link. */
+/* Expanded view: one row per project, with a prominent per-project link.
+   The project's own README is read inside the reader, so the issue can be browsed
+   without leaving it; the back button returns to the issue. */
 function renderSingle(it,a,box){
   var prev=a[S.idx-1],next=a[S.idx+1];
+  var repo=parseGithubRepo(it.url);
+  var owner=it.owner||repo.owner,repoName=it.repo||repo.repo||it.name;
+  var readmeHTML='';
+  if(owner&&repoName){
+    readmeHTML='<div class="section-h" id="readmeHead">项目说明 · README <span class="ver-tag" id="readmeTag">加载中…</span></div>'+
+               '<div class="readme" id="readmeBody"><div class="empty">正在获取原始 README…</div></div>';
+  }
   box.innerHTML=
     '<button class="back-group" id="backGroup">← 返回瀑布流 · '+esc(S.parentTitle||'')+'</button>'+
     '<div class="single-proj">'+
@@ -813,6 +848,7 @@ function renderSingle(it,a,box){
       '</div>'+
       '<div class="section-h">项目简介 · About</div>'+
       '<div class="prose"><p>'+esc(it.desc||'暂无简介')+'</p></div>'+
+      readmeHTML+
       '<div class="nav-row">'+
         '<button class="btn" id="prevBtn"'+(S.idx<=0?' disabled':'')+'><span class="sub">← 上一个</span>'+esc(prev?(prev.name||prev.title||''):'—')+'</button>'+
         '<button class="btn" id="nextBtn"'+(S.idx>=a.length-1?' disabled':'')+'><span class="sub">下一个 →</span>'+esc(next?(next.name||next.title||''):'—')+'</button>'+
@@ -822,6 +858,7 @@ function renderSingle(it,a,box){
   var p=$('#prevBtn'),n=$('#nextBtn');
   if(p)p.onclick=function(){if(S.idx>0){S.idx--;markRead();renderList();renderReader();$('#reader').scrollTop=0;}};
   if(n)n.onclick=function(){if(S.idx<a.length-1){S.idx++;markRead();renderList();renderReader();$('#reader').scrollTop=0;}};
+  if(owner&&repoName)loadReadme({owner:owner,name:repoName,url:it.url});
   updateTools(it,'在 GitHub 打开 ↗',true);
   renderOutline(S.parentSections.length?S.parentSections:null,S.idx);
 }
@@ -1591,9 +1628,16 @@ function renderReader(){
   layoutFlow();
   var fl=$('#projFlow');
   if(fl)fl.onclick=function(e){
+    /* Ctrl/Cmd/middle click keeps the browser's own "open in a new tab". */
+    if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||(e.button!==undefined&&e.button!==0))return;
     var card=e.target.closest?e.target.closest('.flow-item'):null;
-    if(!card||(e.target.closest&&e.target.closest('a')))return;
-    var u=card.dataset.url;if(u)window.open(u,'_blank','noopener');
+    if(!card)return;
+    var idx=Number(card.getAttribute('data-index'));
+    if(!Number.isInteger(idx)||idx<0)return;
+    var project=(S.flowItems||[])[idx];if(!project)return;
+    /* Open the project inside the reader instead of jumping to GitHub. */
+    e.preventDefault();
+    openFlowProject(it,project);
   };
   var p=$('#prevBtn'),n=$('#nextBtn');
   if(p)p.onclick=function(){if(S.idx>0){S.idx--;markRead();renderList();renderReader();$('#reader').scrollTop=0;}};
@@ -2149,10 +2193,28 @@ function syncSearchLead(){
      queries reset margin-left on .search-wrap and must still be able to win. */
   wrap.style.setProperty('--search-lead',want+'px');
 }
+/* The reading-settings popover lives outside the top bar, because the bar clips
+   its own overflow (the search field must not widen it) and that clip used to
+   cut the popover away entirely — the button appeared to do nothing. It is
+   fixed positioned and placed from the button's rectangle here. */
+function placeFontPopover(){
+  var pop=$('#fontPopover'),btn=$('#settingBtn');if(!pop||!btn)return;
+  var r=btn.getBoundingClientRect();
+  var w=pop.offsetWidth||280,h=pop.offsetHeight||180;
+  var left=Math.round(r.right-w);
+  var maxLeft=Math.max(8,window.innerWidth-w-8);
+  if(left>maxLeft)left=maxLeft;
+  if(left<8)left=8;
+  var top=Math.round(r.bottom+8);
+  if(top+h>window.innerHeight-8)top=Math.max(8,window.innerHeight-h-8);
+  pop.style.left=left+'px';
+  pop.style.top=top+'px';
+}
 function toggleFontPopover(force){
   var pop=$('#fontPopover'),btn=$('#settingBtn');if(!pop||!btn)return;
   var show=typeof force==='boolean'?force:!pop.classList.contains('show');
   pop.classList.toggle('show',show);btn.classList.toggle('on',show);btn.setAttribute('aria-expanded',String(show));
+  if(show)placeFontPopover();
 }
 /* Focus mode: cover the whole workbench, not just hide our own side panes.
    Try the browser Fullscreen API first (escapes an embedding iframe), and
@@ -2322,7 +2384,9 @@ function bind(){
   ['fs','lh','mw'].forEach(function(id){$('#'+id).addEventListener('change',function(){store.setItem('rr_'+id,String(S[id]));});});
   if(window.matchMedia){var colorScheme=window.matchMedia('(prefers-color-scheme: dark)');var onScheme=function(){if(S.theme==='auto')applyTheme();};if(colorScheme.addEventListener)colorScheme.addEventListener('change',onScheme);else if(colorScheme.addListener)colorScheme.addListener(onScheme);}
   document.addEventListener('click',function(e){
-    if(!e.target.closest('.font-control'))toggleFontPopover(false);
+    /* The popover now lives outside the top bar, so both it and the button have
+       to count as "inside" — otherwise clicking a slider would close the panel. */
+    if(!e.target.closest('.font-control')&&!e.target.closest('#fontPopover'))toggleFontPopover(false);
   });
   document.addEventListener('keydown',function(e){
     if(e.key==='Escape'){if(S.focus)leaveFocus();toggleFontPopover(false);closeModal();$('.outline').classList.remove('show');return;}

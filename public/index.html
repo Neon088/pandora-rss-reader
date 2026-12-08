@@ -50,6 +50,10 @@
   .topbar{
     height:46px;flex:0 0 46px;background:var(--panel);border-bottom:1px solid var(--border);
     display:flex;align-items:center;gap:8px;padding:0 12px;position:relative;z-index:30;
+    /* The bar clips its own overflow so the search field can never widen it. The
+       reading-settings popover therefore lives outside this box: it is fixed
+       positioned (positioned by script from the button's rect), which no
+       ancestor's overflow can cut off. */
     overflow:hidden;
   }
   .brand{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px;letter-spacing:-.2px;white-space:nowrap}
@@ -569,7 +573,7 @@
 .top-action.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-text)}
 .action-icon{font-size:15px;line-height:1;color:var(--text)}
 .font-control{position:relative;flex:0 0 auto}
-.font-popover{display:none;position:absolute;top:calc(100% + 8px);right:0;box-sizing:border-box;width:280px;padding:14px 16px;background:var(--panel);border:1px solid var(--border);border-radius:10px;box-shadow:0 12px 32px rgba(20,20,19,.16);z-index:90}
+.font-popover{display:none;position:fixed;top:0;left:0;box-sizing:border-box;width:280px;padding:14px 16px;background:var(--panel);border:1px solid var(--border);border-radius:10px;box-shadow:0 12px 32px rgba(20,20,19,.16);z-index:120}
 .font-popover.show{display:block}
 .font-popover-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;color:var(--text);font-size:13px}
 .font-close{width:26px;height:26px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:18px;line-height:1;cursor:pointer}
@@ -629,7 +633,7 @@
   .top-actions{gap:3px}
 }
 @media(max-width:560px){
-  .font-popover{right:-72px;width:min(280px,calc(100vw - 20px))}
+  .font-popover{width:min(280px,calc(100vw - 20px))}
   .brand span:last-child{display:none}
   .topbar{gap:3px}
 }
@@ -761,13 +765,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
     <div class="top-actions" aria-label="阅读工具">
       <div class="font-control">
         <button class="top-action" id="settingBtn" type="button" title="调整字体与版心" aria-label="调整字体与版心" aria-expanded="false" aria-controls="fontPopover"><span class="action-icon">Aa</span><span class="top-action-label">字体</span></button>
-        <div class="font-popover" id="fontPopover" role="dialog" aria-label="阅读排版">
-          <div class="font-popover-head"><strong>阅读排版</strong><button class="font-close" id="fontClose" type="button" aria-label="关闭字体设置">×</button></div>
-          <div class="font-range"><label for="lfs">左栏字号</label><input type="range" id="lfs" min="11" max="18" step="1" value="13"><output id="lfsv">13</output></div>
-          <div class="font-range"><label for="fs">内容字号</label><input type="range" id="fs" min="13" max="22" step="1" value="15"><output id="fsv">15</output></div>
-          <div class="font-range"><label for="lh">行距</label><input type="range" id="lh" min="1.4" max="2.4" step="0.1" value="1.75"><output id="lhv">1.75</output></div>
-          <div class="font-range"><label for="mw">正文宽度</label><input type="range" id="mw" min="520" max="1000" step="20" value="760"><output id="mwv">760</output></div>
-        </div>
       </div>
       <button class="top-action" id="focusBtn" type="button" title="专注阅读" aria-label="专注阅读"><span class="action-icon">⛶</span><span class="top-action-label">专注</span></button>
       <button class="top-action" id="themeBtn" type="button" title="切换浅色与深色主题" aria-label="切换浅色与深色主题"><span class="action-icon">◐</span><span class="top-action-label">主题</span></button>
@@ -775,6 +772,16 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
     </div>
     <button class="btn ai-chat-btn" id="aiChatBtn" type="button" title="打开 DSH 对话；当前选中的文章会提供给 AI，可直接请 AI 总结或讨论">打开 AI 对话</button>
     <span class="badge health" id="updated"><i></i><span>连接中…</span></span>
+  </div>
+
+  <!-- 阅读排版面板：放在顶栏之外。顶栏 overflow:hidden 会把下拉面板整块裁掉，
+       面板因此改为 fixed 定位，由脚本按按钮位置计算坐标。 -->
+  <div class="font-popover" id="fontPopover" role="dialog" aria-label="阅读排版">
+    <div class="font-popover-head"><strong>阅读排版</strong><button class="font-close" id="fontClose" type="button" aria-label="关闭字体设置">×</button></div>
+    <div class="font-range"><label for="lfs">左栏字号</label><input type="range" id="lfs" min="11" max="18" step="1" value="13"><output id="lfsv">13</output></div>
+    <div class="font-range"><label for="fs">内容字号</label><input type="range" id="fs" min="13" max="22" step="1" value="15"><output id="fsv">15</output></div>
+    <div class="font-range"><label for="lh">行距</label><input type="range" id="lh" min="1.4" max="2.4" step="0.1" value="1.75"><output id="lhv">1.75</output></div>
+    <div class="font-range"><label for="mw">正文宽度</label><input type="range" id="mw" min="520" max="1000" step="20" value="760"><output id="mwv">760</output></div>
   </div>
 
   <div class="body">

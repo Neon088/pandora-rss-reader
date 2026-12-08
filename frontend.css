@@ -42,6 +42,10 @@
   .topbar{
     height:46px;flex:0 0 46px;background:var(--panel);border-bottom:1px solid var(--border);
     display:flex;align-items:center;gap:8px;padding:0 12px;position:relative;z-index:30;
+    /* The bar clips its own overflow so the search field can never widen it. The
+       reading-settings popover therefore lives outside this box: it is fixed
+       positioned (positioned by script from the button's rect), which no
+       ancestor's overflow can cut off. */
     overflow:hidden;
   }
   .brand{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px;letter-spacing:-.2px;white-space:nowrap}
