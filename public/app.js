@@ -971,7 +971,7 @@ var translationShowingOriginal=false;
 var translationVariants=[];
 var translationVariantsArticleKey='';
 var translationActiveCacheKey='';
-var TRANSLATION_PROVIDER_NAMES={openai:'OpenAI',baidu:'百度',deepl:'DeepL',google:'Google'};
+var TRANSLATION_PROVIDER_NAMES={openai:'OpenAI',baidu:'百度',deepl:'DeepL',google:'Google',custom:'其他'};
 /* 工具栏的源/目标语言下拉框优先，其次设置面板，最后 localStorage / 默认值。 */
 function toolSourceLanguage(){
   var s=$('#toolTranslateSourceLang');if(s&&s.value)return s.value;
@@ -1825,10 +1825,12 @@ async function renameSource(id){
 }
 function syncTranslationProvider(){
   var provider=$('#cfgTranslationProvider')?$('#cfgTranslationProvider').value:'openai';
-  var fields={openai:'openaiTranslationFields',baidu:'baiduTranslationFields',deepl:'deeplTranslationFields',google:'googleTranslationFields'};
+  /* 'custom' shares the OpenAI-compatible fields: same protocol, same endpoint,
+     just a separate engine name (and its own cached translations). */
+  var fields={openai:'openaiTranslationFields',custom:'openaiTranslationFields',baidu:'baiduTranslationFields',deepl:'deeplTranslationFields',google:'googleTranslationFields'};
   Object.keys(fields).forEach(function(key){var el=$('#'+fields[key]);if(el)el.hidden=provider!==key;});
   var clear=$('#cfgClearTranslationKey');
-  var labels={openai:'清除 OpenAI API Key',baidu:'清除百度 API Key / Secret Key',deepl:'清除 DeepL API Key',google:'清除 Google Cloud API Key'};
+  var labels={openai:'清除 OpenAI API Key',custom:'清除 OpenAI 兼容 API Key',baidu:'清除百度 API Key / Secret Key',deepl:'清除 DeepL API Key',google:'清除 Google Cloud API Key'};
   if(clear)clear.textContent=labels[provider]||'清除当前服务凭证';
 }
 async function loadCfg(){
@@ -1842,7 +1844,7 @@ async function loadCfg(){
     $('#cfgToken').placeholder=c.hasToken?('已配置 '+c.tokenHint+'，留空表示不修改'):'留空表示不修改';
     var translationBase=String(c.translationApiBase||'').toLowerCase();
     /* The backend is the single source of truth for the engine; localStorage only mirrors it. */
-    var provider=['openai','baidu','deepl','google'].indexOf(c.translationProvider)>=0?c.translationProvider:(translationBase.indexOf('baidubce.com')>=0?'baidu':'openai');
+    var provider=['openai','baidu','deepl','google','custom'].indexOf(c.translationProvider)>=0?c.translationProvider:(translationBase.indexOf('baidubce.com')>=0?'baidu':'openai');
     $('#cfgTranslationBase').value=provider==='baidu'&&translationBase.indexOf('baidubce.com')>=0?'':(c.translationApiBase||'');
     $('#cfgTranslationModel').value=c.translationModel||'';
     $('#cfgTranslationKey').value='';

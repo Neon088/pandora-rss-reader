@@ -434,6 +434,11 @@
 .cfg-row{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:13px}
 .cfg-row label{width:110px;flex:0 0 110px;color:var(--muted)}
 .cfg-row input,.cfg-row select{flex:1;min-width:0;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:7px;padding:8px 10px;font-size:13px;outline:none}
+/* Textareas match the inputs above them (same flex sizing, so the same width) and
+   are stretched by their own rows attribute; the user can drag the height but
+   not the width. */
+.cfg-row textarea{flex:1;min-width:0;width:100%;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:7px;padding:8px 10px;font-size:13px;line-height:1.6;outline:none;resize:vertical;min-height:72px;font-family:inherit}
+.cfg-row textarea:focus{border-color:var(--accent)}
 .cfg-row input[type=range]{padding:0;border:0;background:transparent}
 .cfg-row .val{width:42px;text-align:right;color:var(--muted);font-size:12px}
 .cfg-note{font-size:12px;color:var(--faint);line-height:1.7;background:var(--chip);border-radius:8px;padding:10px 12px;margin:6px 0 16px}
@@ -803,7 +808,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
       <div class="reader-tools" id="readerTools">
         <button class="btn" id="backToListBtn" type="button">← 返回列表</button>
         <div class="tools-left">
-          <select class="translate-provider" id="toolTranslateProvider" aria-label="选择翻译引擎" title="选择翻译引擎"><option value="openai">OpenAI</option><option value="baidu">百度</option><option value="deepl">DeepL</option><option value="google">Google</option></select>
+          <select class="translate-provider" id="toolTranslateProvider" aria-label="选择翻译引擎" title="选择翻译引擎"><option value="openai">OpenAI</option><option value="baidu">百度</option><option value="deepl">DeepL</option><option value="google">Google</option><option value="custom">其他</option></select>
           <select class="translate-provider translate-lang" id="toolTranslateSourceLang" aria-label="源语言" title="源语言"><option value="auto">自动检测</option><option value="zh-CN" title="中文（简体）">中文</option><option value="zh-TW" title="中文（繁体）">繁體</option><option value="en" title="英语">EN</option><option value="ja" title="日语">日本語</option><option value="ko" title="韩语">한국어</option><option value="fr" title="法语">FR</option><option value="de" title="德语">DE</option><option value="es" title="西班牙语">ES</option><option value="ru" title="俄语">RU</option><option value="pt" title="葡萄牙语">PT</option><option value="it" title="意大利语">IT</option><option value="ar" title="阿拉伯语">AR</option></select>
           <span class="translate-lang-arrow" aria-hidden="true">→</span>
           <select class="translate-provider translate-lang" id="toolTranslateTargetLang" aria-label="目标语言" title="目标语言"><option value="zh-CN" title="中文（简体）">中文</option><option value="zh-TW" title="中文（繁体）">繁體</option><option value="en" title="英语">EN</option><option value="ja" title="日语">日本語</option><option value="ko" title="韩语">한국어</option><option value="fr" title="法语">FR</option><option value="de" title="德语">DE</option><option value="es" title="西班牙语">ES</option><option value="ru" title="俄语">RU</option><option value="pt" title="葡萄牙语">PT</option><option value="it" title="意大利语">IT</option><option value="ar" title="阿拉伯语">AR</option></select>
@@ -900,7 +905,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
         </section>
         <section class="cfg-section" aria-labelledby="cfgTranslationTitle">
           <div class="cfg-section-head"><div><h4 id="cfgTranslationTitle">AI 正文翻译</h4><p>单独用于阅读区「翻译正文」，与 DSH 对话模型设置互不影响。</p></div><span class="cfg-section-mark">可选接口</span></div>
-          <div class="cfg-row"><label>翻译服务类型</label><select id="cfgTranslationProvider"><option value="openai">OpenAI 兼容大模型</option><option value="baidu">百度机器翻译</option><option value="deepl">DeepL</option><option value="google">Google Cloud Translation</option></select></div>
+          <div class="cfg-row"><label>翻译服务类型</label><select id="cfgTranslationProvider"><option value="openai">OpenAI 兼容大模型</option><option value="baidu">百度机器翻译</option><option value="deepl">DeepL</option><option value="google">Google Cloud Translation</option><option value="custom">其他（OpenAI 兼容 · 自定义端点）</option></select></div>
           <div class="cfg-row"><label>源语言</label><select id="cfgTranslationSourceLanguage"><option value="auto">自动检测</option><option value="zh-CN">中文（简体）</option><option value="zh-TW">中文（繁体）</option><option value="en">英语</option><option value="ja">日语</option><option value="ko">韩语</option><option value="fr">法语</option><option value="de">德语</option><option value="es">西班牙语</option><option value="ru">俄语</option><option value="pt">葡萄牙语</option><option value="it">意大利语</option><option value="ar">阿拉伯语</option></select></div>
           <div class="cfg-row"><label>目标语言</label><select id="cfgTranslationTargetLanguage"><option value="zh-CN">中文（简体）</option><option value="zh-TW">中文（繁体）</option><option value="en">英语</option><option value="ja">日语</option><option value="ko">韩语</option><option value="fr">法语</option><option value="de">德语</option><option value="es">西班牙语</option><option value="ru">俄语</option><option value="pt">葡萄牙语</option><option value="it">意大利语</option><option value="ar">阿拉伯语</option></select></div>
           <div id="openaiTranslationFields">
