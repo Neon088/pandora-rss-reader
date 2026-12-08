@@ -1943,21 +1943,33 @@ function applyTheme(){
   var themeBtn=$('#themeBtn');if(themeBtn){themeBtn.classList.toggle('on',resolved==='dark');themeBtn.setAttribute('aria-pressed',String(resolved==='dark'));}
 }
 function applyTypo(){var r=document.documentElement.style;r.setProperty('--font-size',S.fs+'px');r.setProperty('--list-font-size',S.lfs+'px');r.setProperty('--line-height',S.lh);r.setProperty('--measure',S.mw+'px');}
-/* Keep the top-bar search field's left edge on the same vertical line as the source
-   sidebar's right border, so the divider running down the body continues straight up
-   into the search box. The position is pinned to that line and does NOT drift with
-   the window width — only the field's width gives way on a narrow bar. */
+/* Place the top-bar search field on the vertical line of the source sidebar's right
+   border, so the divider running down the body continues straight up into the search
+   box. The offset comes from the sidebar's DEFAULT width, not its current one: the
+   user can drag the sidebar freely and the field stays exactly where it was put
+   instead of sliding along with the divider. */
 function syncSearchLead(){
   var wrap=$('#searchWrap'),brand=$('.brand'),side=$('#sidebar'),bar=$('.topbar');
   if(!wrap||!brand||!side||!bar)return;
   var brandR=brand.getBoundingClientRect().right;
+  /* Measure the sidebar's default (undragged) right edge by briefly dropping the
+     drag overrides. The default comes from the stylesheet, so it is the same before
+     and after the user resizes the column — which is what keeps the field still. */
+  var inlineWidth=side.style.width,inlineBasis=side.style.flexBasis,inlineVar=side.style.getPropertyValue('--side-w');
+  side.style.width='';side.style.flexBasis='';side.style.removeProperty('--side-w');
   var sideR=side.getBoundingClientRect().right;
+  if(inlineWidth)side.style.width=inlineWidth;
+  if(inlineBasis)side.style.flexBasis=inlineBasis;
+  if(inlineVar)side.style.setProperty('--side-w',inlineVar);
   /* The brand already sits inside the top bar's left padding, so what is left is the
-     gap between the brand and the sidebar's right edge. The flex gap between the
-     brand and this wrapper is not included in brandR, hence the subtraction. */
+     gap between the brand and the divider. The flex gap between the brand and this
+     wrapper is not included in brandR, hence the subtraction. */
   var gap=parseFloat(getComputedStyle(bar).columnGap)||0;
   var want=Math.round(sideR-brandR-gap);
-  wrap.style.marginLeft=Math.max(0,want)+'px';
+  if(want<=0)return;
+  /* Set the custom property, not the inline margin: the narrow-viewport media
+     queries reset margin-left on .search-wrap and must still be able to win. */
+  wrap.style.setProperty('--search-lead',want+'px');
 }
 function toggleFontPopover(force){
   var pop=$('#fontPopover'),btn=$('#settingBtn');if(!pop||!btn)return;

@@ -55,10 +55,11 @@
     background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:0 10px;height:30px;
     position:relative;
   }
-  /* The search field starts on the same vertical line as the source sidebar's right
-     border, so the divider running down the body continues straight up into the
-     search box. --search-lead is measured at runtime (never hard-coded), so the
-     alignment still holds after the sidebar is dragged wider or narrower. */
+  /* The search field sits on the vertical line of the source sidebar's right border,
+     so the divider running down the body continues straight up into the search box.
+     The offset is measured once at start-up (--search-lead) and then left alone:
+     the field stays where it was put and does not follow the divider when the
+     sidebar is dragged. */
   .search-wrap{display:flex;align-items:center;gap:0;flex:0 1 290px;min-width:0;margin-left:var(--search-lead,0px)}
   .search-wrap .top-search{margin:0;flex:1 1 260px;min-width:0;max-width:260px;width:auto}
   .search-wrap .top-search input{flex:1 1 auto;min-width:0;width:auto}
