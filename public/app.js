@@ -65,7 +65,7 @@ var FALLBACK = [
 
 var S = {
   sources:[], activeId:null, itemSource:'', items:[], globalItems:[], idx:0,
-  feed:'all', sort:'hot', query:'', mode:(['both','zh','en'].indexOf(store.getItem('rr_mode'))>=0?store.getItem('rr_mode'):'both'),
+  feed:'all', sort:'hot', query:'', mode:(['both','en'].indexOf(store.getItem('rr_mode'))>=0?store.getItem('rr_mode'):'en'),
   starred:new Set(JSON.parse(store.getItem('rr_star')||'[]')),
   read:new Set(JSON.parse(store.getItem('rr_read')||'[]')),
   translated:new Set(),
@@ -1170,6 +1170,14 @@ function isDiffHeavyText(text){
 function renderTranslationMarkdown(text){
   var root=$('#translationContent');if(!root)return;
   var source=splitFlatParagraphs(String(text||'')).trim();
+  /* Translation services (Baidu, DeepL, Google) often insert spaces inside Markdown
+     syntax when translating mixed CJK/Latin text: '! [alt](url)' instead of '![alt](url)',
+     or '] (' instead of ']('. These break marked's image/link parsers. Repair the most
+     common cases before rendering — only inside non-code regions to avoid corrupting
+     literal code examples. */
+  source=source.replace(/```[\s\S]*?```|~~~[\s\S]*?~~~/g,function(code){return code;})
+    .replace(/!\s+\[/g,'![')
+    .replace(/\]\s+\(/g,'](');
   var htmlProbe=source.replace(/```[\s\S]*?```|~~~[\s\S]*?~~~/g,'');
   var isHtmlFragment=/<(?:!doctype\s+html|html|body|head|h[1-6]|p|div|section|article|main|ul|ol|li|table|thead|tbody|tr|th|td|blockquote|pre|figure|figcaption|center|hr|br|a|img)(?:\s|\/?>)/i.test(htmlProbe);
   var html=isHtmlFragment?source:markdownToSafeHTML(source);

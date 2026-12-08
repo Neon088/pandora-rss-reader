@@ -251,7 +251,7 @@
 }
 .reader-tools .tools-left{display:flex;align-items:flex-end;gap:6px;flex:1 1 420px;min-width:0;flex-wrap:wrap;overflow:visible}
 .reader-tools .tools-spacer{flex:1 1 auto;min-width:8px}
-.reader-tools .btn{height:30px;box-sizing:border-box;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;white-space:nowrap;font-size:11.5px;line-height:1;border-radius:7px}
+.reader-tools .btn{height:30px;box-sizing:border-box;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;white-space:nowrap;font-size:12px;line-height:1;border-radius:7px}
 .reader-tools .translate-provider{height:30px;box-sizing:border-box;flex:0 1 78px;min-width:64px;padding:0 5px;font-size:11px;border-radius:7px}
 .reader-tools .translate-lang{flex:0 1 58px;min-width:46px;padding:0 3px}
 .reader-tools.compact .translate-lang{flex-basis:50px;min-width:40px}
@@ -420,10 +420,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
     </div>
     <button class="icon-btn" id="refreshBtn" title="刷新当前源" aria-label="刷新当前订阅源">⟳</button>
     <button class="btn" id="markAllReadBtn" title="将当前列表中的文章全部标为已读">全部标为已读</button>
-    <span class="seg mode-seg" id="modeSeg" title="语言版本">
-      <button class="active" data-mode="both">双语</button>
-      <button data-mode="zh">中文</button>
-      <button data-mode="en">原文</button>
+    <span class="seg mode-seg" id="modeSeg" title="显示原文（有译文时自动双语显示）">
+      <button data-mode="both">自动</button>
+      <button class="active" data-mode="en">原文</button>
     </span>
     <div class="top-actions" aria-label="阅读工具">
       <div class="font-control">

@@ -42,6 +42,7 @@
   .topbar{
     height:46px;flex:0 0 46px;background:var(--panel);border-bottom:1px solid var(--border);
     display:flex;align-items:center;gap:8px;padding:0 12px;position:relative;z-index:30;
+    overflow:hidden;
   }
   .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:14px;letter-spacing:.2px;white-space:nowrap}
   .brand .logo{
@@ -67,7 +68,7 @@
   }
   .icon-btn:hover{background:var(--chip);color:var(--text)}
   .icon-btn.on{background:var(--accent-soft);color:var(--accent-text)}
-  .badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--chip-text);background:var(--chip);white-space:nowrap;padding:3px 9px;border-radius:9999px}
+  .badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;color:var(--chip-text);background:var(--chip);white-space:nowrap;padding:2px 8px;border-radius:9999px}
 
   /* ---------- Body ---------- */
   .body{flex:1;display:flex;min-height:0;position:relative}
@@ -150,7 +151,7 @@
   .stat .l{font-size:11px;color:var(--muted);margin-top:2px}
   .stat.hl .n{color:var(--star)}
   .meta-line{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);padding:14px 0;border-top:1px solid var(--border-soft);border-bottom:1px solid var(--border-soft)}
-  .lang-pill{display:inline-flex;align-items:center;gap:6px;background:var(--chip);color:var(--chip-text);padding:3px 9px;border-radius:9999px;font-size:11px;font-weight:500}
+  .lang-pill{display:inline-flex;align-items:center;gap:6px;background:var(--chip);color:var(--chip-text);padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:500}
   .avatars{display:flex;align-items:center;gap:4px}
   .av{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:700;border:2px solid var(--panel);margin-left:-6px}
   .av:first-child{margin-left:0}
@@ -162,7 +163,7 @@
   .facts li{padding:8px 0 8px 22px;position:relative;border-bottom:1px solid var(--border-soft);color:var(--body)}
   .facts li:before{content:"▸";position:absolute;left:2px;color:var(--accent)}
   .actions{display:flex;gap:10px;margin-top:30px;flex-wrap:wrap}
-  .btn{border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:8px;padding:9px 16px;font-size:13px;cursor:pointer;font-weight:600}
+  .btn{border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-weight:500}
   .btn:hover{border-color:var(--accent);color:var(--accent-text)}
   .btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
   .btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover);color:#fff}
@@ -225,7 +226,7 @@
   .repo-desc .bi-en{font-style:normal;font-size:.78em;margin-top:8px}
   .facts li .li-en{display:block;font-size:.82em;color:var(--faint);margin-top:2px;font-style:normal}
   .stat .l-en{display:block;font-size:.85em;color:var(--faint)}
-  .ver-tag{font-size:11px;color:var(--faint);font-weight:400;margin-left:6px;text-transform:none;letter-spacing:0}
+  .ver-tag{font-size:11px;color:var(--faint);font-weight:500;margin-left:6px;text-transform:none;letter-spacing:0}
   .crumb-en{font-size:11px;color:var(--faint);margin-left:8px}
 
   /* toast */
