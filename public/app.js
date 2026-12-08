@@ -1187,7 +1187,13 @@ function renderTranslationMarkdown(text){
     .replace(/！\s*\[/g,'![')
     /* Baidu rewrites [label](url) into 【label】（url） (CJK title brackets).
        Convert back when followed by a （url） closer, i.e. only in link context. */
-    .replace(/【([^】\n]+)】\s*（([^）\s]+)）/g,'[$1]($2)');
+    .replace(/【([^】\n]+)】\s*（([^）\s]+)）/g,'[$1]($2)')
+    /* CJK translation strips the blank line between a heading and the list that follows
+       it, and the space after the list dash ('-item' instead of '- item'). marked then
+       renders both as one run-on paragraph. Repair: insert a blank line after a fixed
+       heading when a list item follows, and a space after a leading list dash. */
+    .replace(/^(#{1,6} [^\n]+)\n(?=-)/gm,'$1\n\n')
+    .replace(/^(\s*-|\s*\*|\s*\d+[.)])([^\s])/gm,'$1 $2');
   var htmlProbe=source.replace(/```[\s\S]*?```|~~~[\s\S]*?~~~/g,'');
   var isHtmlFragment=/<(?:!doctype\s+html|html|body|head|h[1-6]|p|div|section|article|main|ul|ol|li|table|thead|tbody|tr|th|td|blockquote|pre|figure|figcaption|center|hr|br|a|img)(?:\s|\/?>)/i.test(htmlProbe);
   var html=isHtmlFragment?source:markdownToSafeHTML(source);
