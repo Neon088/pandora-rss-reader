@@ -1201,6 +1201,9 @@ function setTranslationPanelOpen(open){
   if(panel)panel.hidden=!open;
   if(handle)handle.hidden=!open;
   if(body)body.classList.toggle('translation-open',!!open);
+  /* The panel takes width away from the reading column, so the shared scale
+     factor has to be recomputed. */
+  try{syncReaderScale();}catch(e){}
   try{applyTools();}catch(e){}
 }
 function closeTranslationPanel(){setTranslationPanelOpen(false);}
@@ -2164,7 +2167,27 @@ function applyTheme(){
   $$('#themeSeg button').forEach(function(b){b.classList.toggle('active',b.dataset.theme===S.theme);});
   var themeBtn=$('#themeBtn');if(themeBtn){themeBtn.classList.toggle('on',resolved==='dark');themeBtn.setAttribute('aria-pressed',String(resolved==='dark'));}
 }
-function applyTypo(){var r=document.documentElement.style;r.setProperty('--font-size',S.fs+'px');r.setProperty('--list-font-size',S.lfs+'px');r.setProperty('--line-height',S.lh);r.setProperty('--measure',S.mw+'px');}
+function applyTypo(){var r=document.documentElement.style;r.setProperty('--font-size',S.fs+'px');r.setProperty('--list-font-size',S.lfs+'px');r.setProperty('--line-height',S.lh);r.setProperty('--measure',S.mw+'px');syncReaderScale();}
+/* One scale factor for the whole reading experience.
+   The DSH conversation pane takes width away from the reader, and the translation
+   pane takes more. Instead of letting the type stay the same size while the
+   measure shrinks (which squeezes the text and makes the article and its
+   translation look unrelated), the reading column and the translation pane are
+   scaled by the SAME factor: the number of characters per line stays constant
+   and both keep their relative size. The factor is derived from the space the
+   reader column actually has. */
+var READER_SCALE_MIN=0.6;
+function syncReaderScale(){
+  var reader=$('#reader'),inner=$('#readerInner');
+  if(!reader||!inner)return;
+  var avail=reader.getBoundingClientRect().width||0;
+  if(!avail)return;
+  /* The width the reading column wants at full size: the measure plus its
+     horizontal padding. */
+  var want=(S.mw||760)+96;
+  var scale=avail>=want?1:Math.max(READER_SCALE_MIN,avail/want);
+  document.documentElement.style.setProperty('--reader-scale',String(Math.round(scale*1000)/1000));
+}
 /* Place the top-bar search field on the vertical line of the source sidebar's right
    border, so the divider running down the body continues straight up into the search
    box. The offset comes from the sidebar's DEFAULT width, not its current one: the
@@ -2361,7 +2384,7 @@ function bind(){
   /* Browser-level Esc exits fullscreen; keep our state in sync. */
   document.addEventListener('fullscreenchange',function(){if(!fsActive()&&S.focus){S.focus=false;applyFocus();}});
   document.addEventListener('webkitfullscreenchange',function(){if(!fsActive()&&S.focus){S.focus=false;applyFocus();}});
-  var ob=$('#outlineBtn');if(ob)ob.onclick=function(){$('.outline').classList.toggle('show');setTimeout(fitTools,220);};
+  var ob=$('#outlineBtn');if(ob)ob.onclick=function(){$('.outline').classList.toggle('show');setTimeout(fitTools,220);setTimeout(syncReaderScale,240);};
   /* AI 总结面板（独立服务端模式） */
   var sc=$('#summaryClose');if(sc)sc.onclick=closeSummaryPanel;
   var sr=$('#summaryRegenerate');if(sr)sr.onclick=function(){if(summaryState.articleKey)runStandaloneSummary();};
@@ -2431,8 +2454,16 @@ async function boot(){
   syncSearchLead();
   if(typeof ResizeObserver!=='undefined'){
     try{var sb=$('#sidebar');if(sb)new ResizeObserver(syncSearchLead).observe(sb);}catch(e){}
+    /* The reader column changes width when the DSH conversation pane opens, when
+       the translation pane opens, and when the outline panel is toggled: the
+       shared scale factor follows it. */
+    try{var rd=$('#reader');if(rd)new ResizeObserver(syncReaderScale).observe(rd);}catch(e){}
   }
-  if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('resize',syncSearchLead);
+  if(typeof window!=='undefined'&&window.addEventListener){
+    window.addEventListener('resize',syncSearchLead);
+    window.addEventListener('resize',syncReaderScale);
+  }
+  syncReaderScale();
   try{
     await loadCfg();
     await loadState();await refreshTranslatedState();var src=curSrc();setChannelName(src?src.name:'订阅源');
