@@ -373,6 +373,26 @@
 .zh-miss{color:var(--warning)}
 .rt-sub{font-size:11px;color:var(--muted);margin:-1px 0 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .repo-sub{font-size:12px;color:var(--muted);margin:-3px 0 8px;font-family:ui-monospace,Menlo,monospace}
+/* ---- AI 总结面板（独立服务端模式）：显示在正文上方 ---- */
+.summary-panel{
+  margin:0;padding:14px 48px 16px;border-bottom:1px solid var(--border);
+  background:var(--accent-soft);position:sticky;top:0;z-index:8;
+}
+.summary-head{display:flex;align-items:flex-start;gap:12px}
+.summary-head-copy{flex:1;min-width:0}
+.summary-head h3{margin:0;font-size:14px;font-weight:700}
+.summary-meta{font-size:11.5px;color:var(--muted);margin-top:2px}
+.summary-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.summary-content{margin-top:10px;border-top:0;padding-top:0;font-size:14px;line-height:1.75}
+.summary-content.readme{border-top:0;padding-top:0}
+.summary-content p{margin:0 0 10px}
+.summary-content ul,.summary-content ol{margin:0 0 10px;padding-left:20px}
+.summary-content li{margin:3px 0}
+.summary-content h1,.summary-content h2,.summary-content h3{margin:14px 0 8px;font-size:15px;border:0;padding:0}
+.summary-content pre{background:var(--panel);border-color:var(--border)}
+@media(max-width:900px){.summary-panel{padding:12px 22px 14px}}
+@media(max-width:600px){.summary-panel{padding:12px 18px 14px}}
+
 /* ---- README 正文渲染 ---- */
 .readme{border-top:1px solid var(--border-soft);padding-top:14px;font-size:13.5px;line-height:1.8;color:var(--text);overflow-wrap:break-word}
 .readme h1,.readme h2,.readme h3,.readme h4,.readme h5,.readme h6{margin:20px 0 10px;line-height:1.4;font-weight:700;color:var(--text)}
@@ -793,6 +813,13 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
         <button class="btn" id="exitFocusBtn"><span class="lbl">退出专注</span> ✕</button>
         <button class="btn" id="outlineBtn" type="button" title="本期目录" aria-label="本期目录">目录</button>
       </div>
+      <section class="summary-panel" id="summaryPanel" aria-label="AI 总结" hidden>
+        <div class="summary-head">
+          <div class="summary-head-copy"><h3>AI 总结</h3><div class="summary-meta" id="summaryMeta">正在生成…</div></div>
+          <div class="summary-actions"><button class="btn" id="summaryRegenerate" type="button">重新生成</button><button class="btn" id="summaryCopy" type="button">复制</button><button class="icon-btn" id="summaryClose" type="button" aria-label="关闭总结面板" title="关闭总结面板">×</button></div>
+        </div>
+        <div class="summary-content readme" id="summaryContent" role="region" aria-live="polite"></div>
+      </section>
       <div class="reader-inner" id="readerInner"><div class="empty">选择左侧条目开始阅读</div></div>
     </div>
 
@@ -892,6 +919,15 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
             <div class="cfg-note protocol-note"><b>接口格式：</b>使用 Cloud Translation Basic v2，API Key 通过请求参数发送，正文以纯文本按上方语言方向翻译。请在 Google Cloud 项目中启用 Cloud Translation API，并为 Key 设置 API 限制。</div>
           </div>
           <div class="cfg-actions cfg-section-actions"><button class="btn" id="cfgClearTranslationKey" type="button">清除当前服务凭证</button></div>
+        </section>
+        <section class="cfg-section" aria-labelledby="cfgSummaryTitle">
+          <div class="cfg-section-head"><div><h4 id="cfgSummaryTitle">AI 总结</h4><p>独立服务端模式下，用阅读区的「AI 总结」按钮直接调用本模型生成摘要；插件模式下仍由 DSH 对话完成，不受这里影响。</p></div><span class="cfg-section-mark">OpenAI 兼容</span></div>
+          <div class="cfg-row"><label>API 根地址</label><input id="cfgSummaryBase" placeholder="https://api.example.com/v1"></div>
+          <div class="cfg-row"><label>模型名称</label><input id="cfgSummaryModel" placeholder="例如：gpt-4o-mini"></div>
+          <div class="cfg-row"><label>API Key</label><input id="cfgSummaryKey" type="password" placeholder="留空表示不修改" autocomplete="new-password"></div>
+          <div class="cfg-row"><label>总结要求（可选）</label><textarea id="cfgSummaryPrompt" rows="3" placeholder="留空使用默认要求：先给一句话概述，再列 3–5 条要点，最后说明结论"></textarea></div>
+          <div class="cfg-note protocol-note"><b>接口格式：</b>OpenAI Chat Completions（后端请求 <code>/chat/completions</code>，Bearer Key）。任何 OpenAI 兼容端点都可以，包括本机的 Ollama / vLLM。Key 保存在本机后端配置中；文章正文会发送给该服务商。</div>
+          <div class="cfg-actions cfg-section-actions"><button class="btn" id="cfgClearSummaryKey" type="button">清除当前服务凭证</button></div>
         </section>
         <section class="cfg-section" aria-labelledby="cfgGithubTitle">
           <div class="cfg-section-head"><div><h4 id="cfgGithubTitle">GitHub 访问</h4><p>仅用于 GitHub 趋势抓取；留空仍可访问公开趋势页面。</p></div><span class="cfg-section-mark">可选</span></div>
