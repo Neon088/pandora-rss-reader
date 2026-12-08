@@ -1182,11 +1182,16 @@ function renderTranslationMarkdown(text){
     .replace(/^(#{1,6})([^\s#])/gm,'$1 $2')
     /* Baidu translates 'Security →' keeping the arrow, then duplicates the closing
        bracket: '[安全]→]（url）'. Merge the label and arrow, keep one bracket. */
-    .replace(/([^[\n]+)\]\s*→\s*\]\s*（([^）\s]+)）/g,'$1→]($2)')
-    /* Trailing full-width close paren after a URL: '(url）' → '(url)'. */
+    .replace(/([^[\n]+)\]\s*→\s*\]\s*（([^）\n]+)）/g,'$1→]($2)')
     /* Full-width parens in link context: ]（url） → ](url). The ] before （ is the
-       markdown label closer, so normal prose （） is untouched. */
-    .replace(/\]（([^）\s]+)）/g,']($1)')
+       markdown label closer, so normal prose （） is untouched. Allow spaces inside
+       the url (translated paths like 'grill me/SKILL.md') but not newlines. */
+    .replace(/\]（([^）]{1,200})）/g, function(_,url){
+      /* CommonMark link destinations cannot contain raw whitespace; encode it.
+         Baidu sometimes splits a long URL across a newline before the ） closer;
+         allow the match to span newlines (capped) and encode all whitespace. */
+      return ']('+url.replace(/\s/g,'%20')+')';
+    })
     /* Full-width ！ before a link/image bracket → half-width ! */
     .replace(/！\s*\[/g,'![')
     /* Baidu rewrites [label](url) into 【label】（url） (CJK title brackets).
