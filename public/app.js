@@ -1177,7 +1177,8 @@ function renderTranslationMarkdown(text){
      literal code examples. */
   source=source.replace(/```[\s\S]*?```|~~~[\s\S]*?~~~/g,function(code){return code;})
     .replace(/!\s+\[/g,'![')
-    .replace(/\]\s+\(/g,'](');
+    .replace(/\]\s+\(/g,'](')
+    .replace(/^(#{1,6})([^\s#])/gm,'$1 $2');
   var htmlProbe=source.replace(/```[\s\S]*?```|~~~[\s\S]*?~~~/g,'');
   var isHtmlFragment=/<(?:!doctype\s+html|html|body|head|h[1-6]|p|div|section|article|main|ul|ol|li|table|thead|tbody|tr|th|td|blockquote|pre|figure|figcaption|center|hr|br|a|img)(?:\s|\/?>)/i.test(htmlProbe);
   var html=isHtmlFragment?source:markdownToSafeHTML(source);
