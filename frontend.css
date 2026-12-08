@@ -55,6 +55,25 @@
     background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:0 10px;height:30px;
     position:relative;
   }
+  /* The search field starts on the same vertical line as the source sidebar's right
+     border, so the divider running down the body continues straight up into the
+     search box. --search-lead is measured at runtime (never hard-coded), so the
+     alignment still holds after the sidebar is dragged wider or narrower. */
+  .search-wrap{display:flex;align-items:center;gap:0;flex:0 1 290px;min-width:0;margin-left:var(--search-lead,0px)}
+  .search-wrap .top-search{margin:0;flex:1 1 260px;min-width:0;max-width:260px;width:auto}
+  .search-wrap .top-search input{flex:1 1 auto;min-width:0;width:auto}
+  /* The refresh button hugs the search box's right edge instead of floating away.
+     It never shrinks, so it stays reachable even when the bar is crowded. */
+  .search-wrap #refreshBtn{flex:0 0 30px;width:30px;height:30px;font-size:16px}
+  /* The search group is pinned to the sidebar divider, so the remaining top-bar
+     controls keep hugging the right edge instead of following the search box. */
+  .topbar #markAllReadBtn{margin-left:auto}
+  /* When the bar is too narrow for everything, the trailing controls give way
+     (they may shrink and the health badge may be clipped) instead of the search
+     field being squeezed down to a few pixels. */
+  .topbar .top-actions{min-width:0;flex-shrink:1}
+  .topbar #aiChatBtn{min-width:0;flex-shrink:1;overflow:hidden}
+  .topbar .badge.health{flex-shrink:1;min-width:0;overflow:hidden}
   .search-history{
     display:none;position:absolute;top:34px;left:0;right:0;z-index:40;
     background:var(--panel);border:1px solid var(--border);border-radius:7px;
@@ -254,7 +273,7 @@
     .sidebar{--side-w:170px}
     .listcol{--list-w:300px;min-width:220px}
     .reader-inner{padding:28px 22px 80px}
-    .top-search{max-width:none}
+    .search-wrap .top-search{max-width:none;flex:1 1 auto;width:auto}
   }
   @media(max-width:600px){
     .rt{font-size:14px}

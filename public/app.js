@@ -88,6 +88,11 @@ function save(){try{
 }catch(e){}}
 function toast(msg){var t=$('#toast');if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('show');},1800);}
 function setHealth(ok,txt){var b=$('#updated');if(!b)return;b.classList.toggle('off',!ok);var s=b.querySelector('span');if(s)s.textContent=txt;}
+/* The top-bar source pill was removed (the sidebar lists the sources instead), so
+   #channelName no longer exists in the DOM. Writing to it threw
+   "Cannot set properties of null (setting 'textContent')" and aborted boot(),
+   which then fell back to the offline snapshot. Keep the call sites harmless. */
+function setChannelName(text){var el=$('#channelName');if(el)el.textContent=text;}
 var todayDateTimer=null;
 /* ===== API 网络层 ===== */
 function updateTodayDate(){
@@ -1620,7 +1625,7 @@ function switchSource(id){
   S.activeId=id;S.feed='all';S.idx=0;S.query='';S.expanded=false;S.expandedItems=[];
   var se=$('#search');if(se)se.value='';
   save();renderNav();renderChannelPop();
-  var src=curSrc();$('#channelName').textContent=src?src.name:'订阅源';
+  var src=curSrc();setChannelName(src?src.name:'订阅源');
   /* Immediate feedback: a click must always look acknowledged, even before the fetch lands. */
   setHealth(true,'正在切换到 '+(src?src.name:'订阅源')+'…');
   var box=$('#list');if(box&&!(S.items&&S.items.length))box.innerHTML='<div class="empty"><b>正在加载…</b>'+esc(src?src.name:'')+'</div>';
@@ -1634,7 +1639,7 @@ async function delSource(id){
     S.sources=S.sources.filter(function(x){return x.id!==id;});
     if(S.activeId===id)S.activeId=S.sources[0]?S.sources[0].id:null;
     S.feed='all';S.idx=0;
-    var activeSource=curSrc();$('#channelName').textContent=activeSource?activeSource.name:'订阅源';
+    var activeSource=curSrc();setChannelName(activeSource?activeSource.name:'订阅源');
     save();renderNav();renderChannelPop();renderCfgSources();toast('已删除：'+s.name);
     if(!S.sources.length){S.items=[];S.globalItems=[];S.itemSource='';S.offline=false;S.warning='';setHealth(true,'后端已连接 · 尚无订阅源');renderAll();}
     else await loadFeed(false);
@@ -1741,7 +1746,7 @@ async function renameSource(id){
     var idx=S.sources.findIndex(function(x){return x.id===id;});
     if(idx>=0)S.sources[idx]=Object.assign({},S.sources[idx],r.source);
     save();renderNav();renderChannelPop();renderCfgSources();
-    if(S.activeId===id)$('#channelName').textContent=name;
+    if(S.activeId===id)setChannelName(name);
     toast('已重命名：'+name);
   }catch(e){toast('重命名失败：'+e.message);}
   finally{if(input)input.value='';S.renamingSourceId=null;}
@@ -1938,6 +1943,38 @@ function applyTheme(){
   var themeBtn=$('#themeBtn');if(themeBtn){themeBtn.classList.toggle('on',resolved==='dark');themeBtn.setAttribute('aria-pressed',String(resolved==='dark'));}
 }
 function applyTypo(){var r=document.documentElement.style;r.setProperty('--font-size',S.fs+'px');r.setProperty('--list-font-size',S.lfs+'px');r.setProperty('--line-height',S.lh);r.setProperty('--measure',S.mw+'px');}
+/* Keep the top-bar search field's left edge on the same vertical line as the source
+   sidebar's right border, so the divider running down the body continues straight up
+   into the search box. Measured at runtime (never hard-coded): the sidebar can be
+   dragged wider or narrower, and the top bar has to follow. */
+function syncSearchLead(){
+  var wrap=$('#searchWrap'),brand=$('.brand'),side=$('#sidebar'),bar=$('.topbar');
+  if(!wrap||!brand||!side||!bar)return;
+  var brandR=brand.getBoundingClientRect().right;
+  var sideR=side.getBoundingClientRect().right;
+  /* The brand already sits inside the top bar's left padding, so what is left is the
+     gap between the brand and the sidebar's right edge. The flex gap between the
+     brand and this wrapper is not included in brandR, hence the subtraction. */
+  var gap=parseFloat(getComputedStyle(bar).columnGap)||0;
+  var want=Math.round(sideR-brandR-gap);
+  if(want<=0){wrap.style.marginLeft='0px';return;}
+  /* Only take the offset when the bar can still afford the whole search group; on a
+     narrow window the group has to shrink instead, and the offset would starve it.
+     The trailing controls cannot shrink below their text (nowrap), so their width is
+     the same laid out or not, and only the group gives way. */
+  var cs=getComputedStyle(bar);
+  var inner=bar.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+  var trail=0;
+  ['markAllReadBtn','aiChatBtn'].forEach(function(id){
+    var el=document.getElementById(id);if(el)trail+=el.getBoundingClientRect().width;
+  });
+  var acts=bar.querySelector('.top-actions');if(acts)trail+=acts.getBoundingClientRect().width;
+  var badge=bar.querySelector('.badge.health');if(badge)trail+=badge.getBoundingClientRect().width;
+  var GROUP=290;   /* the search field at its max width plus the refresh button */
+  var free=inner-brand.getBoundingClientRect().width-gap*5-trail-GROUP;
+  var lead=free>=want?want:(free>0?Math.round(free):0);
+  wrap.style.marginLeft=Math.max(0,lead)+'px';
+}
 function toggleFontPopover(force){
   var pop=$('#fontPopover'),btn=$('#settingBtn');if(!pop||!btn)return;
   var show=typeof force==='boolean'?force:!pop.classList.contains('show');
@@ -1998,7 +2035,7 @@ function bind(){
     if(feed===S.feed)return;
     S.feed=feed;S.idx=0;
     renderNav();
-    $('#channelName').textContent=feed==='all'?(curSrc()?curSrc().name:'全部订阅'):(feed==='starred'?'全部订阅 · 收藏':'全部订阅 · 未读');
+    setChannelName(feed==='all'?(curSrc()?curSrc().name:'全部订阅'):(feed==='starred'?'全部订阅 · 收藏':'全部订阅 · 未读'));
     setHealth(true,'正在加载'+(feed==='starred'?'收藏':feed==='unread'?'未读':'当前源')+'…');
     var box=$('#list');if(box)box.innerHTML='<div class="empty"><b>正在加载…</b>请稍候</div>';
     if(feed==='all')loadFeed(false);else loadGlobalView(false);
@@ -2137,13 +2174,20 @@ async function boot(){
   $('#lh').value=S.lh;$('#lhv').textContent=S.lh.toFixed(2);
   $('#mw').value=S.mw;$('#mwv').textContent=S.mw;
   bind();
-  makeResizer('sideResizer','sidebar',{min:224,max:2400,varName:'--side-w',key:'rr_side_w'});
+  makeResizer('sideResizer','sidebar',{min:224,max:2400,varName:'--side-w',key:'rr_side_w',onResize:function(){syncSearchLead();}});
   makeResizer('resizer','listcol',{min:308,max:2400,varName:'--list-w',key:'rr_list_w'});
   makeResizer('outlineResizer','outline',{min:170,max:2400,varName:'--outline-w',key:'rr_outline_w',invert:true});
   makeResizer('translationResizer','translationPanel',{min:220,max:2400,varName:'--translation-w',key:'rr_translation_w',invert:true});
+  /* Align the top-bar search field with the sidebar's right edge, and keep it aligned
+     while the window is resized or the column widths change. */
+  syncSearchLead();
+  if(typeof ResizeObserver!=='undefined'){
+    try{var sb=$('#sidebar');if(sb)new ResizeObserver(syncSearchLead).observe(sb);}catch(e){}
+  }
+  if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('resize',syncSearchLead);
   try{
     await loadCfg();
-    await loadState();await refreshTranslatedState();var src=curSrc();$('#channelName').textContent=src?src.name:'订阅源';
+    await loadState();await refreshTranslatedState();var src=curSrc();setChannelName(src?src.name:'订阅源');
     S.openFresh=true;   /* 每次打开面板都绕过缓存，直接抓最新 */
     await loadFeed(false);
     if(window.__RSS_READER__&&!S.sharedPoll)S.sharedPoll=setInterval(function(){if(document.visibilityState==='visible')refreshSharedReadingState();},15000);

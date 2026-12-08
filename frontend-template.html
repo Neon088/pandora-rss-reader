@@ -285,6 +285,9 @@
 @media(max-width:760px){
   .topbar{gap:5px;padding:0 8px}
   .top-search,.badge{display:none}
+  /* Only the refresh button is left in the group, so it must not reserve the room
+     the search field used to take. */
+  .search-wrap{flex:0 0 auto;margin-left:0}
   .top-action-label{display:none}
   .top-action{width:32px;padding:0}
   .top-actions{gap:3px}
@@ -335,7 +338,8 @@ html.focus-full .reader-inner{max-width:min(var(--measure),1100px)}
   #backToListBtn{display:inline-flex}
   .reader-inner{padding:22px 18px 72px}
   .repo-title{font-size:20px}
-  .top-search{display:flex;flex:1;min-width:32px;padding:0 7px}
+  .search-wrap{flex:1 1 auto;margin-left:0}
+  .search-wrap .top-search{display:flex;flex:1 1 auto;width:auto;max-width:none;min-width:32px;padding:0 7px}
   .top-search .k,.badge{display:none}
   #aiChatBtn{font-size:10px;padding:5px 6px;white-space:nowrap}
   .brand span:last-child{display:none}
@@ -409,12 +413,14 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 
   <div class="topbar">
     <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="M10 0 11.55 8.45 20 10l-8.45 1.55L10 20l-1.55-8.45L0 10l8.45-1.55z"/></svg></span><span>Pandora RSS Reader</span></div>
-    <div class="top-search">
-      <span style="color:var(--muted)">⌕</span>
-      <input id="search" placeholder="搜索当前源的标题、描述…" autocomplete="off">
-      <div class="search-history" id="searchHistory"></div>
+    <div class="search-wrap" id="searchWrap">
+      <div class="top-search">
+        <span style="color:var(--muted)">⌕</span>
+        <input id="search" placeholder="搜索当前源的标题、描述…" autocomplete="off">
+        <div class="search-history" id="searchHistory"></div>
+      </div>
+      <button class="icon-btn" id="refreshBtn" title="刷新当前源" aria-label="刷新当前订阅源">⟳</button>
     </div>
-    <button class="icon-btn" id="refreshBtn" title="刷新当前源" aria-label="刷新当前订阅源">⟳</button>
     <button class="btn" id="markAllReadBtn" title="将当前列表中的文章全部标为已读">全部标为已读</button>
     <div class="top-actions" aria-label="阅读工具">
       <div class="font-control">
