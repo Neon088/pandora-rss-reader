@@ -149,16 +149,12 @@
      padding, a smaller thumbnail and a single-line description let roughly twice
      as many entries fit on screen without dropping any information. */
   .row{
-    display:flex;gap:8px;padding:6px 10px;border-bottom:1px solid var(--border-soft);cursor:pointer;position:relative;
+    display:flex;gap:0;padding:6px 10px;border-bottom:1px solid var(--border-soft);cursor:pointer;position:relative;
   }
   .row:hover{background:var(--bg)}
   .row.active{background:var(--accent-soft)}
   .row.active:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
   .row.unread .rt{font-weight:700}
-  .thumb{
-    width:30px;height:30px;flex:0 0 30px;border-radius:7px;display:flex;align-items:center;justify-content:center;
-    font-size:14px;font-weight:800;color:#fff;letter-spacing:-.5px;
-  }
   .rmain{min-width:0;flex:1}
   .rt{font-size:13px;font-weight:600;line-height:1.3;color:var(--text);word-break:break-word}
   .rt .owner{color:var(--muted);font-weight:400}

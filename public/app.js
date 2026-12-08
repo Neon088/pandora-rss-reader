@@ -577,7 +577,6 @@ function rowHTML(it,i,a){
       ? '<div class="rd">'+esc(it.desc||'')+'</div>'
       : listDesc(it);
   return '<div class="row'+(i===S.idx?' active':'')+(S.read.has(keyOf(it))?'':' unread')+'" data-i="'+i+'">'+
-    '<div class="thumb" style="background:linear-gradient(145deg,'+c+','+c+'bb)">'+esc((it.name||it.title||'S')[0].toUpperCase())+'</div>'+
     '<div class="rmain"><div class="rt">'+title+'</div>'+sub+descHTML+'<div class="rmeta">'+meta+'</div></div></div>';
 }
 function renderList(){
