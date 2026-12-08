@@ -65,7 +65,7 @@ var FALLBACK = [
 
 var S = {
   sources:[], activeId:null, itemSource:'', items:[], globalItems:[], idx:0,
-  feed:'all', sort:'hot', query:'', mode:'both',
+  feed:'all', sort:'hot', query:'',
   starred:new Set(JSON.parse(store.getItem('rr_star')||'[]')),
   read:new Set(JSON.parse(store.getItem('rr_read')||'[]')),
   translated:new Set(),
