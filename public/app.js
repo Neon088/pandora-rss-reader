@@ -1180,6 +1180,10 @@ function renderTranslationMarkdown(text){
     .replace(/!\s+\[/g,'![')
     .replace(/\]\s+\(/g,'](')
     .replace(/^(#{1,6})([^\s#])/gm,'$1 $2')
+    /* Baidu translates 'Security →' keeping the arrow, then duplicates the closing
+       bracket: '[安全]→]（url）'. Merge the label and arrow, keep one bracket. */
+    .replace(/([^[\n]+)\]\s*→\s*\]\s*（([^）\s]+)）/g,'$1→]($2)')
+    /* Trailing full-width close paren after a URL: '(url）' → '(url)'. */
     /* Full-width parens in link context: ]（url） → ](url). The ] before （ is the
        markdown label closer, so normal prose （） is untouched. */
     .replace(/\]（([^）\s]+)）/g,']($1)')
@@ -1193,7 +1197,10 @@ function renderTranslationMarkdown(text){
        renders both as one run-on paragraph. Repair: insert a blank line after a fixed
        heading when a list item follows, and a space after a leading list dash. */
     .replace(/^(#{1,6} [^\n]+)\n(?=-)/gm,'$1\n\n')
-    .replace(/^(\s*-|\s*\*|\s*\d+[.)])([^\s])/gm,'$1 $2');
+    .replace(/^(\s*-|\s*\*|\s*\d+[.)])([^\s])/gm,'$1 $2')
+    .replace(/\((https?:[^)\s]+)）/g,'($1)')
+    /* HTML entities get full-width semicolons: '&nbsp；' → '&nbsp;'. */
+    .replace(/&(nbsp|lt|gt|amp|quot|mdash|ndash|hellip|larr|rarr|uarr|darr)；/g,'&$1;');
   var htmlProbe=source.replace(/```[\s\S]*?```|~~~[\s\S]*?~~~/g,'');
   var isHtmlFragment=/<(?:!doctype\s+html|html|body|head|h[1-6]|p|div|section|article|main|ul|ol|li|table|thead|tbody|tr|th|td|blockquote|pre|figure|figcaption|center|hr|br|a|img)(?:\s|\/?>)/i.test(htmlProbe);
   var html=isHtmlFragment?source:markdownToSafeHTML(source);
