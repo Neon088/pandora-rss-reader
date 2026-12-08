@@ -494,13 +494,8 @@ function renderNav(){
     });
   }
 }
-function renderChannelPop(){
-  var c=$('#channelList'); if(!c)return;
-  c.innerHTML=S.sources.map(function(s){
-    return '<div class="pop-item'+(s.id===S.activeId?' active':'')+'" data-src="'+esc(s.id)+'">'+esc(s.icon||'•')+' '+esc(s.name)+'</div>';
-  }).join('');
-  $$('#channelList .pop-item').forEach(function(el){el.onclick=function(){switchSource(el.dataset.src);$('#channelPop').classList.remove('show');};});
-}
+/* Channel switcher popup removed; source switching lives in the sidebar. */
+function renderChannelPop(){}
 function rowHTML(it,i,a){
   var c=colorOf(it), zh=zhOf(it), en=itemDesc(it);
   var title;
@@ -2041,7 +2036,6 @@ function bind(){
     $$('#themeSeg button').forEach(function(x){x.classList.toggle('active',x===b);});};});
   $('#sType').onchange=syncType;
   $('#settingsModal').onclick=function(e){if(e.target===$('#settingsModal'))closeModal();};
-  $('#channelBtn').onclick=function(e){e.stopPropagation();var p=$('#channelPop');p.classList.toggle('show');p.style.left=$('#channelBtn').offsetLeft+'px';p.style.top='44px';};
   $('#themeBtn').onclick=function(){S.theme=S.theme==='dark'?'light':'dark';applyTheme();save();};
   $('#focusBtn').onclick=toggleFocus;
   var ex=$('#exitFocusBtn');if(ex)ex.onclick=leaveFocus;
@@ -2063,11 +2057,10 @@ function bind(){
   ['fs','lh','mw'].forEach(function(id){$('#'+id).addEventListener('change',function(){store.setItem('rr_'+id,String(S[id]));});});
   if(window.matchMedia){var colorScheme=window.matchMedia('(prefers-color-scheme: dark)');var onScheme=function(){if(S.theme==='auto')applyTheme();};if(colorScheme.addEventListener)colorScheme.addEventListener('change',onScheme);else if(colorScheme.addListener)colorScheme.addListener(onScheme);}
   document.addEventListener('click',function(e){
-    if(!e.target.closest('#channelPop')&&!e.target.closest('#channelBtn'))$('#channelPop').classList.remove('show');
     if(!e.target.closest('.font-control'))toggleFontPopover(false);
   });
   document.addEventListener('keydown',function(e){
-    if(e.key==='Escape'){if(S.focus)leaveFocus();toggleFontPopover(false);closeModal();$('.outline').classList.remove('show');$('#channelPop').classList.remove('show');return;}
+    if(e.key==='Escape'){if(S.focus)leaveFocus();toggleFontPopover(false);closeModal();$('.outline').classList.remove('show');return;}
     var tag=e.target&&e.target.tagName;
     if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(e.target&&e.target.isContentEditable))return;
     if(e.ctrlKey||e.metaKey||e.altKey)return;
