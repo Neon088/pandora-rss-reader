@@ -144,9 +144,14 @@ window.__ModuleLoader__.load({
       const toggling = React.useRef(false)
       const canRenderChat = typeof kit.renderSlot === 'function' && typeof kit.SessionProvider === 'function'
 
-      /* Drag the divider to resize the conversation pane. The pointer events are
-         bound on the window so the drag keeps working when the pointer leaves the
-         handle, and the cursor is restored on the way out. */
+      /* Drag the divider to resize the conversation pane.
+         Two things matter here:
+         - the handle captures the pointer, so the drag keeps working when the
+           pointer passes over the reader iframe (an iframe swallows the events
+           its own document would otherwise get, which froze the drag);
+         - the width is kept in a variable outside the move handler: it is read
+           again when the drag ends, and a local inside the handler would not be
+           in scope there. */
       function startChatResize(event) {
         if (event.button !== undefined && event.button !== 0) return
         const container = event.currentTarget.parentElement
@@ -155,9 +160,10 @@ window.__ModuleLoader__.load({
         const startX = event.clientX
         const startWidth = chatWidth
         const total = container.getBoundingClientRect().width || 0
+        let next = startWidth
         const onMove = (moveEvent) => {
           const max = Math.max(CHAT_WIDTH_MIN, Math.min(CHAT_WIDTH_MAX, total - 240))
-          const next = Math.round(Math.max(CHAT_WIDTH_MIN, Math.min(max, startWidth - (moveEvent.clientX - startX))))
+          next = Math.round(Math.max(CHAT_WIDTH_MIN, Math.min(max, startWidth - (moveEvent.clientX - startX))))
           setChatWidth(next)
         }
         const onUp = () => {
@@ -168,6 +174,10 @@ window.__ModuleLoader__.load({
           try { document.body.style.cursor = '' } catch (e) {}
           writeChatWidth(next)
         }
+        /* Capture the pointer on the handle: with the capture active the browser
+           keeps sending the moves to it, even while the pointer is over the
+           reader's iframe. */
+        try { event.currentTarget.setPointerCapture(event.pointerId) } catch (e) {}
         document.addEventListener('pointermove', onMove)
         document.addEventListener('pointerup', onUp)
         document.addEventListener('pointercancel', onUp)
@@ -181,6 +191,22 @@ window.__ModuleLoader__.load({
         document.addEventListener('keydown', onKey)
         return () => document.removeEventListener('keydown', onKey)
       }, [dragging])
+
+      /* When the window itself gets narrower, a width saved for a wide window no
+         longer fits: the reader must keep at least 240px, so the chat gives way. */
+      React.useEffect(() => {
+        function clamp() {
+          const row = iframeRef.current?.parentElement
+          if (!row) return
+          const total = row.getBoundingClientRect().width || 0
+          if (!total) return
+          const max = Math.max(CHAT_WIDTH_MIN, Math.min(CHAT_WIDTH_MAX, total - 240))
+          setChatWidth((current) => (current > max ? max : current))
+        }
+        window.addEventListener('resize', clamp)
+        clamp()
+        return () => window.removeEventListener('resize', clamp)
+      }, [chat])
 
       function syncChatButton() {
         try {
