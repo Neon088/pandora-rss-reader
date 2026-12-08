@@ -354,7 +354,7 @@ html.focus-full .reader-inner{max-width:min(var(--measure),1100px)}
   /* Keep the source list visible on narrower windows (do not auto-collapse it). */
   .side-resizer{display:none}
   .sidebar{display:block}
-  .listcol{width:auto;flex:0 0 300px;min-width:240px}
+  .listcol{width:auto;flex:0 0 280px;min-width:220px}
   .reader-inner{padding:28px 22px 80px}
 }
 @media(max-width:600px){
@@ -394,15 +394,15 @@ html.focus-full .reader-inner{max-width:min(var(--measure),1100px)}
 .sidebar .side-item .ic{font-size:var(--list-font-size,13px)}
 .sidebar .side-item .cnt{font-size:calc(var(--list-font-size,13px)*.85)}
 .sidebar .src-item{font-size:var(--list-font-size,13px)}
-.listcol .rt{font-size:calc(var(--list-font-size,13px)*1.15)}
-.listcol .rd{font-size:var(--list-font-size,13px)}
-.listcol .rd.en{font-size:calc(var(--list-font-size,13px)*.88)}
-.listcol .rmeta{font-size:calc(var(--list-font-size,13px)*.92)}
-.listcol .rmeta .today,.listcol .rmeta .star,.listcol .rmeta .lang{font-size:calc(var(--list-font-size,13px)*.92)}
-.listcol .rt-sub{font-size:calc(var(--list-font-size,13px)*.85)}
-.listcol .date-txt{font-size:calc(var(--list-font-size,13px)*.85)}
-.listcol .src-tag{font-size:calc(var(--list-font-size,13px)*.85)}
-.listcol .list-head{font-size:calc(var(--list-font-size,13px)*.92)}
+.listcol .rt{font-size:calc(var(--list-font-size,13px)*1.02)}
+.listcol .rd{font-size:calc(var(--list-font-size,13px)*.92)}
+.listcol .rd.en{font-size:calc(var(--list-font-size,13px)*.82)}
+.listcol .rmeta{font-size:calc(var(--list-font-size,13px)*.84)}
+.listcol .rmeta .today,.listcol .rmeta .star,.listcol .rmeta .lang{font-size:calc(var(--list-font-size,13px)*.84)}
+.listcol .rt-sub{font-size:calc(var(--list-font-size,13px)*.8)}
+.listcol .date-txt{font-size:calc(var(--list-font-size,13px)*.8)}
+.listcol .src-tag{font-size:calc(var(--list-font-size,13px)*.8)}
+.listcol .list-head{font-size:calc(var(--list-font-size,13px)*.86)}
 /* Reader content must follow the reading font-size (--font-size / Aa 字号).
    Previously .repo-desc and GitHub README used fixed px, so the 字号 slider changed
    nothing for the article body. Re-express them in em against .reader-inner. */
@@ -435,7 +435,7 @@ html.focus-full .reader-inner{max-width:min(var(--measure),1100px)}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* Resize floor: the two left columns stop shrinking at these widths (roughly the
    proportions the user sees at 1920px, i.e. sidebar ~224px / list ~308px). */
-@media(min-width:901px){.sidebar{min-width:224px}.listcol{min-width:308px}}
+@media(min-width:901px){.sidebar{min-width:224px}.listcol{min-width:260px}}
 </style>
 </head>
 <body data-rss-runtime="">

@@ -143,9 +143,9 @@
   .lang-dot{width:8px;height:8px;border-radius:50%;flex:0 0 8px}
 
   /* list column */
-  .listcol{width:var(--list-w,380px);flex:0 0 var(--list-w,380px);background:var(--list);border-right:1px solid var(--border);display:flex;flex-direction:column;min-width:240px}
+  .listcol{width:var(--list-w,320px);flex:0 0 var(--list-w,320px);background:var(--list);border-right:1px solid var(--border);display:flex;flex-direction:column;min-width:240px}
   .list-head{
-    height:38px;flex:0 0 38px;display:flex;align-items:center;padding:0 12px;border-bottom:1px solid var(--border-soft);
+    height:32px;flex:0 0 32px;display:flex;align-items:center;padding:0 10px;border-bottom:1px solid var(--border-soft);
     gap:8px;font-size:12px;color:var(--muted);
   }
   .list-head .count{font-weight:600;color:var(--text)}
@@ -157,23 +157,23 @@
      padding, a smaller thumbnail and a single-line description let roughly twice
      as many entries fit on screen without dropping any information. */
   .row{
-    display:flex;gap:9px;padding:8px 12px;border-bottom:1px solid var(--border-soft);cursor:pointer;position:relative;
+    display:flex;gap:8px;padding:6px 10px;border-bottom:1px solid var(--border-soft);cursor:pointer;position:relative;
   }
   .row:hover{background:var(--bg)}
   .row.active{background:var(--accent-soft)}
   .row.active:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
   .row.unread .rt{font-weight:700}
   .thumb{
-    width:34px;height:34px;flex:0 0 34px;border-radius:7px;display:flex;align-items:center;justify-content:center;
-    font-size:15px;font-weight:800;color:#fff;letter-spacing:-.5px;
+    width:30px;height:30px;flex:0 0 30px;border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-size:14px;font-weight:800;color:#fff;letter-spacing:-.5px;
   }
   .rmain{min-width:0;flex:1}
-  .rt{font-size:14px;font-weight:600;line-height:1.3;color:var(--text);word-break:break-word}
+  .rt{font-size:13px;font-weight:600;line-height:1.3;color:var(--text);word-break:break-word}
   .rt .owner{color:var(--muted);font-weight:400}
   .row:not(.unread) .rt{font-weight:400;color:var(--muted)}
-  .rd{font-size:12px;color:var(--muted);line-height:1.35;margin-top:2px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+  .rd{font-size:11.5px;color:var(--muted);line-height:1.35;margin-top:1px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
   .rt-sub{margin-top:1px}
-  .rmeta{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:11px;line-height:1.3;color:var(--faint);flex-wrap:nowrap;overflow:hidden}
+  .rmeta{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:11px;line-height:1.3;color:var(--faint);flex-wrap:nowrap;overflow:hidden}
   /* Meta chips must never wrap onto a second line: a wrapped chip doubles the
      row's height. They keep their natural width and the row clips what is left. */
   .rmeta>*{flex:0 0 auto;white-space:nowrap}
@@ -317,7 +317,7 @@
     /* Keep the source list visible on narrower windows; only the drag handle goes away. */
     .side-resizer{display:none}
     .sidebar{--side-w:170px}
-    .listcol{--list-w:300px;min-width:220px}
+    .listcol{--list-w:280px;min-width:220px}
     .reader-inner{padding:28px 22px 80px}
     .search-wrap .top-search{max-width:none;flex:1 1 auto;width:auto}
   }
@@ -678,7 +678,7 @@ html.focus-full .reader-inner{max-width:min(var(--measure),1100px)}
   /* Keep the source list visible on narrower windows (do not auto-collapse it). */
   .side-resizer{display:none}
   .sidebar{display:block}
-  .listcol{width:auto;flex:0 0 300px;min-width:240px}
+  .listcol{width:auto;flex:0 0 280px;min-width:220px}
   .reader-inner{padding:28px 22px 80px}
 }
 @media(max-width:600px){
@@ -718,15 +718,15 @@ html.focus-full .reader-inner{max-width:min(var(--measure),1100px)}
 .sidebar .side-item .ic{font-size:var(--list-font-size,13px)}
 .sidebar .side-item .cnt{font-size:calc(var(--list-font-size,13px)*.85)}
 .sidebar .src-item{font-size:var(--list-font-size,13px)}
-.listcol .rt{font-size:calc(var(--list-font-size,13px)*1.15)}
-.listcol .rd{font-size:var(--list-font-size,13px)}
-.listcol .rd.en{font-size:calc(var(--list-font-size,13px)*.88)}
-.listcol .rmeta{font-size:calc(var(--list-font-size,13px)*.92)}
-.listcol .rmeta .today,.listcol .rmeta .star,.listcol .rmeta .lang{font-size:calc(var(--list-font-size,13px)*.92)}
-.listcol .rt-sub{font-size:calc(var(--list-font-size,13px)*.85)}
-.listcol .date-txt{font-size:calc(var(--list-font-size,13px)*.85)}
-.listcol .src-tag{font-size:calc(var(--list-font-size,13px)*.85)}
-.listcol .list-head{font-size:calc(var(--list-font-size,13px)*.92)}
+.listcol .rt{font-size:calc(var(--list-font-size,13px)*1.02)}
+.listcol .rd{font-size:calc(var(--list-font-size,13px)*.92)}
+.listcol .rd.en{font-size:calc(var(--list-font-size,13px)*.82)}
+.listcol .rmeta{font-size:calc(var(--list-font-size,13px)*.84)}
+.listcol .rmeta .today,.listcol .rmeta .star,.listcol .rmeta .lang{font-size:calc(var(--list-font-size,13px)*.84)}
+.listcol .rt-sub{font-size:calc(var(--list-font-size,13px)*.8)}
+.listcol .date-txt{font-size:calc(var(--list-font-size,13px)*.8)}
+.listcol .src-tag{font-size:calc(var(--list-font-size,13px)*.8)}
+.listcol .list-head{font-size:calc(var(--list-font-size,13px)*.86)}
 /* Reader content must follow the reading font-size (--font-size / Aa 字号).
    Previously .repo-desc and GitHub README used fixed px, so the 字号 slider changed
    nothing for the article body. Re-express them in em against .reader-inner. */
@@ -759,7 +759,7 @@ html.focus-full .reader-inner{max-width:min(var(--measure),1100px)}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* Resize floor: the two left columns stop shrinking at these widths (roughly the
    proportions the user sees at 1920px, i.e. sidebar ~224px / list ~308px). */
-@media(min-width:901px){.sidebar{min-width:224px}.listcol{min-width:308px}}
+@media(min-width:901px){.sidebar{min-width:224px}.listcol{min-width:260px}}
 </style>
 </head>
 <body data-rss-runtime="">
