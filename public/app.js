@@ -1,5 +1,14 @@
 (function(){
 'use strict';
+/* Runtime config comes from <body data-rss-runtime='...'> (set by the host /ui route in plugin
+   mode, empty in standalone mode). Reading it from a data attribute instead of an inline
+   <script> lets CSP drop 'unsafe-inline' from script-src. */
+var runtime=(function(){
+  var el=document.body&&document.body.getAttribute('data-rss-runtime');
+  if(!el)return {};
+  try{return JSON.parse(el)||{};}catch(e){return {};}
+})();
+window.__RSS_READER__=runtime;
 var $ = s=>document.querySelector(s);
 var $$ = s=>Array.prototype.slice.call(document.querySelectorAll(s));
 var store = (function(){

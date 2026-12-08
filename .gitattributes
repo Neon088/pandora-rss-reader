@@ -1,0 +1,10 @@
+# 统一换行符为 LF（仓库内），checkout 时按平台转换
+* text=auto eol=lf
+
+# 二进制文件不做换行转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.tgz binary

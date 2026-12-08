@@ -177,7 +177,8 @@ export function apply(ctx, config = {}) {
            rendering would silently fall back to escaped raw text. */
         .replace(/<script src="\/static\/vendor\/(marked\.umd\.js|purify\.min\.js)(?:\?[^\"]*)?"><\/script>/g,
           (_m, name) => `<script src="${API_PREFIX}/static/vendor/${name}?v=${PANEL_BUILD}"></script>`)
-        .replace(/<script src="\/static\/app\.js(?:\?[^\"]*)?"><\/script>/, `<script>window.__RSS_READER__={base:${JSON.stringify(API_PREFIX)},token:${JSON.stringify(token)},build:${JSON.stringify(PANEL_BUILD)}};</script><script src="${API_PREFIX}/static/app.js?v=${PANEL_BUILD}"></script>`)
+        .replace(/<script src="\/static\/app\.js(?:\?[^\"]*)?"><\/script>/, `<script src="${API_PREFIX}/static/app.js?v=${PANEL_BUILD}"></script>`)
+        .replace('<body data-rss-runtime="">', `<body data-rss-runtime='${JSON.stringify({ base: API_PREFIX, token, build: PANEL_BUILD })}'>`)
       return send(res, 200, html, 'text/html; charset=utf-8')
     }
     if (route === 'static/app.js' && req.method === 'GET') {
