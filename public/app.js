@@ -65,7 +65,7 @@ var FALLBACK = [
 
 var S = {
   sources:[], activeId:null, itemSource:'', items:[], globalItems:[], idx:0,
-  feed:'all', sort:'hot', query:'', mode:(['both','en'].indexOf(store.getItem('rr_mode'))>=0?store.getItem('rr_mode'):'en'),
+  feed:'all', sort:'hot', query:'', mode:'both',
   starred:new Set(JSON.parse(store.getItem('rr_star')||'[]')),
   read:new Set(JSON.parse(store.getItem('rr_read')||'[]')),
   translated:new Set(),
@@ -83,7 +83,7 @@ function save(){try{
   store.setItem('rr_fs',String(S.fs));store.setItem('rr_lfs',String(S.lfs));store.setItem('rr_lh',String(S.lh));store.setItem('rr_mw',String(S.mw));
   store.setItem('rr_star',JSON.stringify([].slice.call(S.starred)));
   store.setItem('rr_read',JSON.stringify([].slice.call(S.read)));
-  store.setItem('rr_theme',S.theme); store.setItem('rr_mode',S.mode);
+  store.setItem('rr_theme',S.theme);
   if(S.activeId)store.setItem('rr_active',S.activeId);
 }catch(e){}}
 function toast(msg){var t=$('#toast');if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('show');},1800);}
@@ -421,17 +421,12 @@ function dateLabel(it){
     :{text:'榜单更新于 '+when,kind:'stamp'};
 }
 function bi(zh,en){
-  if(S.mode==='zh')return '<span class="bi-zh">'+esc(zh||en)+'</span>';
-  if(S.mode==='en')return '<span class="bi-zh">'+esc(en)+'</span>';
   if(!zh)return '<span class="bi-zh">'+esc(en)+'</span>';
   return '<span class="bi-zh">'+esc(zh)+'</span><span class="bi-en">'+esc(en)+'</span>';
 }
 function listDesc(it){
   var zh=zhOf(it), en=itemDesc(it);
   if(!en&&!zh)return '';
-  if(S.mode==='zh'&&!zh)return '<div class="rd">'+esc(en)+'</div><div class="rd-note">暂无中文译文</div>';
-  if(S.mode==='zh')return '<div class="rd">'+esc(zh)+'</div>';
-  if(S.mode==='en')return '<div class="rd">'+esc(en)+'</div>';
   if(!zh)return '<div class="rd">'+esc(en)+'</div>';
   return '<div class="rd zh">'+esc(zh)+'</div><div class="rd en">'+esc(en)+'</div>';
 }
@@ -591,7 +586,7 @@ function renderList(){
 
 }
 /* ===== 结构化内容（HelloGitHub 月刊瀑布流） ===== */
-function statBlock(zh,en,n,hl){return '<div class="stat'+(hl?' hl':'')+'"><div class="n">'+esc(n)+'</div><div class="l">'+esc(zh)+(S.mode==='both'?'<span class="l-en">'+esc(en)+'</span>':'')+'</div></div>';}
+function statBlock(zh,en,n,hl){return '<div class="stat'+(hl?' hl':'')+'"><div class="n">'+esc(n)+'</div><div class="l">'+esc(zh)+'<span class="l-en">'+esc(en)+'</span>'+'</div></div>';}
 /* Masonry flow — like the original HelloGitHub page: unequal-height items
    with screenshots flowing down into the shortest column, not a rigid grid. */
 function flowItemHTML(p,i){
@@ -602,7 +597,7 @@ function flowItemHTML(p,i){
   h+='<div class="nums"><span>★ <b>'+fmt(p.stars||0)+'</b></span><span>⑂ <b>'+fmt(p.forks||0)+'</b></span>'+
      (p.watch?'<span>◉ <b>'+fmt(p.watch)+'</b></span>':'')+'</div>';
   h+='<div class="pd">'+esc(p.desc||'')+'</div>';
-  if(p.descEn&&S.mode!=='zh')h+='<div class="pd-en">'+esc(p.descEn)+'</div>';
+  if(p.descEn)h+='<div class="pd-en">'+esc(p.descEn)+'</div>';
   h+='</div></div>';
   return h;
 }
@@ -877,8 +872,8 @@ function contentPlan(it, hasSections) {
 function renderPlainDesc(en, zh) {
   if (en) {
     var dparts = [];
-    if (zh && S.mode !== 'en') dparts.push(descParagraphs(zh));
-    if (!zh || (S.mode !== 'zh' && zh !== en)) dparts.push(descParagraphs(en));
+    if (zh) dparts.push(descParagraphs(zh));
+    if (!zh || zh !== en) dparts.push(descParagraphs(en));
     if (!dparts.length) dparts.push(descParagraphs(en));
     return '<div class="repo-desc">' + dparts.join('') + '</div>';
   }
@@ -1507,7 +1502,7 @@ function renderReader(){
     if(it.author)meta+='<span class="src-tag">'+esc(it.author)+'</span>';
     var dlabel2=dateLabel(it);
     if(dlabel2)meta+='<span class="date-txt date-'+dlabel2.kind+'">'+esc(dlabel2.text)+'</span>';
-    if(S.mode==='both'&&!zh)meta+='<span class="src-tag warning-tag">该源暂无中文译文</span>';
+    if(!zh)meta+='<span class="src-tag warning-tag">该源暂无中文译文</span>';
   }
   var facts=[];
   if(it.rank)facts.push(['榜单位置：第 '+it.rank+' 位','Rank: #'+it.rank]);
@@ -1516,7 +1511,7 @@ function renderReader(){
   if(it.lang)facts.push(['主要语言：'+it.lang,'Primary language: '+it.lang]);
   facts.push(['来源：'+esc(S.itemSource||(src?src.name:'')),'Source: '+esc(S.itemSource||(src?src.name:''))]);
   var factsHTML=facts.map(function(f){
-    return '<li>'+(S.mode==='en'?'<span class="bi-zh">'+esc(f[1])+'</span>':S.mode==='zh'?'<span class="bi-zh">'+esc(f[0])+'</span>':'<span class="bi-zh">'+esc(f[0])+'</span><span class="li-en">'+esc(f[1])+'</span>')+'</li>';
+    return '<li><span class="bi-zh">'+esc(f[0])+'</span><span class="li-en">'+esc(f[1])+'</span></li>';
   }).join('');
   var first=bi((it.owner?it.owner+'/':'')+title+' 收录于 '+esc(S.itemSource||''),'收录于 '+esc(S.itemSource||''));
   var second=bi('定位：'+(zh||en),'Description: '+en);
@@ -2013,9 +2008,6 @@ function bind(){
     var box=$('#list');if(box)box.innerHTML='<div class="empty"><b>正在加载…</b>请稍候</div>';
     if(feed==='all')loadFeed(false);else loadGlobalView(false);
   };});
-  $$("#modeSeg button").forEach(function(b){b.onclick=function(){
-    $$('#modeSeg button').forEach(function(x){x.classList.remove('active');});b.classList.add('active');
-    S.mode=b.dataset.mode;save();renderList();syncMarkAllReadLabel();renderReader();};});
   $$('.sort-seg button').forEach(function(b){b.onclick=function(){
     $$('.sort-seg button').forEach(function(x){x.classList.remove('active');});b.classList.add('active');
     S.sort=b.dataset.sort;S.idx=0;renderList();syncMarkAllReadLabel();renderReader();};});
@@ -2107,7 +2099,6 @@ async function boot(){
   if($('#lfs')){$('#lfs').value=S.lfs;$('#lfsv').textContent=S.lfs;}
   $('#lh').value=S.lh;$('#lhv').textContent=S.lh.toFixed(2);
   $('#mw').value=S.mw;$('#mwv').textContent=S.mw;
-  $$('#modeSeg button').forEach(function(b){b.classList.toggle('active',b.dataset.mode===S.mode);});
   bind();
   makeResizer('sideResizer','sidebar',{min:224,max:2400,varName:'--side-w',key:'rr_side_w'});
   makeResizer('resizer','listcol',{min:308,max:2400,varName:'--list-w',key:'rr_list_w'});

@@ -259,7 +259,7 @@
 .translate-lang-arrow{flex:0 0 auto;color:var(--muted);font-size:11px;line-height:1;align-self:center}
 .reader-tools.tiny .translate-lang-arrow{display:none}
 /* 顶栏选中的语言版本更醒目 */
-.mode-seg button.active{background:var(--accent);color:var(--on-accent);box-shadow:none}
+
 /* 侧栏「添加订阅源」按钮更醒目 */
 .side-add{
   display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 10px;margin-top:8px;
@@ -284,7 +284,7 @@
 /* 窄视口时精简顶栏，避免按钮互相挤压 */
 @media(max-width:760px){
   .topbar{gap:5px;padding:0 8px}
-  .top-search,.badge,.mode-seg{display:none}
+  .top-search,.badge{display:none}
   .top-action-label{display:none}
   .top-action{width:32px;padding:0}
   .top-actions{gap:3px}
@@ -420,10 +420,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
     </div>
     <button class="icon-btn" id="refreshBtn" title="刷新当前源" aria-label="刷新当前订阅源">⟳</button>
     <button class="btn" id="markAllReadBtn" title="将当前列表中的文章全部标为已读">全部标为已读</button>
-    <span class="seg mode-seg" id="modeSeg" title="显示原文（有译文时自动双语显示）">
-      <button data-mode="both">自动</button>
-      <button class="active" data-mode="en">原文</button>
-    </span>
     <div class="top-actions" aria-label="阅读工具">
       <div class="font-control">
         <button class="top-action" id="settingBtn" type="button" title="调整字体与版心" aria-label="调整字体与版心" aria-expanded="false" aria-controls="fontPopover"><span class="action-icon">Aa</span><span class="top-action-label">字体</span></button>

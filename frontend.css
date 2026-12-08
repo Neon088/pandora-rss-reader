@@ -218,7 +218,7 @@
   .app.focus .reader-inner{padding-left:60px;padding-right:60px}
 
   /* bilingual */
-  .mode-seg{margin-left:0!important;flex:0 0 auto}
+
   .rd.zh{color:var(--text)}
   .rd.en{color:var(--faint);font-size:11.5px;-webkit-line-clamp:1;margin-top:3px}
   .bi-zh{display:block}
