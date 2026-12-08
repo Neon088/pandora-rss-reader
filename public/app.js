@@ -411,18 +411,28 @@ function stampText(ts){
   return p2(d.getMonth()+1)+'-'+p2(d.getDate())+' '+p2(d.getHours())+':'+p2(d.getMinutes());
 }
 /* 发布日期 → 显示发布时间；没有发布日期 → 显示「榜单更新于 MM-DD HH:mm」。
-   stale = 这次是回退到内置快照/旧数据，要显式标出来，不能冒充最新。 */
-function dateLabel(it){
+   stale = 这次是回退到内置快照/旧数据，要显式标出来，不能冒充最新。
+   compact = 列表用的短写法：榜单源里每行的抓取时间都一样，写全前缀会挤成两行，
+   所以列表只留「MM-DD HH:mm」，完整说法放进 title 悬停提示里。 */
+function dateLabel(it,compact){
   if(it.date){
     var rel=dateOf(it);
-    return rel?{text:'发布 '+rel,kind:'published'}:null;
+    if(!rel)return null;
+    return compact
+      ?{text:rel,kind:'published',full:'发布 '+rel}
+      :{text:'发布 '+rel,kind:'published'};
   }
   var stamp=fetchStampOf(it);
   if(!stamp)return null;
   var when=stampText(stamp._fetchTs);
   if(!when)return null;
-  return stamp._fetchStale
-    ?{text:'榜单快照 '+when+'（未更新）',kind:'stale'}
+  if(stamp._fetchStale){
+    return compact
+      ?{text:when+'（未更新）',kind:'stale',full:'榜单快照 '+when+'（未更新）'}
+      :{text:'榜单快照 '+when+'（未更新）',kind:'stale'};
+  }
+  return compact
+    ?{text:when,kind:'stamp',full:'榜单更新于 '+when}
     :{text:'榜单更新于 '+when,kind:'stamp'};
 }
 function bi(zh,en){
@@ -521,8 +531,8 @@ function rowHTML(it,i,a){
     if(it.forks&&S.expanded)meta+='<span class="star">⑂ '+fmt(it.forks)+'</span>';
     if(it.today)meta+='<span class="today">▲ '+fmt(it.today)+'</span>';
   }
-  var dlabel=dateLabel(it);
-  if(dlabel)meta+='<span class="date-txt date-'+dlabel.kind+'">'+esc(dlabel.text)+'</span>';
+  var dlabel=dateLabel(it,true);
+  if(dlabel)meta+='<span class="date-txt date-'+dlabel.kind+'"'+(dlabel.full?(' title="'+esc(dlabel.full)+'"'):'')+'>'+esc(dlabel.text)+'</span>';
   if(it.group)meta+='<span class="src-tag category-tag">'+esc(it.group)+'</span>';
   if(it.sourceName)meta+='<span class="src-tag">'+esc(it.sourceName)+'</span>';
   if(S.translated.has(String(keyOf(it))))meta+='<span class="translated-tag">已译</span>';
