@@ -5,11 +5,27 @@ window.__ModuleLoader__.load({
     const React = require('react')
     const h = React.createElement
     const PANEL_ID = 'pandora-rss-reader'
-    const PANEL_BUILD = '20261207-19'
+    const PANEL_BUILD = '20261209-20'
     const CHAT_SLOT = 'pandora-rss-reader.chat'
     const inject = ['slots']
     let chatScope = null
     const inputBridge = { actions: null, sources: new Map(), last: null, pending: null }
+    /* The DSH conversation pane sits next to the reader with a fixed width. Let the
+       user drag it: the width is kept in localStorage so it survives a reload. */
+    const CHAT_WIDTH_KEY = 'pandora-rss-reader.chatWidth'
+    const CHAT_WIDTH_MIN = 300
+    const CHAT_WIDTH_MAX = 1600
+    const CHAT_WIDTH_DEFAULT = 420
+    function readChatWidth() {
+      try {
+        const raw = Number(window.localStorage.getItem(CHAT_WIDTH_KEY))
+        if (Number.isFinite(raw) && raw >= CHAT_WIDTH_MIN && raw <= CHAT_WIDTH_MAX) return raw
+      } catch (e) {}
+      return CHAT_WIDTH_DEFAULT
+    }
+    function writeChatWidth(value) {
+      try { window.localStorage.setItem(CHAT_WIDTH_KEY, String(value)) } catch (e) {}
+    }
 
     function finishPendingDraft(ok, message) {
       const job = inputBridge.pending
@@ -121,10 +137,50 @@ window.__ModuleLoader__.load({
       const kit = props || {}
       const [chat, setChat] = React.useState(null)
       const [chatError, setChatError] = React.useState('')
+      const [chatWidth, setChatWidth] = React.useState(readChatWidth)
+      const [dragging, setDragging] = React.useState(false)
       const owned = React.useRef(null)
       const iframeRef = React.useRef(null)
       const toggling = React.useRef(false)
       const canRenderChat = typeof kit.renderSlot === 'function' && typeof kit.SessionProvider === 'function'
+
+      /* Drag the divider to resize the conversation pane. The pointer events are
+         bound on the window so the drag keeps working when the pointer leaves the
+         handle, and the cursor is restored on the way out. */
+      function startChatResize(event) {
+        if (event.button !== undefined && event.button !== 0) return
+        const container = event.currentTarget.parentElement
+        if (!container) return
+        setDragging(true)
+        const startX = event.clientX
+        const startWidth = chatWidth
+        const total = container.getBoundingClientRect().width || 0
+        const onMove = (moveEvent) => {
+          const max = Math.max(CHAT_WIDTH_MIN, Math.min(CHAT_WIDTH_MAX, total - 240))
+          const next = Math.round(Math.max(CHAT_WIDTH_MIN, Math.min(max, startWidth - (moveEvent.clientX - startX))))
+          setChatWidth(next)
+        }
+        const onUp = () => {
+          setDragging(false)
+          document.removeEventListener('pointermove', onMove)
+          document.removeEventListener('pointerup', onUp)
+          document.removeEventListener('pointercancel', onUp)
+          try { document.body.style.cursor = '' } catch (e) {}
+          writeChatWidth(next)
+        }
+        document.addEventListener('pointermove', onMove)
+        document.addEventListener('pointerup', onUp)
+        document.addEventListener('pointercancel', onUp)
+        try { document.body.style.cursor = 'col-resize' } catch (e) {}
+        event.preventDefault()
+      }
+
+      React.useEffect(() => {
+        if (!dragging) return
+        const onKey = (event) => { if (event.key === 'Escape') document.dispatchEvent(new Event('pointerup')) }
+        document.addEventListener('keydown', onKey)
+        return () => document.removeEventListener('keydown', onKey)
+      }, [dragging])
 
       function syncChatButton() {
         try {
@@ -192,6 +248,9 @@ window.__ModuleLoader__.load({
         }
       }
 
+      const chatPane = chat && canRenderChat ? h('div', { style: { display: 'flex', flex: '0 0 ' + chatWidth + 'px', width: chatWidth, minWidth: CHAT_WIDTH_MIN, maxWidth: CHAT_WIDTH_MAX, height: '100%', borderLeft: '1px solid var(--dsw-alias-border-primary, #e5e7eb)' } },
+        h(kit.SessionProvider, { session: chat.reference }, kit.renderSlot(CHAT_SLOT, {}))) : null
+
       return h('div', { style: { display: 'flex', width: '100%', height: '100%', minHeight: 0, minWidth: 0 } },
         h('iframe', {
           ref: iframeRef,
@@ -202,8 +261,21 @@ window.__ModuleLoader__.load({
           referrerPolicy: 'same-origin',
           style: { display: 'block', flex: '1 1 0', width: '100%', minWidth: 0, height: '100%', border: 0 }
         }),
-        chat && canRenderChat ? h('div', { style: { display: 'flex', flex: '0 0 420px', width: 420, minWidth: 300, height: '100%', borderLeft: '1px solid var(--dsw-alias-border-primary, #e5e7eb)' } },
-          h(kit.SessionProvider, { session: chat.reference }, kit.renderSlot(CHAT_SLOT, {}))) : null)
+        chatPane
+          ? h('div', {
+            role: 'separator',
+            'aria-orientation': 'vertical',
+            'aria-label': '拖动调整对话面板宽度',
+            title: '拖动调整对话面板宽度',
+            onPointerDown: startChatResize,
+            style: {
+              flex: '0 0 6px', width: 6, height: '100%', cursor: 'col-resize',
+              background: dragging ? 'var(--dsw-alias-border-primary, #e5e7eb)' : 'transparent',
+              position: 'relative', touchAction: 'none', userSelect: 'none'
+            }
+          })
+          : null,
+        chatPane)
     }
 
     function apply(ctx) {
