@@ -2007,6 +2007,50 @@ function bind(){
     $$('.sort-seg button').forEach(function(x){x.classList.remove('active');});b.classList.add('active');
     S.sort=b.dataset.sort;S.idx=0;renderList();syncMarkAllReadLabel();renderReader();};});
   $('#search').oninput=function(e){S.query=e.target.value;S.idx=0;renderList();syncMarkAllReadLabel();renderReader();};
+  /* Recent search history: show on focus, hide on blur, persist in localStorage. */
+  (function(){
+    var input=$('#search'),panel=$('#searchHistory');
+    if(!input||!panel)return;
+    function getHistory(){
+      try{return JSON.parse(store.getItem('rr_search_history')||'[]');}catch(e){return [];}
+    }
+    function setHistory(list){
+      try{store.setItem('rr_search_history',JSON.stringify(list.slice(0,10)));}catch(e){}
+    }
+    function renderHistory(){
+      var list=getHistory();
+      if(!list.length){panel.classList.remove('show');return;}
+      panel.innerHTML=list.map(function(q){
+        return '<div class="sh-item" data-q="'+esc(q)+'"><span class="sh-icon">↺</span><span>'+esc(q)+'</span></div>';
+      }).join('')+'<div class="sh-clear" id="shClear">清除搜索历史</div>';
+      panel.classList.add('show');
+      $$('#searchHistory .sh-item').forEach(function(el){
+        el.onclick=function(){
+          input.value=el.dataset.q;
+          S.query=el.dataset.q;S.idx=0;
+          renderList();syncMarkAllReadLabel();renderReader();
+          panel.classList.remove('show');
+          input.focus();
+        };
+      });
+      var clear=$('#shClear');
+      if(clear)clear.onclick=function(){setHistory([]);panel.classList.remove('show');};
+    }
+    input.onfocus=renderHistory;
+    input.onblur=function(){setTimeout(function(){panel.classList.remove('show');},150);};
+    input.onkeydown=function(e){
+      if(e.key==='Enter'){
+        var q=input.value.trim();
+        if(q){
+          var list=getHistory().filter(function(x){return x!==q;});
+          list.unshift(q);
+          setHistory(list);
+        }
+        panel.classList.remove('show');
+      }
+    };
+    panel.onclick=function(e){e.stopPropagation();};
+  })();
   $('#refreshBtn').onclick=function(){if(S.feed==='all')loadFeed(true);else loadGlobalView(true);};
   $('#markAllReadBtn').onclick=function(){if(visible().some(function(it){var k=keyOf(it);return k&&!S.read.has(k);}))markAllVisibleRead();};
   $('#backToListBtn').onclick=function(){S.mobileReading=false;$('#app .body').classList.remove('reading');};
