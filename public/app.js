@@ -651,8 +651,18 @@ function layoutFlow(){
   var flow=$('#projFlow');if(!flow)return;
   var items=S.flowItems||[];
   if(!items.length)return;
+  /* No cap on the column count: the card width follows --reader-scale (CSS), so
+     the column width is measured from the actual card instead of a hard-coded
+     294px. A wider 正文宽度 therefore fills with more columns instead of
+     stretching three cards across the whole width. */
   var w=flow.clientWidth||flow.getBoundingClientRect().width||700;
-  var n=Math.max(1,Math.min(3,Math.floor((w+14)/294)));
+  var first=flow.querySelector('.flow-col');
+  var colW=first?first.getBoundingClientRect().width:0;
+  if(!colW){
+    var scale=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--reader-scale'))||1;
+    colW=280*scale;
+  }
+  var n=Math.max(1,Math.floor((w+14)/(colW+14)));
   if(flow._cols===n&&flow._built)return;
   flow._cols=n;flow._built=true;
   flow.innerHTML='';
