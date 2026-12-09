@@ -41,6 +41,7 @@ const { createReadmeService } = require('./lib/readme.cjs');
 const { createReadingState } = require('./lib/reading-state.cjs');
 const { createSourceManager } = require('./lib/sources.cjs');
 const { createTranslator } = require('./lib/translate.cjs');
+const { createSummarizer } = require('./lib/summarize.cjs');
 const { createStandaloneServer } = require('./lib/standalone-server.cjs');
 
 const paths = resolvePaths(__dirname, process.env);
@@ -88,6 +89,7 @@ const translator = createTranslator({
 });
 const testUpstreamProxy = createProxyTester({ config, requestOnce: httpClient.requestOnce });
 const fetchArticleText = createArticleFetcher({ requestPublic: httpClient.requestPublic });
+const summarizer = createSummarizer({ config });
 
 function getReaderState() {
   return { sources: sourceManager.listSources(), health: sourceManager.health(), readingState: readingState.getReadingState() };
@@ -115,6 +117,7 @@ module.exports = {
   testProxy: testUpstreamProxy,
   updateTranslationProvider: configStore.updateTranslationProvider,
   translateText: translator.translateText,
+  summarizeArticle: summarizer.summarize,
   addSource: sourceManager.addReaderSource,
   removeSource: sourceManager.removeReaderSource,
   refreshSource: (id) => feedCache.dropCache(id),
