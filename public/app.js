@@ -2445,7 +2445,7 @@ async function boot(){
   $('#mw').value=S.mw;$('#mwv').textContent=S.mw;
   bind();
   makeResizer('sideResizer','sidebar',{min:224,max:2400,varName:'--side-w',key:'rr_side_w',onResize:function(){syncSearchLead();}});
-  makeResizer('resizer','listcol',{min:260,max:2400,varName:'--list-w',key:'rr_list_w'});
+  makeResizer('resizer','listcol',{min:220,max:2400,varName:'--list-w',key:'rr_list_w'});
   makeResizer('outlineResizer','outline',{min:170,max:2400,varName:'--outline-w',key:'rr_outline_w',invert:true});
   makeResizer('translationResizer','translationPanel',{min:220,max:2400,varName:'--translation-w',key:'rr_translation_w',invert:true});
   /* Align the top-bar search field with the sidebar's right edge, and keep it aligned

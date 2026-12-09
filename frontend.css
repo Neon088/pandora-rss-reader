@@ -135,7 +135,7 @@
   .lang-dot{width:8px;height:8px;border-radius:50%;flex:0 0 8px}
 
   /* list column */
-  .listcol{width:var(--list-w,320px);flex:0 0 var(--list-w,320px);background:var(--list);border-right:1px solid var(--border);display:flex;flex-direction:column;min-width:240px}
+  .listcol{width:var(--list-w,280px);flex:0 0 var(--list-w,280px);background:var(--list);border-right:1px solid var(--border);display:flex;flex-direction:column;min-width:220px}
   .list-head{
     height:32px;flex:0 0 32px;display:flex;align-items:center;padding:0 10px;border-bottom:1px solid var(--border-soft);
     gap:8px;font-size:12px;color:var(--muted);
@@ -305,7 +305,7 @@
     /* Keep the source list visible on narrower windows; only the drag handle goes away. */
     .side-resizer{display:none}
     .sidebar{--side-w:170px}
-    .listcol{--list-w:280px;min-width:220px}
+    .listcol{--list-w:250px;min-width:200px}
     .reader-inner{padding:28px 22px 80px}
     .search-wrap .top-search{max-width:none;flex:1 1 auto;width:auto}
   }
