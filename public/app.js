@@ -1599,7 +1599,10 @@ function renderReader(){
   if(plan==='structured'||plan==='fetch-article'){
     descBlock='';
   }else if(plan==='hn'&&!en){
-    descBlock='<p class="repo-desc"><span class="bi-zh">Hacker News RSS 提供的是标题与讨论页链接，不含原文正文。请点「打开原文」查看讨论或跳转文章。</span></p>';
+    /* The body below already says what happens ("正在读取 HN 故事链接…") and the
+       fetch replaces it with the article or a link, so a separate explainer
+       paragraph on top was just noise. */
+    descBlock='';
   }else if(plan==='feed-html'){
     var richHtml='';
     try{richHtml=sanitizeArticleHtml(it.descHtml||'',it.url||'');}catch(e){richHtml='';}
