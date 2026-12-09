@@ -7,9 +7,9 @@
 <link rel="icon" href="data:,">
 <style>
 <!--STYLE-->
-/* ---- larger, centered favorite control in article rows ---- */
-.row .rmain{padding-right:38px}
-.star-btn{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex:0 0 34px;margin:0;padding:0;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:23px;line-height:1;cursor:pointer;opacity:0;z-index:2}
+/* ---- compact favourite control in article rows ---- */
+.row .rmain{padding-right:26px}
+.star-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:0 0 24px;margin:0;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:15px;line-height:1;cursor:pointer;opacity:0;z-index:2}
 .row:hover .star-btn,.star-btn.on{opacity:1}
 .star-btn:hover{background:var(--chip);color:var(--star)}
 .star-btn.on{color:var(--star)}
@@ -67,6 +67,26 @@
 .zh-miss{color:var(--warning)}
 .rt-sub{font-size:11px;color:var(--muted);margin:-1px 0 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .repo-sub{font-size:12px;color:var(--muted);margin:-3px 0 8px;font-family:ui-monospace,Menlo,monospace}
+/* ---- AI 总结面板（独立服务端模式）：显示在正文上方 ---- */
+.summary-panel{
+  margin:0;padding:calc(14px * var(--reader-scale,1)) calc(48px * var(--reader-scale,1)) calc(16px * var(--reader-scale,1));border-bottom:1px solid var(--border);
+  background:var(--accent-soft);position:sticky;top:0;z-index:8;
+}
+.summary-head{display:flex;align-items:flex-start;gap:12px}
+.summary-head-copy{flex:1;min-width:0}
+.summary-head h3{margin:0;font-size:14px;font-weight:700}
+.summary-meta{font-size:11.5px;color:var(--muted);margin-top:2px}
+.summary-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.summary-content{margin-top:10px;border-top:0;padding-top:0;font-size:calc(14px * var(--reader-scale,1));line-height:1.75}
+.summary-content.readme{border-top:0;padding-top:0}
+.summary-content p{margin:0 0 10px}
+.summary-content ul,.summary-content ol{margin:0 0 10px;padding-left:20px}
+.summary-content li{margin:3px 0}
+.summary-content h1,.summary-content h2,.summary-content h3{margin:14px 0 8px;font-size:15px;border:0;padding:0}
+.summary-content pre{background:var(--panel);border-color:var(--border)}
+@media(max-width:900px){.summary-panel{padding:12px 22px 14px}}
+@media(max-width:600px){.summary-panel{padding:12px 18px 14px}}
+
 /* ---- README 正文渲染 ---- */
 .readme{border-top:1px solid var(--border-soft);padding-top:14px;font-size:13.5px;line-height:1.8;color:var(--text);overflow-wrap:break-word}
 .readme h1,.readme h2,.readme h3,.readme h4,.readme h5,.readme h6{margin:20px 0 10px;line-height:1.4;font-weight:700;color:var(--text)}
@@ -108,6 +128,11 @@
 .cfg-row{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:13px}
 .cfg-row label{width:110px;flex:0 0 110px;color:var(--muted)}
 .cfg-row input,.cfg-row select{flex:1;min-width:0;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:7px;padding:8px 10px;font-size:13px;outline:none}
+/* Textareas match the inputs above them (same flex sizing, so the same width) and
+   are stretched by their own rows attribute; the user can drag the height but
+   not the width. */
+.cfg-row textarea{flex:1;min-width:0;width:100%;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:7px;padding:8px 10px;font-size:13px;line-height:1.6;outline:none;resize:vertical;min-height:72px;font-family:inherit}
+.cfg-row textarea:focus{border-color:var(--accent)}
 .cfg-row input[type=range]{padding:0;border:0;background:transparent}
 .cfg-row .val{width:42px;text-align:right;color:var(--muted);font-size:12px}
 .cfg-note{font-size:12px;color:var(--faint);line-height:1.7;background:var(--chip);border-radius:8px;padding:10px 12px;margin:6px 0 16px}
@@ -127,6 +152,11 @@
 .cfg-section .cfg-row:last-of-type{margin-bottom:6px}
 .cfg-section-actions{margin-top:8px}
 .protocol-note{margin:12px 0 2px;border-left:3px solid var(--warning)}
+/* Provider sign-up links: the API key pages live on the providers' own sites, so
+   put them one click away instead of making the user go and look them up. */
+.cfg-links{margin:8px 0 14px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px}
+.cfg-links a{color:var(--accent-text);text-decoration:none;white-space:nowrap}
+.cfg-links a:hover{text-decoration:underline}
 .cfg-global-actions{position:sticky;bottom:-24px;padding:12px 0 4px;background:var(--panel);border-top:1px solid var(--border);z-index:2}
 .cfg-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .seg-line{display:flex;gap:6px}
@@ -166,7 +196,7 @@
 .translation-variant-tab:hover{background:var(--chip);color:var(--text)}
 .translation-variant-tab.active{border-color:var(--border);background:var(--chip);color:var(--text);font-weight:600}
 .translation-variant-hint{display:block;max-width:100%;padding:5px 8px;color:var(--faint);font-size:11px;line-height:1.55;white-space:normal;overflow-wrap:anywhere}
-.translation-content{flex:1;min-width:0;min-height:0;overflow:auto;margin:0;padding:16px 18px 28px;border-top:0;max-width:none;font-size:var(--font-size,16px);line-height:1.75;color:var(--body);white-space:normal;overflow-wrap:anywhere}
+.translation-content{flex:1;min-width:0;min-height:0;overflow:auto;margin:0;padding:calc(16px * var(--reader-scale,1)) calc(18px * var(--reader-scale,1)) calc(28px * var(--reader-scale,1));border-top:0;max-width:none;font-size:calc(var(--font-size,16px) * var(--reader-scale,1));line-height:1.75;color:var(--body);white-space:normal;overflow-wrap:anywhere}
 .translate-provider{flex:0 0 92px;min-width:76px;height:30px;padding:0 7px;border:1px solid var(--border);border-radius:7px;background:var(--panel);color:var(--text);font-size:11px;outline:none}
 .translate-provider:focus{border-color:var(--accent)}
 .reader-tools.compact .translate-provider{flex-basis:86px;min-width:80px;font-size:11px}
@@ -176,7 +206,11 @@
 @media(max-width:600px){.body.translation-open{flex-direction:column}.body.translation-open .reader{display:flex;flex:1 1 55%;width:100%;min-height:0}.body.translation-open .translation-resizer{display:none}.body.translation-open .translation-panel{width:100%!important;flex:1 1 45%!important;min-width:0!important;min-height:180px;border-left:0;border-top:1px solid var(--border)}.translation-source-toggle{display:inline-flex}.translate-provider{flex-basis:78px;min-width:68px;padding:0 4px;font-size:10px}}
 /* ---- 瀑布流（不是等宽卡片网格）---- */
 .proj-flow{display:flex;gap:14px;align-items:flex-start;width:100%;justify-content:center}
-.flow-col{flex:0 0 280px;width:280px;min-width:280px;max-width:280px;display:flex;flex-direction:column;gap:14px}
+/* The cards grow with the body width: a fixed 280px column would leave the flow
+   stuck at the same size no matter how wide 正文宽度 is set, and the shared
+   --reader-scale on .reader-inner did not reach the image height (it is in px).
+   So the column width and the screenshot height both follow the scale. */
+.flow-col{flex:0 0 calc(280px * var(--reader-scale,1));width:calc(280px * var(--reader-scale,1));min-width:calc(280px * var(--reader-scale,1));max-width:calc(280px * var(--reader-scale,1));display:flex;flex-direction:column;gap:14px}
 .flow-wrap{break-inside:avoid}
 .flow-item{
   border:1px solid var(--border);border-radius:10px;background:var(--panel);
@@ -194,7 +228,11 @@
 .flow-item .nums b{color:var(--text);font-weight:600}
 .flow-item .pd{font-size:12.5px;line-height:1.75;color:var(--body)}
 .flow-item .pd-en{font-size:11px;line-height:1.6;color:var(--faint);margin-top:7px}
-@media(max-width:700px){.flow-img{height:120px}}
+/* The flow lives inside .reader-inner, which the shared --reader-scale already
+   drives, so the cards grow with the body width. Only the screenshot height is
+   clamped, so a very wide column does not stretch the images out of proportion. */
+.flow-img{max-height:calc(240px * var(--reader-scale,1))}
+@media(max-width:700px){.flow-img{height:120px;max-height:120px}}
 .view-seg{display:inline-flex;gap:3px;vertical-align:middle;background:var(--chip);border-radius:6px;padding:2px;margin-left:0}
 .view-bar{display:flex;justify-content:flex-end;margin:2px 0 12px}
 .view-seg button{border:0;background:transparent;color:var(--muted);font-size:11px;padding:3px 9px;border-radius:4px;cursor:pointer}
@@ -233,7 +271,7 @@
 .top-action.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-text)}
 .action-icon{font-size:15px;line-height:1;color:var(--text)}
 .font-control{position:relative;flex:0 0 auto}
-.font-popover{display:none;position:absolute;top:calc(100% + 8px);right:0;box-sizing:border-box;width:280px;padding:14px 16px;background:var(--panel);border:1px solid var(--border);border-radius:10px;box-shadow:0 12px 32px rgba(20,20,19,.16);z-index:90}
+.font-popover{display:none;position:fixed;top:0;left:0;box-sizing:border-box;width:280px;padding:14px 16px;background:var(--panel);border:1px solid var(--border);border-radius:10px;box-shadow:0 12px 32px rgba(20,20,19,.16);z-index:120}
 .font-popover.show{display:block}
 .font-popover-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;color:var(--text);font-size:13px}
 .font-close{width:26px;height:26px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:18px;line-height:1;cursor:pointer}
@@ -285,12 +323,15 @@
 @media(max-width:760px){
   .topbar{gap:5px;padding:0 8px}
   .top-search,.badge{display:none}
+  /* Only the refresh button is left in the group, so it must not reserve the room
+     the search field used to take. */
+  .search-wrap{flex:0 0 auto;margin-left:0}
   .top-action-label{display:none}
   .top-action{width:32px;padding:0}
   .top-actions{gap:3px}
 }
 @media(max-width:560px){
-  .font-popover{right:-72px;width:min(280px,calc(100vw - 20px))}
+  .font-popover{width:min(280px,calc(100vw - 20px))}
   .brand span:last-child{display:none}
   .topbar{gap:3px}
 }
@@ -321,7 +362,7 @@ html.focus-full .reader-inner{max-width:min(var(--measure),1100px)}
   /* Keep the source list visible on narrower windows (do not auto-collapse it). */
   .side-resizer{display:none}
   .sidebar{display:block}
-  .listcol{width:auto;flex:0 0 300px;min-width:240px}
+  .listcol{width:auto;flex:0 0 250px;min-width:200px}
   .reader-inner{padding:28px 22px 80px}
 }
 @media(max-width:600px){
@@ -335,7 +376,8 @@ html.focus-full .reader-inner{max-width:min(var(--measure),1100px)}
   #backToListBtn{display:inline-flex}
   .reader-inner{padding:22px 18px 72px}
   .repo-title{font-size:20px}
-  .top-search{display:flex;flex:1;min-width:32px;padding:0 7px}
+  .search-wrap{flex:1 1 auto;margin-left:0}
+  .search-wrap .top-search{display:flex;flex:1 1 auto;width:auto;max-width:none;min-width:32px;padding:0 7px}
   .top-search .k,.badge{display:none}
   #aiChatBtn{font-size:10px;padding:5px 6px;white-space:nowrap}
   .brand span:last-child{display:none}
@@ -360,15 +402,15 @@ html.focus-full .reader-inner{max-width:min(var(--measure),1100px)}
 .sidebar .side-item .ic{font-size:var(--list-font-size,13px)}
 .sidebar .side-item .cnt{font-size:calc(var(--list-font-size,13px)*.85)}
 .sidebar .src-item{font-size:var(--list-font-size,13px)}
-.listcol .rt{font-size:calc(var(--list-font-size,13px)*1.15)}
-.listcol .rd{font-size:var(--list-font-size,13px)}
-.listcol .rd.en{font-size:calc(var(--list-font-size,13px)*.88)}
-.listcol .rmeta{font-size:calc(var(--list-font-size,13px)*.92)}
-.listcol .rmeta .today,.listcol .rmeta .star,.listcol .rmeta .lang{font-size:calc(var(--list-font-size,13px)*.92)}
-.listcol .rt-sub{font-size:calc(var(--list-font-size,13px)*.85)}
-.listcol .date-txt{font-size:calc(var(--list-font-size,13px)*.85)}
-.listcol .src-tag{font-size:calc(var(--list-font-size,13px)*.85)}
-.listcol .list-head{font-size:calc(var(--list-font-size,13px)*.92)}
+.listcol .rt{font-size:calc(var(--list-font-size,13px)*1.02)}
+.listcol .rd{font-size:calc(var(--list-font-size,13px)*.92)}
+.listcol .rd.en{font-size:calc(var(--list-font-size,13px)*.82)}
+.listcol .rmeta{font-size:calc(var(--list-font-size,13px)*.84)}
+.listcol .rmeta .today,.listcol .rmeta .star,.listcol .rmeta .lang{font-size:calc(var(--list-font-size,13px)*.84)}
+.listcol .rt-sub{font-size:calc(var(--list-font-size,13px)*.8)}
+.listcol .date-txt{font-size:calc(var(--list-font-size,13px)*.8)}
+.listcol .src-tag{font-size:calc(var(--list-font-size,13px)*.8)}
+.listcol .list-head{font-size:calc(var(--list-font-size,13px)*.86)}
 /* Reader content must follow the reading font-size (--font-size / Aa 字号).
    Previously .repo-desc and GitHub README used fixed px, so the 字号 slider changed
    nothing for the article body. Re-express them in em against .reader-inner. */
@@ -381,7 +423,7 @@ html.focus-full .reader-inner{max-width:min(var(--measure),1100px)}
 /* Translation panel also carries .readme; give it a higher-specificity rule so its
    base font-size tracks --font-size (the 字号 slider) instead of inheriting the
    .readme .9em (which would resolve against a non-slider parent). */
-.translation-content.readme{font-size:calc(var(--font-size,16px) * 0.9)}
+.translation-content.readme{font-size:calc(var(--font-size,16px) * 0.9 * var(--reader-scale,1))}
 .readme h1{font-size:1.407em}
 .readme h2{font-size:1.185em}
 .readme h3{font-size:1.074em}
@@ -401,7 +443,7 @@ html.focus-full .reader-inner{max-width:min(var(--measure),1100px)}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* Resize floor: the two left columns stop shrinking at these widths (roughly the
    proportions the user sees at 1920px, i.e. sidebar ~224px / list ~308px). */
-@media(min-width:901px){.sidebar{min-width:224px}.listcol{min-width:308px}}
+@media(min-width:901px){.sidebar{min-width:224px}.listcol{min-width:220px}}
 </style>
 </head>
 <body data-rss-runtime="">
@@ -409,23 +451,18 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 
   <div class="topbar">
     <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="M10 0 11.55 8.45 20 10l-8.45 1.55L10 20l-1.55-8.45L0 10l8.45-1.55z"/></svg></span><span>Pandora RSS Reader</span></div>
-    <div class="top-search">
-      <span style="color:var(--muted)">⌕</span>
-      <input id="search" placeholder="搜索当前源的标题、描述…" autocomplete="off">
-      <div class="search-history" id="searchHistory"></div>
+    <div class="search-wrap" id="searchWrap">
+      <div class="top-search">
+        <span style="color:var(--muted)">⌕</span>
+        <input id="search" placeholder="搜索当前源的标题、描述…" autocomplete="off">
+        <div class="search-history" id="searchHistory"></div>
+      </div>
+      <button class="icon-btn" id="refreshBtn" title="刷新当前源" aria-label="刷新当前订阅源">⟳</button>
     </div>
-    <button class="icon-btn" id="refreshBtn" title="刷新当前源" aria-label="刷新当前订阅源">⟳</button>
     <button class="btn" id="markAllReadBtn" title="将当前列表中的文章全部标为已读">全部标为已读</button>
     <div class="top-actions" aria-label="阅读工具">
       <div class="font-control">
         <button class="top-action" id="settingBtn" type="button" title="调整字体与版心" aria-label="调整字体与版心" aria-expanded="false" aria-controls="fontPopover"><span class="action-icon">Aa</span><span class="top-action-label">字体</span></button>
-        <div class="font-popover" id="fontPopover" role="dialog" aria-label="阅读排版">
-          <div class="font-popover-head"><strong>阅读排版</strong><button class="font-close" id="fontClose" type="button" aria-label="关闭字体设置">×</button></div>
-          <div class="font-range"><label for="lfs">左栏字号</label><input type="range" id="lfs" min="11" max="18" step="1" value="13"><output id="lfsv">13</output></div>
-          <div class="font-range"><label for="fs">内容字号</label><input type="range" id="fs" min="13" max="22" step="1" value="15"><output id="fsv">15</output></div>
-          <div class="font-range"><label for="lh">行距</label><input type="range" id="lh" min="1.4" max="2.4" step="0.1" value="1.75"><output id="lhv">1.75</output></div>
-          <div class="font-range"><label for="mw">正文宽度</label><input type="range" id="mw" min="520" max="1000" step="20" value="760"><output id="mwv">760</output></div>
-        </div>
       </div>
       <button class="top-action" id="focusBtn" type="button" title="专注阅读" aria-label="专注阅读"><span class="action-icon">⛶</span><span class="top-action-label">专注</span></button>
       <button class="top-action" id="themeBtn" type="button" title="切换浅色与深色主题" aria-label="切换浅色与深色主题"><span class="action-icon">◐</span><span class="top-action-label">主题</span></button>
@@ -433,6 +470,16 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
     </div>
     <button class="btn ai-chat-btn" id="aiChatBtn" type="button" title="打开 DSH 对话；当前选中的文章会提供给 AI，可直接请 AI 总结或讨论">打开 AI 对话</button>
     <span class="badge health" id="updated"><i></i><span>连接中…</span></span>
+  </div>
+
+  <!-- 阅读排版面板：放在顶栏之外。顶栏 overflow:hidden 会把下拉面板整块裁掉，
+       面板因此改为 fixed 定位，由脚本按按钮位置计算坐标。 -->
+  <div class="font-popover" id="fontPopover" role="dialog" aria-label="阅读排版">
+    <div class="font-popover-head"><strong>阅读排版</strong><button class="font-close" id="fontClose" type="button" aria-label="关闭字体设置">×</button></div>
+    <div class="font-range"><label for="lfs">左栏字号</label><input type="range" id="lfs" min="11" max="18" step="1" value="13"><output id="lfsv">13</output></div>
+    <div class="font-range"><label for="fs">内容字号</label><input type="range" id="fs" min="13" max="22" step="1" value="15"><output id="fsv">15</output></div>
+    <div class="font-range"><label for="lh">行距</label><input type="range" id="lh" min="1.4" max="2.4" step="0.1" value="1.75"><output id="lhv">1.75</output></div>
+    <div class="font-range"><label for="mw">正文宽度</label><input type="range" id="mw" min="520" max="1500" step="20" value="760"><output id="mwv">760</output></div>
   </div>
 
   <div class="body">
@@ -466,7 +513,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
       <div class="reader-tools" id="readerTools">
         <button class="btn" id="backToListBtn" type="button">← 返回列表</button>
         <div class="tools-left">
-          <select class="translate-provider" id="toolTranslateProvider" aria-label="选择翻译引擎" title="选择翻译引擎"><option value="openai">OpenAI</option><option value="baidu">百度</option><option value="deepl">DeepL</option><option value="google">Google</option></select>
+          <select class="translate-provider" id="toolTranslateProvider" aria-label="选择翻译引擎" title="选择翻译引擎"><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="baidu">百度</option><option value="deepl">DeepL</option><option value="google">Google</option><option value="generic">其他</option></select>
           <select class="translate-provider translate-lang" id="toolTranslateSourceLang" aria-label="源语言" title="源语言"><option value="auto">自动检测</option><option value="zh-CN" title="中文（简体）">中文</option><option value="zh-TW" title="中文（繁体）">繁體</option><option value="en" title="英语">EN</option><option value="ja" title="日语">日本語</option><option value="ko" title="韩语">한국어</option><option value="fr" title="法语">FR</option><option value="de" title="德语">DE</option><option value="es" title="西班牙语">ES</option><option value="ru" title="俄语">RU</option><option value="pt" title="葡萄牙语">PT</option><option value="it" title="意大利语">IT</option><option value="ar" title="阿拉伯语">AR</option></select>
           <span class="translate-lang-arrow" aria-hidden="true">→</span>
           <select class="translate-provider translate-lang" id="toolTranslateTargetLang" aria-label="目标语言" title="目标语言"><option value="zh-CN" title="中文（简体）">中文</option><option value="zh-TW" title="中文（繁体）">繁體</option><option value="en" title="英语">EN</option><option value="ja" title="日语">日本語</option><option value="ko" title="韩语">한국어</option><option value="fr" title="法语">FR</option><option value="de" title="德语">DE</option><option value="es" title="西班牙语">ES</option><option value="ru" title="俄语">RU</option><option value="pt" title="葡萄牙语">PT</option><option value="it" title="意大利语">IT</option><option value="ar" title="阿拉伯语">AR</option></select>
@@ -479,8 +526,15 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
           <button class="btn" id="pushToAiBtn" type="button" title="如对话未打开则先打开，再将总结指令和文章资料填入输入框；由你确认后发送">AI 总结</button>
         </div>
         <button class="btn" id="exitFocusBtn"><span class="lbl">退出专注</span> ✕</button>
-        <button class="icon-btn" id="outlineBtn" title="本期目录">☰</button>
+        <button class="btn" id="outlineBtn" type="button" title="本期目录" aria-label="本期目录">目录</button>
       </div>
+      <section class="summary-panel" id="summaryPanel" aria-label="AI 总结" hidden>
+        <div class="summary-head">
+          <div class="summary-head-copy"><h3>AI 总结</h3><div class="summary-meta" id="summaryMeta">正在生成…</div></div>
+          <div class="summary-actions"><button class="btn" id="summaryRegenerate" type="button">重新生成</button><button class="btn" id="summaryCopy" type="button">复制</button><button class="icon-btn" id="summaryClose" type="button" aria-label="关闭总结面板" title="关闭总结面板">×</button></div>
+        </div>
+        <div class="summary-content readme" id="summaryContent" role="region" aria-live="polite"></div>
+      </section>
       <div class="reader-inner" id="readerInner"><div class="empty">选择左侧条目开始阅读</div></div>
     </div>
 
@@ -556,7 +610,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
         </section>
         <section class="cfg-section" aria-labelledby="cfgTranslationTitle">
           <div class="cfg-section-head"><div><h4 id="cfgTranslationTitle">AI 正文翻译</h4><p>单独用于阅读区「翻译正文」，与 DSH 对话模型设置互不影响。</p></div><span class="cfg-section-mark">可选接口</span></div>
-          <div class="cfg-row"><label>翻译服务类型</label><select id="cfgTranslationProvider"><option value="openai">OpenAI 兼容大模型</option><option value="baidu">百度机器翻译</option><option value="deepl">DeepL</option><option value="google">Google Cloud Translation</option></select></div>
+          <div class="cfg-row"><label>翻译服务类型</label><select id="cfgTranslationProvider"><option value="openai">OpenAI 兼容</option><option value="anthropic">Anthropic 兼容</option><option value="baidu">百度</option><option value="deepl">DeepL</option><option value="google">Google Cloud Translation</option><option value="generic">其他翻译引擎</option></select></div>
           <div class="cfg-row"><label>源语言</label><select id="cfgTranslationSourceLanguage"><option value="auto">自动检测</option><option value="zh-CN">中文（简体）</option><option value="zh-TW">中文（繁体）</option><option value="en">英语</option><option value="ja">日语</option><option value="ko">韩语</option><option value="fr">法语</option><option value="de">德语</option><option value="es">西班牙语</option><option value="ru">俄语</option><option value="pt">葡萄牙语</option><option value="it">意大利语</option><option value="ar">阿拉伯语</option></select></div>
           <div class="cfg-row"><label>目标语言</label><select id="cfgTranslationTargetLanguage"><option value="zh-CN">中文（简体）</option><option value="zh-TW">中文（繁体）</option><option value="en">英语</option><option value="ja">日语</option><option value="ko">韩语</option><option value="fr">法语</option><option value="de">德语</option><option value="es">西班牙语</option><option value="ru">俄语</option><option value="pt">葡萄牙语</option><option value="it">意大利语</option><option value="ar">阿拉伯语</option></select></div>
           <div id="openaiTranslationFields">
@@ -564,22 +618,52 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
             <div class="cfg-row"><label>模型名称</label><input id="cfgTranslationModel" placeholder="例如：gpt-4o-mini"></div>
             <div class="cfg-row"><label>API Key</label><input id="cfgTranslationKey" type="password" placeholder="留空表示不修改" autocomplete="new-password"></div>
             <div class="cfg-note protocol-note"><b>接口格式：</b>OpenAI Chat Completions（后端请求 <code>/chat/completions</code>，Bearer Key）。Key 保存在本机后端配置中；文章正文会发送给该服务商。</div>
+            <div class="cfg-links"><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">申请 OpenAI API Key↗</a> · <a href="https://api.openai.com/v1" target="_blank" rel="noopener">OpenAI 兼容端点示例地址↗</a></div>
+          </div>
+          <div id="anthropicTranslationFields" hidden>
+            <div class="cfg-row"><label>API 根地址</label><input id="cfgAnthropicBase" placeholder="https://api.anthropic.com"></div>
+            <div class="cfg-row"><label>模型名称</label><input id="cfgAnthropicModel" placeholder="例如：claude-sonnet-4-5"></div>
+            <div class="cfg-row"><label>API Key</label><input id="cfgAnthropicKey" type="password" placeholder="留空表示不修改" autocomplete="new-password"></div>
+            <div class="cfg-note protocol-note"><b>接口格式：</b>Anthropic Messages（后端请求 <code>/v1/messages</code>，<code>x-api-key</code> 请求头）。地址可填到 <code>/v1</code> 为止，后端会自动补全路径。Key 保存在本机后端配置中；文章正文会发送给该服务商。</div>
+            <div class="cfg-links"><a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">申请 Anthropic API Key↗</a> · <a href="https://docs.anthropic.com/en/api/messages" target="_blank" rel="noopener">Messages API 文档↗</a></div>
+          </div>
+          <div id="genericTranslationFields" hidden>
+            <div class="cfg-row"><label>请求地址</label><input id="cfgGenericBase" placeholder="https://api.example.com/translate"></div>
+            <div class="cfg-row"><label>API Key</label><input id="cfgGenericKey" type="password" placeholder="留空表示不修改" autocomplete="new-password"></div>
+            <div class="cfg-row"><label>Key 放在哪</label><select id="cfgGenericKeyField"><option value="bearer">请求头 Authorization: Bearer</option><option value="header:X-Api-Key">请求头 X-Api-Key</option><option value="query:key">网址参数 key=</option><option value="">不放（无鉴权）</option></select></div>
+            <div class="cfg-row"><label>请求体模板</label><textarea id="cfgGenericRequest" rows="4" placeholder='{"text":"{text}","source":"{source}","target":"{target}"}'></textarea></div>
+            <div class="cfg-row"><label>译文取值路径</label><input id="cfgGenericResponsePath" placeholder="例如 data.translations.0.text"></div>
+            <div class="cfg-note protocol-note"><b>用途：</b>用于接入上面没有列出的翻译引擎（腾讯、网易、有道、火山等），它们各有各的私有接口，这里由你描述请求与回包的样子。<br><b>占位符：</b><code>{text}</code> 正文、<code>{source}</code> 源语言、<code>{target}</code> 目标语言、<code>{key}</code> 密钥，可用在地址和请求体模板里。<br><b>取值路径：</b>从返回 JSON 里取译文的路径，例如 <code>data.translations.0.text</code>；留空则自动尝试常见字段（<code>translatedText</code>、<code>translations[0].text</code> 等）。</div>
           </div>
           <div id="baiduTranslationFields" hidden>
             <div class="cfg-row"><label>百度 API Key（client_id）</label><input id="cfgBaiduApiKey" type="password" placeholder="填写百度控制台的 API Key" autocomplete="new-password"></div>
             <div class="cfg-row"><label>百度 Secret Key（client_secret）</label><input id="cfgBaiduSecretKey" type="password" placeholder="填写与 API Key 配对的 Secret Key" autocomplete="new-password"></div>
             <div class="cfg-note protocol-note"><b>凭据说明：</b>这里填写百度控制台的 API Key 和 Secret Key；后端用它们向百度鉴权接口换取 Access Token，不需要手动填写 Token。<br><b>翻译请求：</b>后端自动调用文本翻译接口，正文作为 <code>q</code>，源语言和目标语言按上方选择发送；无需手动填写请求参数，也无需填写模型或接口地址。长文按接口 6000 字节限制切段。</div>
+            <div class="cfg-links"><a href="https://fanyi-api.baidu.com/product/11" target="_blank" rel="noopener">申请百度翻译 API（开放平台）↗</a></div>
           </div>
           <div id="deeplTranslationFields" hidden>
             <div class="cfg-row"><label>DeepL API Key</label><input id="cfgDeepLApiKey" type="password" placeholder="填写 DeepL API Key" autocomplete="new-password"></div>
             <div class="cfg-row"><label>DeepL 套餐</label><select id="cfgDeepLApiType"><option value="free">DeepL API Free</option><option value="pro">DeepL API Pro</option></select></div>
             <div class="cfg-note protocol-note"><b>接口格式：</b>使用 DeepL 官方翻译 API，Key 通过 <code>DeepL-Auth-Key</code> 请求头发送；Free 与 Pro 使用不同官方地址；语言方向按上方选择。</div>
+            <div class="cfg-links"><a href="https://www.deepl.com/pro-api" target="_blank" rel="noopener">申请 DeepL API Key（API Developer 免费额度 100 万字符）↗</a> · <a href="https://support.deepl.com/hc/en-us/articles/360020695820-API-key-for-DeepL-API" target="_blank" rel="noopener">在哪里找到 Key↗</a></div>
           </div>
           <div id="googleTranslationFields" hidden>
             <div class="cfg-row"><label>Google Cloud Translation API Key</label><input id="cfgGoogleTranslateApiKey" type="password" placeholder="填写 Google Cloud API Key" autocomplete="new-password"></div>
             <div class="cfg-note protocol-note"><b>接口格式：</b>使用 Cloud Translation Basic v2，API Key 通过请求参数发送，正文以纯文本按上方语言方向翻译。请在 Google Cloud 项目中启用 Cloud Translation API，并为 Key 设置 API 限制。</div>
+            <div class="cfg-links"><a href="https://docs.cloud.google.com/translate/docs/setup" target="_blank" rel="noopener">开通 Google Cloud Translation API（官方步骤）↗</a> · <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">创建 API Key↗</a></div>
           </div>
           <div class="cfg-actions cfg-section-actions"><button class="btn" id="cfgClearTranslationKey" type="button">清除当前服务凭证</button></div>
+        </section>
+        <section class="cfg-section" aria-labelledby="cfgSummaryTitle">
+          <div class="cfg-section-head"><div><h4 id="cfgSummaryTitle">AI 总结</h4><p>独立服务端模式下，用阅读区的「AI 总结」按钮直接调用本模型生成摘要；插件模式下仍由 DSH 对话完成，不受这里影响。</p></div><span class="cfg-section-mark">可选接口</span></div>
+          <div class="cfg-row"><label>接口协议</label><select id="cfgSummaryProtocol"><option value="openai">OpenAI 兼容</option><option value="anthropic">Anthropic 兼容</option></select></div>
+          <div class="cfg-row"><label>API 根地址</label><input id="cfgSummaryBase" placeholder="https://api.example.com/v1"></div>
+          <div class="cfg-row"><label>模型名称</label><input id="cfgSummaryModel" placeholder="例如：gpt-4o-mini"></div>
+          <div class="cfg-row"><label>API Key</label><input id="cfgSummaryKey" type="password" placeholder="留空表示不修改" autocomplete="new-password"></div>
+          <div class="cfg-row"><label>总结要求（可选）</label><textarea id="cfgSummaryPrompt" rows="3" placeholder="留空使用默认要求：先给一句话概述，再列 3–5 条要点，最后说明结论"></textarea></div>
+          <div class="cfg-note protocol-note" id="cfgSummaryProtocolNote"><b>接口格式：</b>OpenAI Chat Completions（后端请求 <code>/chat/completions</code>，Bearer Key）。任何 OpenAI 兼容端点都可以，包括本机的 Ollama / vLLM。Key 保存在本机后端配置中；文章正文会发送给该服务商。</div>
+          <div class="cfg-links" id="cfgSummaryLinks"><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">申请 OpenAI API Key↗</a> · <a href="https://api.openai.com/v1" target="_blank" rel="noopener">OpenAI 兼容端点示例地址↗</a> · <a href="https://ollama.com/library" target="_blank" rel="noopener">本地模型（Ollama）↗</a></div>
+          <div class="cfg-actions cfg-section-actions"><button class="btn" id="cfgClearSummaryKey" type="button">清除当前服务凭证</button></div>
         </section>
         <section class="cfg-section" aria-labelledby="cfgGithubTitle">
           <div class="cfg-section-head"><div><h4 id="cfgGithubTitle">GitHub 访问</h4><p>仅用于 GitHub 趋势抓取；留空仍可访问公开趋势页面。</p></div><span class="cfg-section-mark">可选</span></div>

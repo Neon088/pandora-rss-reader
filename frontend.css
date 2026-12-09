@@ -42,6 +42,10 @@
   .topbar{
     height:46px;flex:0 0 46px;background:var(--panel);border-bottom:1px solid var(--border);
     display:flex;align-items:center;gap:8px;padding:0 12px;position:relative;z-index:30;
+    /* The bar clips its own overflow so the search field can never widen it. The
+       reading-settings popover therefore lives outside this box: it is fixed
+       positioned (positioned by script from the button's rect), which no
+       ancestor's overflow can cut off. */
     overflow:hidden;
   }
   .brand{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px;letter-spacing:-.2px;white-space:nowrap}
@@ -54,6 +58,33 @@
     flex:1;max-width:260px;margin:0 auto;display:flex;align-items:center;gap:7px;
     background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:0 10px;height:30px;
     position:relative;
+  }
+  /* The search field sits on the vertical line of the source sidebar's right border,
+     so the divider running down the body continues straight up into the search box.
+     The offset is measured once at start-up (--search-lead) and then left alone:
+     the field stays where it was put and does not follow the divider when the
+     sidebar is dragged. */
+  .search-wrap{display:flex;align-items:center;gap:0;flex:0 1 290px;min-width:0;margin-left:var(--search-lead,0px)}
+  .search-wrap .top-search{margin:0;flex:1 1 260px;min-width:0;max-width:260px;width:auto}
+  .search-wrap .top-search input{flex:1 1 auto;min-width:0;width:auto}
+  /* The refresh button hugs the search box's right edge instead of floating away.
+     It never shrinks, so it stays reachable even when the bar is crowded. */
+  .search-wrap #refreshBtn{flex:0 0 30px;width:30px;height:30px;font-size:16px}
+  /* The search group is pinned to the sidebar divider, so the remaining top-bar
+     controls keep hugging the right edge instead of following the search box. */
+  .topbar #markAllReadBtn{margin-left:auto}
+  /* When the bar is too narrow for everything, the trailing controls give way
+     (they may shrink and the health badge may be clipped) instead of the search
+     field being squeezed down to a few pixels. */
+  .topbar .top-actions{min-width:0;flex-shrink:1}
+  .topbar #aiChatBtn{min-width:0;flex-shrink:1;overflow:hidden}
+  .topbar .badge.health{flex-shrink:1;min-width:0;overflow:hidden}
+  /* Below this width the search field is pinned to the sidebar divider, so the
+     trailing controls have to give up their labels to leave it room. */
+  @media(max-width:1100px){
+    .topbar .top-action-label{display:none}
+    .topbar .top-action{width:32px;padding:0}
+    .topbar .top-actions{gap:3px}
   }
   .search-history{
     display:none;position:absolute;top:34px;left:0;right:0;z-index:40;
@@ -104,9 +135,9 @@
   .lang-dot{width:8px;height:8px;border-radius:50%;flex:0 0 8px}
 
   /* list column */
-  .listcol{width:var(--list-w,380px);flex:0 0 var(--list-w,380px);background:var(--list);border-right:1px solid var(--border);display:flex;flex-direction:column;min-width:240px}
+  .listcol{width:var(--list-w,280px);flex:0 0 var(--list-w,280px);background:var(--list);border-right:1px solid var(--border);display:flex;flex-direction:column;min-width:220px}
   .list-head{
-    height:38px;flex:0 0 38px;display:flex;align-items:center;padding:0 12px;border-bottom:1px solid var(--border-soft);
+    height:32px;flex:0 0 32px;display:flex;align-items:center;padding:0 10px;border-bottom:1px solid var(--border-soft);
     gap:8px;font-size:12px;color:var(--muted);
   }
   .list-head .count{font-weight:600;color:var(--text)}
@@ -114,29 +145,37 @@
   .seg button{border:0;background:transparent;color:var(--muted);font-size:11px;padding:3px 8px;border-radius:5px;cursor:pointer}
   .seg button.active{background:var(--panel);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.06)}
   .list{overflow-y:auto;flex:1}
+  /* Compact rows: the list is a scanning surface, not a reading one. Tighter
+     padding, a smaller thumbnail and a single-line description let roughly twice
+     as many entries fit on screen without dropping any information. */
   .row{
-    display:flex;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border-soft);cursor:pointer;position:relative;
+    display:flex;gap:0;padding:6px 10px;border-bottom:1px solid var(--border-soft);cursor:pointer;position:relative;
   }
   .row:hover{background:var(--bg)}
   .row.active{background:var(--accent-soft)}
   .row.active:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
   .row.unread .rt{font-weight:700}
-  .thumb{
-    width:46px;height:46px;flex:0 0 46px;border-radius:8px;display:flex;align-items:center;justify-content:center;
-    font-size:17px;font-weight:800;color:#fff;letter-spacing:-.5px;
-  }
   .rmain{min-width:0;flex:1}
-  .rt{font-size:15px;font-weight:600;line-height:1.33;color:var(--text);word-break:break-word}
+  .rt{font-size:13px;font-weight:600;line-height:1.3;color:var(--text);word-break:break-word}
   .rt .owner{color:var(--muted);font-weight:400}
   .row:not(.unread) .rt{font-weight:400;color:var(--muted)}
-  .rd{font-size:13px;color:var(--muted);line-height:1.38;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .rmeta{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;line-height:1.33;color:var(--faint);flex-wrap:wrap}
-  .rmeta .lang{display:flex;align-items:center;gap:5px}
+  .rd{font-size:11.5px;color:var(--muted);line-height:1.35;margin-top:1px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+  .rt-sub{margin-top:1px}
+  .rmeta{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:11px;line-height:1.3;color:var(--faint);flex-wrap:nowrap;overflow:hidden}
+  /* Meta chips must never wrap onto a second line: a wrapped chip doubles the
+     row's height. They keep their natural width and the row clips what is left. */
+  .rmeta>*{flex:0 0 auto;white-space:nowrap}
+  .rmeta .lang{display:flex;align-items:center;gap:4px}
   .rmeta .star{display:flex;align-items:center;gap:3px;color:var(--star);font-weight:600}
-  .rmeta .today{display:inline-flex;align-items:center;background:var(--star-soft);color:var(--star);padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600}
+  .rmeta .today{display:inline-flex;align-items:center;background:var(--star-soft);color:var(--star);padding:1px 7px;border-radius:9999px;font-size:10px;font-weight:600}
   .rmeta .rank{color:var(--faint);font-variant-numeric:tabular-nums}
   .star-btn{margin-left:auto;opacity:0;font-size:13px;color:var(--muted)}
+  /* The favourite star sits inside the row's right edge, so the compact rows do
+     not need the extra gutter the taller layout needed. */
+  .row .rmain{padding-right:26px}
+  .star-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:0 0 24px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:15px;line-height:1;cursor:pointer;z-index:2}
   .row:hover .star-btn,.star-btn.on{opacity:1}
+  .star-btn:hover{background:var(--chip);color:var(--star)}
   .star-btn.on{color:var(--star)}
 
   /* resizer — wide invisible hit area with a visible grip */
@@ -152,6 +191,20 @@
   /* reader */
   .reader{flex:1;min-width:0;background:var(--panel);overflow-y:auto;position:relative}
   .reader-inner{max-width:var(--measure);margin:0 auto;padding:40px 48px 100px;font-size:var(--font-size);line-height:var(--line-height)}
+  /* The reading column and the translation pane share ONE scale factor
+     (--reader-scale, set by script from the space the reader actually has), so
+     both shrink by the same ratio when the DSH conversation pane takes width
+     away: the measure stays the same number of characters per line, and the
+     translation text keeps the same size relative to the article. */
+  .reader-inner{
+    font-size:calc(var(--font-size) * var(--reader-scale,1));
+    max-width:calc(var(--measure) * var(--reader-scale,1) + 96px * var(--reader-scale,1));
+    padding:calc(40px * var(--reader-scale,1)) calc(48px * var(--reader-scale,1)) calc(100px * var(--reader-scale,1));
+  }
+  .reader-inner .crumb,.reader-inner .repo-sub,.reader-inner .repo-owner{font-size:calc(12px * var(--reader-scale,1))}
+  .reader-inner .repo-title{font-size:calc(22px * var(--reader-scale,1))}
+  .reader-inner .stats .n{font-size:calc(20px * var(--reader-scale,1))}
+  .reader-inner .stats .l,.reader-inner .section-h,.reader-inner .meta-line{font-size:calc(13px * var(--reader-scale,1))}
   .crumb{font-size:12px;color:var(--muted);margin-bottom:18px;display:flex;gap:8px;align-items:center}
   .crumb b{color:var(--text);font-weight:600}
   .repo-title{font-size:22px;font-weight:700;letter-spacing:-.3px;line-height:1.36;word-break:break-word}
@@ -252,9 +305,9 @@
     /* Keep the source list visible on narrower windows; only the drag handle goes away. */
     .side-resizer{display:none}
     .sidebar{--side-w:170px}
-    .listcol{--list-w:300px;min-width:220px}
+    .listcol{--list-w:250px;min-width:200px}
     .reader-inner{padding:28px 22px 80px}
-    .top-search{max-width:none}
+    .search-wrap .top-search{max-width:none;flex:1 1 auto;width:auto}
   }
   @media(max-width:600px){
     .rt{font-size:14px}
