@@ -29,7 +29,7 @@ for (const id of ['fs', 'lfs', 'lh', 'mw', 'fsv', 'lfsv', 'lhv', 'mwv', 'fontPop
 assert.ok(html.indexOf('for="lfs"') >= 0 && html.indexOf('for="lfs"') < html.indexOf('for="fs"'), '左栏字号 must precede 字号');
 
 // 3. Left-panel font + resize floor + reader content scaling CSS present.
-assert.ok(html.includes('min-width:224px') && html.includes('min-width:308px'), 'left column resize floors missing');
+assert.ok(html.includes('min-width:224px') && html.includes('min-width:220px'), 'left column resize floors missing');
 assert.ok(html.includes('.repo-desc{font-size:1.0667em}') && html.includes('.readme{font-size:.9em}'), 'reader content font scaling missing');
 assert.ok(html.includes('--list-font-size,13px'), 'left-panel font variable not consumed');
 assert.ok(/a:focus-visible,button:focus-visible/.test(html), 'focus-visible styles missing');
@@ -57,7 +57,7 @@ for (const r of rec) {
 
 // 5. app.js wiring.
 assert.ok(/makeResizer\('sideResizer','sidebar',\{min:224/.test(appJs), 'sidebar resizer min not 224');
-assert.ok(/makeResizer\('resizer','listcol',\{min:308/.test(appJs), 'list resizer min not 308');
+assert.ok(/makeResizer\('resizer','listcol',\{min:220/.test(appJs), 'list resizer min not 220');
 assert.ok(appJs.includes("setProperty('--list-font-size',S.lfs+'px')"), 'applyTypo must set --list-font-size');
 assert.ok(appJs.includes("$('#lfs').oninput"), 'lfs slider handler missing');
 
