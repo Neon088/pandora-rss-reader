@@ -23,7 +23,7 @@ var store = (function(){
 })();
 var esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Build stamp + visible error surface: a broken script must say so, never look like dead buttons. */
-var RR_BUILD='20261215-21';
+var RR_BUILD='20261215-22';
 try{window.RR_BUILD=RR_BUILD;console.log('[rss-reader] build '+RR_BUILD);}catch(e){}
 window.addEventListener('error',function(e){
   try{
@@ -1837,10 +1837,7 @@ function closeModal(){var m=$('#settingsModal');if(m)m.classList.remove('show');
 function switchTab(tab){
   $$('.settings-tabs button').forEach(function(b){b.classList.toggle('active',b.dataset.tab===tab);});
   $$('.tab-pane').forEach(function(p){p.classList.toggle('active',p.dataset.pane===tab);});
-  if(tab==='recommended'){
-    if(typeof loadRecommended==='function')loadRecommended();
-    if(typeof initCatalog==='function')initCatalog();
-  }
+  if(tab==='recommended'&&typeof initCatalog==='function')initCatalog();
 }
 function renderCfgSources(){
   var box=$('#cfgSrcList'); if(!box)return;
@@ -1854,55 +1851,6 @@ function renderCfgSources(){
   $$('#cfgSrcList [data-use]').forEach(function(b){b.onclick=function(){switchSource(b.dataset.use);closeModal();};});
   $$('#cfgSrcList [data-ren]').forEach(function(b){b.onclick=function(){renameSource(b.dataset.ren);};});
   $$('#cfgSrcList [data-rm]').forEach(function(b){b.onclick=function(){delSource(b.dataset.rm);};});
-}
-/* ---- recommended feeds (one-click subscribe) ---- */
-var recommendedCache=null;
-async function loadRecommended(force){
-  var box=$('#recSrcList'); if(!box)return;
-  try{
-    if(!recommendedCache||force){var r=await api('/api/recommended');recommendedCache=r.recommended||[];}
-    renderRecommended();
-  }catch(e){box.innerHTML='<div class="cfg-note">推荐源加载失败：'+esc(e.message)+'</div>';}
-}
-function renderRecommended(){
-  var box=$('#recSrcList'); if(!box)return;
-  var list=recommendedCache||[];
-  if(!list.length){box.innerHTML='<div class="cfg-note">暂无推荐源。</div>';return;}
-  var byUrl={};S.sources.forEach(function(s){if(s.url&&!byUrl[s.url])byUrl[s.url]=s;});
-  box.innerHTML=list.map(function(r){
-    var src=byUrl[r.url];
-    var act=src
-      ? '<button class="btn" data-unrec="'+esc(src.id)+'">取消订阅</button>'
-      : '<button class="btn primary" data-rec="'+esc(r.id)+'">订阅</button>';
-    return '<div class="rec-item"><span class="rec-ic" style="background:'+esc(sourceColor(r.color||'#CC785C'))+'">'+esc(r.icon||(r.name||'R')[0])+'</span>'+
-      '<div class="rec-main"><div class="rec-name">'+esc(r.name)+'<span class="rec-cat">'+esc(r.category||'')+'</span></div>'+
-      '<div class="rec-desc">'+esc(r.desc||'')+'</div>'+
-      '<div class="rec-url">'+esc(r.url)+'</div></div>'+
-      '<div class="rec-act">'+act+'</div></div>';
-  }).join('');
-  $$('#recSrcList [data-rec]').forEach(function(b){b.onclick=function(){subscribeRecommended(b.dataset.rec);};});
-  $$('#recSrcList [data-unrec]').forEach(function(b){b.onclick=function(){unsubscribeRecommended(b.dataset.unrec);};});
-}
-async function unsubscribeRecommended(sourceId){
-  var src=srcById(sourceId);if(!src)return;
-  try{
-    await api('/api/sources/'+encodeURIComponent(sourceId),{method:'DELETE'});
-    S.sources=S.sources.filter(function(x){return x.id!==sourceId;});
-    if(S.activeId===sourceId)S.activeId=S.sources[0]?S.sources[0].id:null;
-    S.feed='all';
-    save();renderNav();renderChannelPop();renderCfgSources();renderRecommended();
-    toast('已取消订阅：'+src.name);
-    if(!S.sources.length){S.items=[];S.globalItems=[];S.itemSource='';S.offline=false;S.warning='';setHealth(true,'后端已连接 · 尚无订阅源');renderAll();}
-  }catch(e){toast('取消订阅失败：'+e.message);}
-}
-async function subscribeRecommended(id){
-  var r=(recommendedCache||[]).filter(function(x){return x.id===id;})[0];
-  if(!r)return;
-  try{
-    var res=await api('/api/sources',{method:'POST',body:JSON.stringify({name:r.name,type:r.type||'rss',url:r.url,icon:r.icon,color:r.color})});
-    S.sources.push(res.source);save();renderNav();renderChannelPop();renderCfgSources();renderRecommended();
-    toast('已订阅：'+r.name);
-  }catch(e){toast('订阅失败：'+e.message);}
 }
 /* ---- feed catalog (search the ~39k bundled feed directory on demand) ---- */
 var catState={q:'',language:'',category:'',offset:0,limit:20,total:0,inited:false};
@@ -1960,7 +1908,7 @@ async function runCatalogSearch(append){
     $$('#catResultList [data-cat-sub]').forEach(function(b){
       b.onclick=function(){var f=(r.items||[]).filter(function(x){return x.id===b.dataset.catSub;})[0];if(f)subscribeCatalogFeed(f,b);};
     });
-    $$('#catResultList [data-cat-un]').forEach(function(b){b.onclick=function(){unsubscribeRecommended(b.dataset.catUn).then(function(){runCatalogSearch();});};});
+    $$('#catResultList [data-cat-un]').forEach(function(b){b.onclick=function(){unsubscribeCatalogFeed(b.dataset.catUn).then(function(){runCatalogSearch();});};});
   }catch(e){if(status)status.textContent='搜索失败：'+esc(e.message);}
 }
 async function subscribeCatalogFeed(f,btn){
@@ -1971,6 +1919,18 @@ async function subscribeCatalogFeed(f,btn){
     toast('已订阅：'+f.name);
     runCatalogSearch();
   }catch(e){toast('订阅失败：'+e.message);if(btn){btn.disabled=false;btn.textContent='订阅';}}
+}
+async function unsubscribeCatalogFeed(sourceId){
+  var src=srcById(sourceId);if(!src)return;
+  try{
+    await api('/api/sources/'+encodeURIComponent(sourceId),{method:'DELETE'});
+    S.sources=S.sources.filter(function(x){return x.id!==sourceId;});
+    if(S.activeId===sourceId)S.activeId=S.sources[0]?S.sources[0].id:null;
+    S.feed='all';
+    save();renderNav();renderChannelPop();renderCfgSources();
+    toast('已取消订阅：'+src.name);
+    if(!S.sources.length){S.items=[];S.globalItems=[];S.itemSource='';S.offline=false;S.warning='';setHealth(true,'后端已连接 · 尚无订阅源');renderAll();}
+  }catch(e){toast('取消订阅失败：'+e.message);}
 }
 async function renameSource(id){
   var source=srcById(id);if(!source)return;

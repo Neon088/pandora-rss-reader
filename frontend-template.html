@@ -432,11 +432,9 @@ html.focus-full .reader-inner{max-width:min(var(--measure),1100px)}
 /* Recommended feed rows (one-click subscribe) */
 .rec-item{display:flex;gap:10px;padding:10px 12px;border-bottom:1px solid var(--border-soft)}
 .rec-item:last-child{border-bottom:0}
-.rec-ic{width:26px;height:26px;flex:0 0 26px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700}
 .rec-main{flex:1;min-width:0}
 .rec-name{font-weight:600;color:var(--text);font-size:13px}
 .rec-cat{font-size:11px;color:var(--faint);margin-left:6px;font-weight:400}
-.rec-desc{font-size:12px;color:var(--muted);margin:2px 0}
 .rec-url{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--accent-text);word-break:break-all}
 .rec-act{display:flex;flex-direction:column;gap:6px;align-items:flex-end;justify-content:center}
 /* Feed catalog search (large catalog queried on demand) */
@@ -575,7 +573,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
     </div>
     <div class="settings-tabs">
       <button class="active" data-tab="sources">订阅源</button>
-      <button data-tab="recommended">推荐源</button>
+      <button data-tab="recommended">订阅源目录</button>
       <button data-tab="backend">后端</button>
     </div>
     <div class="settings-body">
@@ -601,9 +599,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
       </div>
 
       <div class="tab-pane" data-pane="recommended">
-        <div class="cfg-note">常用推荐源，点「订阅」一键加入。下方「订阅源目录」收录约 3.9 万条公开 feed，可按名称或分类搜索。</div>
-        <div class="cfg-list" id="recSrcList"><div class="cfg-note">正在加载推荐源…</div></div>
-        <h4 style="margin:18px 0 8px;font-size:13px">订阅源目录（约 3.9 万条）</h4>
+        <div class="cfg-note">收录约 3.9 万条公开 feed，可按名称或关键词搜索、按语言或分类筛选，一键订阅。搜索完全在本地完成。</div>
         <div class="cat-search">
           <input id="catQuery" placeholder="搜索名称或关键词，如：阮一峰、前端、github">
           <select id="catLang"><option value="">全部语言</option><option value="zh">中文</option><option value="en">英文</option><option value="en-US">英语(美)</option></select>
@@ -703,8 +699,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="/static/vendor/marked.umd.js?v=20261215-21"></script>
-<script src="/static/vendor/purify.min.js?v=20261215-21"></script>
-<script src="/static/app.js?v=20261215-21"></script>
+<script src="/static/vendor/marked.umd.js?v=20261215-22"></script>
+<script src="/static/vendor/purify.min.js?v=20261215-22"></script>
+<script src="/static/app.js?v=20261215-22"></script>
 </body>
 </html>

@@ -133,7 +133,6 @@ module.exports = {
   updateSource: sourceManager.updateReaderSource,
   loadFeed: sourceManager.loadReaderFeed,
   getReadme: readme.loadReaderReadme,
-  getRecommended: sourceManager.getRecommended,
   searchCatalog: catalog.search,
   getCatalogCategories: catalog.categories,
   getCatalogStats: catalog.stats,

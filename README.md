@@ -2,7 +2,7 @@
 
 Pandora RSS Reader 是一个**独立的 Node Web 服务**形式的 RSS 阅读器：一条命令启动，浏览器打开即用，不依赖任何宿主环境。它同时也可作为 DeepSeek Harness（DSH）插件运行，把阅读面板和 agent 工具接进 DSH 侧栏；两种模式共用同一套前端与后端逻辑。
 
-> 发布版默认**不带任何预置订阅源**（`sources.json` 为空数组）。启动后在设置页添加你自己的源，或从「推荐源」一键订阅。
+> 发布版默认**不带任何预置订阅源**（`sources.json` 为空数组）。启动后在设置页添加你自己的源，或从「订阅源目录」搜索并一键订阅。
 
 ## 截图
 
@@ -10,7 +10,7 @@ Pandora RSS Reader 是一个**独立的 Node Web 服务**形式的 RSS 阅读器
 |---|---|
 | ![empty state](docs/screenshots/empty-state.png) | ![reading view](docs/screenshots/reading-view.png) |
 
-| 添加订阅源 | 推荐源一键订阅 |
+| 添加订阅源 | 目录搜索订阅（旧版截图） |
 |---|---|
 | ![add source](docs/screenshots/add-source-dialog.png) | ![recommended](docs/screenshots/recommended-sources.png) |
 
@@ -122,9 +122,7 @@ Host 半边复用 DSH 自己的 `webServer` 挂载路由，不另开 RSS 端口�
 
 点击左侧「添加订阅源」或 **⚙ → 订阅源**，选择源类型并填写所需信息，再点「添加并切换」。普通 RSS/Atom 源填写完整 HTTP/HTTPS feed 地址；RSSHub 源填写路由路径。
 
-**推荐源（一键订阅 / 取消）**：打开 **⚙ → 推荐源** 标签页，会列出常用 RSS 源并标出各自的订阅地址；点「订阅」一键加入，已订阅的源显示「取消订阅」，点一下即可移除。推荐列表来自包内 [recommended-sources.json](recommended-sources.json)，可自行增删。
-
-**订阅源目录（约 3.9 万条，本地搜索）**：同一标签页下方是内置的订阅源目录，来自公开 feed 目录数据（详见 [CATALOG-ATTRIBUTION.md](CATALOG-ATTRIBUTION.md)）。可按名称/关键词搜索（支持中文与单字错字容忍）、按语言或分类筛选，结果分页显示、一键订阅。搜索完全在后端本地内存完成，不联网、不依赖任何第三方服务。目录数据随包发布在 [feed-catalog.json](feed-catalog.json)，可用 `node tools/build-feed-catalog.cjs <seed.json>` 重新生成。
+**订阅源目录（约 3.9 万条，本地搜索）**：打开 **⚙ → 订阅源目录** 标签页，即可搜索内置的公开 feed 目录（详见 [CATALOG-ATTRIBUTION.md](CATALOG-ATTRIBUTION.md)）。可按名称/关键词搜索（支持中文与单字错字容忍）、按语言或分类筛选，结果分页显示、一键订阅/取消订阅。搜索完全在后端本地内存完成，不联网、不依赖任何第三方服务。目录数据随包发布在 [feed-catalog.json](feed-catalog.json)，可用 `node tools/build-feed-catalog.cjs <seed.json>` 重新生成。
 
 源列表保存在后端数据目录，重启后仍在。设置页中的源列表可以切换或删除订阅源；左侧栏源项旁的删除按钮也可使用。删除所有源后，阅读器会保留空列表并显示添加引导，不会在重启时自动恢复默认源。
 

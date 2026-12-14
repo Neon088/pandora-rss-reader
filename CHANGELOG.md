@@ -2,6 +2,10 @@
 
 ## Unreleased — 2026-12-15
 
+### 精简设置页：移除旧的固定推荐源
+- 删除 `recommended-sources.json`（12 条手工精选）及其 `api/recommended` 路由、`getRecommended` 方法与前端 `loadRecommended`/`renderRecommended`/`subscribeRecommended` 逻辑。
+- 「推荐源」标签页更名为「订阅源目录」，只保留 3.9 万条可搜索目录；目录区新增自用的 `unsubscribeCatalogFeed`。
+
 ### 融合第一步：订阅源目录（约 3.9 万条 feed）+ 本地搜索
 - 新增包内 `feed-catalog.json`（38,885 条公开 feed，含 62 个分类、中文专题、错字容忍别名），数据整理自 NewsNook 公开目录，各来源 CC0 / MIT / CC-BY 授权，详见 `CATALOG-ATTRIBUTION.md`（只复用数据，不复制其 AGPL 代码）。
 - 新增 `lib/catalog.cjs`：独立实现的本地目录搜索（NFKC 归一化、前缀/包含打分、单字错字容忍、语言/分类过滤、分页），纯内存零网络。

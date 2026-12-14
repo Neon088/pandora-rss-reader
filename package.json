@@ -40,7 +40,6 @@
     "glossary.default.json",
     "fallback-github.json",
     "fallback-hellogithub.json",
-    "recommended-sources.json",
     "feed-catalog.json",
     "CATALOG-ATTRIBUTION.md",
     "tools/**"

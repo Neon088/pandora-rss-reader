@@ -42,18 +42,13 @@ assert.ok(html.includes('<title>Pandora RSS Reader</title>'), 'page title not se
 assert.ok(html.includes('rel="icon"'), 'favicon placeholder missing');
 assert.ok(/id="toast"[^>]*aria-live="polite"/.test(html), 'toast should be a polite live region');
 
-// 4b. Recommended feeds entry + one-click subscribe wiring.
-assert.ok(html.includes('data-tab="recommended"') && html.includes('data-pane="recommended"'), 'recommended tab missing');
-assert.ok(html.includes('id="recSrcList"'), 'recommended list container missing');
-assert.ok(!html.includes('id="sideRecommended"'), 'recommended entry must not be in the sidebar (settings only)');
-assert.ok(html.includes('.rec-item'), 'recommended row styles missing');
-assert.ok(appJs.includes("api('/api/recommended')") && appJs.includes('function subscribeRecommended') && appJs.includes('function unsubscribeRecommended'), 'recommended subscribe/unsubscribe wiring missing');
-const rec = JSON.parse(fs.readFileSync(path.join(ROOT, 'recommended-sources.json'), 'utf8'));
-assert.ok(Array.isArray(rec) && rec.length >= 1, 'recommended-sources.json must be a non-empty array');
-for (const r of rec) {
-  assert.ok(r.name && r.url && /^https?:\/\//.test(r.url), 'recommended entry needs name + http(s) url: ' + JSON.stringify(r));
-  assert.ok(!r.type || r.type === 'rss', 'recommended entry must be rss type');
-}
+// 4b. Feed catalog tab + local search / subscribe wiring (replaced the old curated list).
+assert.ok(html.includes('data-tab="recommended"') && html.includes('data-pane="recommended"'), 'catalog tab missing');
+assert.ok(html.includes('id="catQuery"') && html.includes('id="catResultList"'), 'catalog search UI missing');
+assert.ok(html.includes('.rec-item'), 'catalog row styles missing');
+assert.ok(appJs.includes("api('/api/catalog/search?") && appJs.includes('function subscribeCatalogFeed') && appJs.includes('function unsubscribeCatalogFeed'), 'catalog subscribe/unsubscribe wiring missing');
+assert.ok(!appJs.includes("api('/api/recommended')"), 'old recommended API must be gone');
+assert.ok(!fs.existsSync(path.join(ROOT, 'recommended-sources.json')), 'old recommended-sources.json must be removed');
 
 // 5. app.js wiring.
 assert.ok(/makeResizer\('sideResizer','sidebar',\{min:224/.test(appJs), 'sidebar resizer min not 224');
