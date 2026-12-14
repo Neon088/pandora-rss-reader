@@ -23,7 +23,7 @@ var store = (function(){
 })();
 var esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Build stamp + visible error surface: a broken script must say so, never look like dead buttons. */
-var RR_BUILD='20261215-31';
+var RR_BUILD='20261215-32';
 try{window.RR_BUILD=RR_BUILD;console.log('[rss-reader] build '+RR_BUILD);}catch(e){}
 window.addEventListener('error',function(e){
   try{
@@ -542,14 +542,27 @@ function visible(){
   if(S.feed==='starred')a=a.filter(function(x){return S.starred.has(keyOf(x));});
   if(S.feed==='unread')a=a.filter(function(x){return !S.read.has(keyOf(x));});
   if(S.feed==='recommended'){
-    var ranked=rankRecommendations(S.items,S.read,S.starred);
-    var order={};ranked.forEach(function(x,i){order[keyOf(x)]=i;});
+    /* Keep every article in the list (do NOT drop read/starred ones): marking an item read must not
+       reshuffle the list under the reader's feet or shift S.idx onto a different article. Rank puts
+       unread/recommended items first and pushes already-read ones to the bottom, but nothing is removed.
+       The ranking is computed once per view session and cached, so clicking through articles does not
+       re-shuffle the list on every render; it refreshes when the view is switched or data reloaded. */
+    if(!S.recoCache||S.recoCacheFor!==S.items){
+      S.recoCache=rankRecommendations(S.items,S.read,S.starred);
+      S.recoCacheFor=S.items;
+    }
+    var ranked=S.recoCache;
+    var rankPos={};ranked.forEach(function(x,i){rankPos[keyOf(x)]=i;});
+    /* Unread items follow the cached recommendation order. Items not in the ranking (already read, or
+       starred) are placed after them in their original S.items order — stable across re-renders, so the
+       article under the reader never shifts when it gets marked read. */
+    var basePos={};a.forEach(function(x,i){basePos[keyOf(x)]=i;});
     a.sort(function(x,y){
-      var ix=order[keyOf(x)],iy=order[keyOf(y)];
-      if(ix===undefined&&iy===undefined)return 0;
-      if(ix===undefined)return 1;
-      if(iy===undefined)return -1;
-      return ix-iy;
+      var rx=rankPos[keyOf(x)],ry=rankPos[keyOf(y)];
+      if(rx!==undefined&&ry!==undefined)return rx-ry;
+      if(rx!==undefined)return -1;
+      if(ry!==undefined)return 1;
+      return basePos[keyOf(x)]-basePos[keyOf(y)];
     });
   }
   if(S.query){var q=S.query.toLowerCase();a=a.filter(function(x){return ((x.title||'')+' '+(x.desc||'')+' '+(x.descZh||'')+' '+(x.lang||'')+' '+(x.group||'')+' '+(x.sourceName||'')).toLowerCase().indexOf(q)>=0;});}
@@ -2569,7 +2582,7 @@ function bind(){
   $$('#sidebar .side-item[data-feed]').forEach(function(el){el.onclick=function(){
     var feed=el.dataset.feed;
     if(feed===S.feed)return;
-    S.feed=feed;S.idx=0;
+    S.feed=feed;S.idx=0;S.recoCache=null;S.recoCacheFor=null;
     renderNav();
     setChannelName(feed==='all'?(curSrc()?curSrc().name:'全部订阅'):(feed==='starred'?'全部订阅 · 收藏':feed==='unread'?'全部订阅 · 未读':feed==='recommended'?'为你推荐':'全部订阅'));
     setHealth(true,'正在加载'+(feed==='starred'?'收藏':feed==='unread'?'未读':feed==='recommended'?'推荐':'当前源')+'…');
