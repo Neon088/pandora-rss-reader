@@ -3,7 +3,13 @@
  * Calls the local Pandora RSS Reader API to discover feeds or extract JSON-LD cards.
  */
 
-const PANDORA_BASE = 'http://127.0.0.1:8790';
+/* Server address: configurable via chrome.storage.sync, defaults to standalone mode port.
+   In DSH plugin mode the reader runs on the host's webServer port (not 8790), so users may need
+   to update this in the extension's storage or via the options page (future enhancement). */
+let PANDORA_BASE = 'http://127.0.0.1:8790';
+chrome.storage.sync.get(['pandoraBase'], (result) => {
+  if (result.pandoraBase) PANDORA_BASE = result.pandoraBase;
+});
 
 /* Create context menu on install. */
 chrome.runtime.onInstalled.addListener(() => {
@@ -85,8 +91,8 @@ async function subscribeToSite(url) {
     /* No feeds or cards found. */
     showNotification('未找到可订阅内容', '该网站既没有 RSS feed，也没有 JSON-LD 结构化数据。');
   } catch (error) {
-    showNotification('连接失败', `无法连接到 Pandora RSS Reader (${PANDORA_BASE})。请确保服务正在运行。`);
-    console.error('Pandora RSS Subscribe error:', error);
+    showNotification('连接失败', `无法连接到 Pandora RSS Reader (${PANDORA_BASE})。\n\n如果您使用 DSH 插件模式，RSS Reader 不在 8790 端口。\n请在 chrome.storage.sync 中设置 pandoraBase 为正确地址。`);
+    console.error('[Pandora RSS] Connection failed to', PANDORA_BASE, ':', error);
   }
 }
 
