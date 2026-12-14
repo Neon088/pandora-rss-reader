@@ -2,6 +2,14 @@
 
 ## Unreleased — 2026-12-15
 
+### 融合第六步：CMS 卡片抽取（JSON-LD 小块）
+- 新增 `lib/cms-cards.cjs`：从网页 `<script type="application/ld+json">` 里找 schema.org ItemList，规范化成 info-flow 卡片（标题/链接/图片/日期/作者/摘要），相对 URL 绝对化、按 URL 去重；纯解析、不执行远端代码、自行实现不复制 AGPL 代码。
+- 后端路由 `api/cms/cards?url=`（复用 requestPublic + SSRF 防护）；reader 新增 `extractSiteCards`。
+- 「网址发现」旁新增「抓卡片」按钮：没有 RSS 的网站也能提取结构化信息流，卡片可点开原文。
+- 新增 `test/cms-cards.test.cjs`（5 项）。端到端实测 BBC 中文频道页提取出 42 张卡片。
+
+### 融合第五步：场景预设（8 套主题）
+
 ### 融合第五步：场景预设（8 套主题）
 - 新增 `lib/presets.cjs`：8 个场景（中国资讯/全球视野/财经商业/科技数码/AI 前沿/科学知识/深度人文/文体生活）映射到目录分类；`feedsForPreset()` 从目录按分类取源，中文优先、去重、每分类限量，返回可订阅条目。
 - 后端路由 `api/presets`、`api/presets/feeds`；reader 新增 `listPresets` / `getPresetFeeds`。

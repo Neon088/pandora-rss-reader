@@ -129,6 +129,11 @@ module.exports = {
   importOpmlFeeds: sourceManager.importOpmlFeeds,
   exportOpml: sourceManager.exportOpml,
   discoverFeeds: (siteUrl) => require('./lib/feed-discovery.cjs').discoverFeeds(siteUrl, httpClient.requestPublic),
+  extractSiteCards: async (siteUrl) => {
+    const html = await httpClient.requestPublic(siteUrl, { timeout: 12000, headers: { Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5' } });
+    const { extractJsonLdCards } = require('./lib/cms-cards.cjs');
+    return extractJsonLdCards(html, siteUrl);
+  },
   removeSource: sourceManager.removeReaderSource,
   refreshSource: (id) => feedCache.dropCache(id),
   refreshSourceNow: async (id) => {

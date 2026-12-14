@@ -594,8 +594,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
           <button class="btn" id="opmlImportBtn" type="button">导入 OPML</button>
           <input type="file" id="opmlFileInput" accept=".opml,.xml,text/xml,application/xml" style="display:none">
         </div>
-        <div class="cfg-row" style="align-items:flex-start"><label style="padding-top:8px">网址发现</label><input id="discoverUrl" placeholder="输入网站地址，探测其 RSS（例如 https://example.com）"><button class="btn" id="discoverBtn" type="button" style="flex:0 0 auto">探测</button></div>
-        <div class="cfg-note" id="discoverResult" style="margin:2px 0 8px"></div>
+        <div class="cfg-row" style="align-items:flex-start"><label style="padding-top:8px">网址发现</label><input id="discoverUrl" placeholder="输入网站地址，探测其 RSS（例如 https://example.com）"><button class="btn" id="discoverBtn" type="button" style="flex:0 0 auto">探测</button><button class="btn" id="cmsCardsBtn" type="button" style="flex:0 0 auto">抓卡片</button></div>
+        <div class="cfg-note" id="discoverResult" style="margin:2px 0 8px">「抓卡片」尝试读取网页里的 JSON-LD 结构化数据，把没有 RSS 的网站也变成可看的信息流。</div>
         <div class="cfg-list" id="cfgSrcList"></div>
         <h4 style="margin:18px 0 8px;font-size:13px">添加订阅源</h4>
         <div class="cfg-row"><label>名称</label><input id="sName" placeholder="例如：HelloGitHub 月刊"></div>
@@ -722,8 +722,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="/static/vendor/marked.umd.js?v=20261215-29"></script>
-<script src="/static/vendor/purify.min.js?v=20261215-29"></script>
-<script src="/static/app.js?v=20261215-29"></script>
+<script src="/static/vendor/marked.umd.js?v=20261215-30"></script>
+<script src="/static/vendor/purify.min.js?v=20261215-30"></script>
+<script src="/static/app.js?v=20261215-30"></script>
 </body>
 </html>

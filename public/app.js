@@ -23,7 +23,7 @@ var store = (function(){
 })();
 var esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Build stamp + visible error surface: a broken script must say so, never look like dead buttons. */
-var RR_BUILD='20261215-29';
+var RR_BUILD='20261215-30';
 try{window.RR_BUILD=RR_BUILD;console.log('[rss-reader] build '+RR_BUILD);}catch(e){}
 window.addEventListener('error',function(e){
   try{
@@ -2144,6 +2144,24 @@ async function runDiscover(){
     });
   }catch(e){box.textContent='探测失败：'+e.message;}
 }
+async function runCmsCards(){
+  var input=$('#discoverUrl'),box=$('#discoverResult');
+  if(!input||!box)return;
+  var site=input.value.trim();
+  if(!site){box.textContent='请输入网站地址';return;}
+  if(!/^https?:\/\//i.test(site))site='https://'+site;
+  box.textContent='正在读取 '+site+' 的结构化数据…';
+  try{
+    var r=await api('/api/cms/cards?url='+encodeURIComponent(site));
+    var cards=r.cards||[];
+    if(!cards.length){box.textContent='该网页没有可提取的 JSON-LD 信息流（找到 '+r.lists+' 个列表结构但无条目）。';return;}
+    box.innerHTML='从网页结构化数据提取 '+cards.length+' 条（点标题打开原文）：'+cards.map(function(c){
+      var date=c.datePublished?String(c.datePublished).slice(0,10):'';
+      return '<div class="rec-item"><div class="rec-main"><div class="rec-name"><a href="'+esc(c.url)+'" target="_blank" rel="noopener">'+esc(c.title)+'</a>'+(date?'<span class="rec-cat">'+esc(date)+'</span>':'')+'</div>'+
+        (c.description?'<div class="rec-desc">'+esc(c.description.slice(0,120))+'</div>':'')+'</div></div>';
+    }).join('');
+  }catch(e){box.textContent='抓卡片失败：'+esc(e.message);}
+}
 async function renameSource(id){
   var source=srcById(id);if(!source)return;
   /* No window.prompt in DSH panels: reuse the add-source name field as the rename input. */
@@ -2626,6 +2644,7 @@ function bind(){
   if($('#opmlImportBtn'))$('#opmlImportBtn').onclick=importOpmlFile;
   if($('#opmlFileInput'))$('#opmlFileInput').onchange=function(e){handleOpmlFile(e.target.files&&e.target.files[0]);e.target.value='';};
   if($('#discoverBtn'))$('#discoverBtn').onclick=runDiscover;
+  if($('#cmsCardsBtn'))$('#cmsCardsBtn').onclick=runCmsCards;
   if($('#discoverUrl'))$('#discoverUrl').onkeydown=function(e){if(e.key==='Enter')runDiscover();};
   $('#cfgTranslationProvider').onchange=syncTranslationProvider;
   if($('#cfgSummaryProtocol'))$('#cfgSummaryProtocol').onchange=syncSummaryProtocol;

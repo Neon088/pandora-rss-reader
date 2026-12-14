@@ -29,7 +29,7 @@ node server.cjs
 ## 功能概览
 
 - **五种订阅源**：GitHub Trending、HelloGitHub 月刊 / 开源精选、RSSHub 路由、任意 RSS 2.0 / Atom
-- **3.9 万条订阅源目录 + 8 套场景预设**：内置公开 feed 目录（本地搜索、中文优先、错字容忍），另有 8 套主题场景可一键批量订阅；支持 OPML 导入导出与按网址发现 feed
+- **3.9 万条订阅源目录 + 8 套场景预设**：内置公开 feed 目录（本地搜索、中文优先、错字容忍），另有 8 套主题场景可一键批量订阅；支持 OPML 导入导出、按网址发现 feed，以及从网页 JSON-LD 抓卡片（没有 RSS 的网站也能看信息流）
 - **GitHub 条目直读项目 README**：marked（GFM）渲染 + DOMPurify 清洗，内嵌 HTML、图片、表格、代码块都支持；
   README 里的中文 / 其它语言版本链接可点击后在阅读器内直接打开
 - **全文抓取**：摘要型 RSS 自动回源抓全文；正文用 Mozilla Readability 精确提取（去掉导航/页脚/分享栏），失败回退正则提取；Hacker News 条目经 HN API 补全后提取原文正文
@@ -335,6 +335,7 @@ GitHub 趋势榜的仓库描述由后端的**术语表**（包内默认值 [glos
 | `lib/reading-state.cjs` / `lib/translate.cjs` | 已读 / 收藏状态与当前文章、翻译引擎与译文缓存 |
 | `lib/opml.cjs` / `lib/feed-discovery.cjs` | OPML 2.0 导入导出（分类还原/去重/公网校验）、按网址探测 RSS（link 标签 + 常见路径） |
 | `lib/presets.cjs` | 8 套场景预设（主题→目录分类映射、中文优先批量订阅） |
+| `lib/cms-cards.cjs` | 从网页 JSON-LD ItemList 提取信息流卡片（无 RSS 网站的信息流补充） |
 | `lib/catalog.cjs` / `lib/net/cn-ip.cjs` / `lib/net/decode.cjs` | 大目录本地搜索、国内 IP 归属（代理分流）、按真实 charset 解码响应（GBK 等） |
 | `lib/standalone-server.cjs` | 独立模式 HTTP 服务：本机同源准入、静态文件、共享路由表 |
 | `config.example.json` | 配置字段示例与包内默认值（端口、RSSHub 地址、代理、token、翻译服务、缓存时长）；**不含密钥，运行时不会写入** |
