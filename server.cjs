@@ -42,10 +42,14 @@ const { createReadingState } = require('./lib/reading-state.cjs');
 const { createSourceManager } = require('./lib/sources.cjs');
 const { createTranslator } = require('./lib/translate.cjs');
 const { createSummarizer } = require('./lib/summarize.cjs');
+const { createCatalog } = require('./lib/catalog.cjs');
 const { createStandaloneServer } = require('./lib/standalone-server.cjs');
 
 const paths = resolvePaths(__dirname, process.env);
 migrateLegacyStandaloneData(paths);
+
+/* Static feed catalog: read-only bundled data, loaded and indexed once. */
+const catalog = createCatalog(paths.CATALOG_FILE);
 
 /* Late-bound collaborators: config needs source/cache counts for publicConfig(), and saving settings
    clears caches owned by modules created after it. */
@@ -130,6 +134,9 @@ module.exports = {
   loadFeed: sourceManager.loadReaderFeed,
   getReadme: readme.loadReaderReadme,
   getRecommended: sourceManager.getRecommended,
+  searchCatalog: catalog.search,
+  getCatalogCategories: catalog.categories,
+  getCatalogStats: catalog.stats,
   getGlossary: glossary.getGlossary,
   mergeGlossary: glossary.mergeGlossary,
   getArticle: fetchArticleText,

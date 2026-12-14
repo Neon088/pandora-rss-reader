@@ -124,6 +124,8 @@ Host 半边复用 DSH 自己的 `webServer` 挂载路由，不另开 RSS 端口�
 
 **推荐源（一键订阅 / 取消）**：打开 **⚙ → 推荐源** 标签页，会列出常用 RSS 源并标出各自的订阅地址；点「订阅」一键加入，已订阅的源显示「取消订阅」，点一下即可移除。推荐列表来自包内 [recommended-sources.json](recommended-sources.json)，可自行增删。
 
+**订阅源目录（约 3.9 万条，本地搜索）**：同一标签页下方是内置的订阅源目录，来自公开 feed 目录数据（详见 [CATALOG-ATTRIBUTION.md](CATALOG-ATTRIBUTION.md)）。可按名称/关键词搜索（支持中文与单字错字容忍）、按语言或分类筛选，结果分页显示、一键订阅。搜索完全在后端本地内存完成，不联网、不依赖任何第三方服务。目录数据随包发布在 [feed-catalog.json](feed-catalog.json)，可用 `node tools/build-feed-catalog.cjs <seed.json>` 重新生成。
+
 源列表保存在后端数据目录，重启后仍在。设置页中的源列表可以切换或删除订阅源；左侧栏源项旁的删除按钮也可使用。删除所有源后，阅读器会保留空列表并显示添加引导，不会在重启时自动恢复默认源。
 
 ### 方式二：直接编辑数据目录里的 `sources.json`

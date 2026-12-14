@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — 2026-12-15
+
+### 融合第一步：订阅源目录（约 3.9 万条 feed）+ 本地搜索
+- 新增包内 `feed-catalog.json`（38,885 条公开 feed，含 62 个分类、中文专题、错字容忍别名），数据整理自 NewsNook 公开目录，各来源 CC0 / MIT / CC-BY 授权，详见 `CATALOG-ATTRIBUTION.md`（只复用数据，不复制其 AGPL 代码）。
+- 新增 `lib/catalog.cjs`：独立实现的本地目录搜索（NFKC 归一化、前缀/包含打分、单字错字容忍、语言/分类过滤、分页），纯内存零网络。
+- 新增后端路由 `api/catalog/search`、`api/catalog/stats`、`api/catalog/categories`；独立服务与 DSH 插件两种模式共享（server.cjs 导出的 reader 增加 `searchCatalog` / `getCatalogStats` / `getCatalogCategories`）。
+- 设置页「推荐源」标签新增「订阅源目录」搜索区：关键词/语言/分类筛选、分页加载更多、一键订阅（统一按 `rss` 类型直连完整 feed URL，不依赖本机 RSSHub）。
+- 新增 `tools/build-feed-catalog.cjs`（构建期从 seed.json 精简生成目录，不随包运行）与 `test/catalog.test.cjs`（8 项）。
+- 顺带修复：迁移后 `node_modules` 顶层 `sax` / `xmlbuilder` 符号链接缺失导致 xml2js 加载失败；`test-data.cjs` 中两处过时断言（reader 方法列表缺 `summarizeArticle`、独立模式默认数据目录应为 `~/.pandora-rss-reader`）。
+
 ## 1.2.0 — 2026-12-08
 
 ### 代码审查修复集（6 个 patch 合并）

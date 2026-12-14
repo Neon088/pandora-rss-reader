@@ -23,7 +23,7 @@ var store = (function(){
 })();
 var esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Build stamp + visible error surface: a broken script must say so, never look like dead buttons. */
-var RR_BUILD='20261209-20';
+var RR_BUILD='20261215-21';
 try{window.RR_BUILD=RR_BUILD;console.log('[rss-reader] build '+RR_BUILD);}catch(e){}
 window.addEventListener('error',function(e){
   try{
@@ -1837,7 +1837,10 @@ function closeModal(){var m=$('#settingsModal');if(m)m.classList.remove('show');
 function switchTab(tab){
   $$('.settings-tabs button').forEach(function(b){b.classList.toggle('active',b.dataset.tab===tab);});
   $$('.tab-pane').forEach(function(p){p.classList.toggle('active',p.dataset.pane===tab);});
-  if(tab==='recommended'&&typeof loadRecommended==='function')loadRecommended();
+  if(tab==='recommended'){
+    if(typeof loadRecommended==='function')loadRecommended();
+    if(typeof initCatalog==='function')initCatalog();
+  }
 }
 function renderCfgSources(){
   var box=$('#cfgSrcList'); if(!box)return;
@@ -1900,6 +1903,74 @@ async function subscribeRecommended(id){
     S.sources.push(res.source);save();renderNav();renderChannelPop();renderCfgSources();renderRecommended();
     toast('已订阅：'+r.name);
   }catch(e){toast('订阅失败：'+e.message);}
+}
+/* ---- feed catalog (search the ~39k bundled feed directory on demand) ---- */
+var catState={q:'',language:'',category:'',offset:0,limit:20,total:0,inited:false};
+async function initCatalog(){
+  if(catState.inited)return;
+  catState.inited=true;
+  bindCatalogUI();
+  try{
+    var r=await api('/api/catalog/categories');
+    var box=$('#catCats');if(!box)return;
+    var cats=(r.categories||[]).slice(0,16);
+    box.innerHTML=cats.map(function(c){
+      return '<button class="cat-chip" data-cat="'+esc(c.name)+'">'+esc(c.name)+' ('+c.count+')</button>';
+    }).join('');
+    $$('#catCats [data-cat]').forEach(function(b){
+      b.onclick=function(){
+        var name=b.dataset.cat;
+        catState.category=(catState.category===name?'':name);
+        $$('#catCats [data-cat]').forEach(function(x){x.classList.toggle('on',x.dataset.cat===catState.category);});
+        catState.offset=0;runCatalogSearch();
+      };
+    });
+  }catch(e){/* categories are optional; search still works */}
+}
+function bindCatalogUI(){
+  var btn=$('#catSearchBtn'),input=$('#catQuery'),lang=$('#catLang'),more=$('#catMoreBtn');
+  if(btn)btn.onclick=function(){catState.q=(input&&input.value||'').trim();catState.language=(lang&&lang.value)||'';catState.offset=0;runCatalogSearch();};
+  if(input)input.onkeydown=function(e){if(e.key==='Enter'&&btn)btn.click();};
+  if(lang)lang.onchange=function(){catState.language=lang.value;catState.offset=0;runCatalogSearch();};
+  if(more)more.onclick=function(){catState.offset+=catState.limit;runCatalogSearch(true);};
+}
+async function runCatalogSearch(append){
+  var status=$('#catStatus'),list=$('#catResultList'),moreBox=$('#catMore');
+  if(!list)return;
+  if(!append){catState.total=0;list.innerHTML='';}
+  if(status)status.textContent='搜索中…';
+  try{
+    var qs='q='+encodeURIComponent(catState.q)+'&language='+encodeURIComponent(catState.language)+'&category='+encodeURIComponent(catState.category)+'&limit='+catState.limit+'&offset='+catState.offset;
+    var r=await api('/api/catalog/search?'+qs);
+    if(r.error){if(status)status.textContent=r.error;return;}
+    catState.total=r.total||0;
+    var byUrl={};S.sources.forEach(function(s){if(s.url&&!byUrl[s.url])byUrl[s.url]=s;});
+    var rows=(r.items||[]).map(function(f){
+      var src=byUrl[f.url];
+      var act=src
+        ? '<button class="btn" data-cat-un="'+esc(src.id)+'">取消订阅</button>'
+        : '<button class="btn primary" data-cat-sub="'+esc(f.id)+'">订阅</button>';
+      return '<div class="rec-item"><div class="rec-main"><div class="rec-name">'+esc(f.name)+'<span class="rec-cat">'+esc(f.category||'')+(f.language?' · '+esc(f.language):'')+'</span></div>'+
+        '<div class="rec-url">'+esc(f.url)+'</div></div><div class="rec-act">'+act+'</div></div>';
+    }).join('');
+    if(append){list.insertAdjacentHTML('beforeend',rows);}
+    else{list.innerHTML=rows||'<div class="cat-empty">没有匹配的订阅源，换个关键词试试。</div>';}
+    if(status)status.textContent='共 '+catState.total+' 条'+(catState.q?'（"'+catState.q+'"）':'')+'，已显示 '+Math.min(catState.offset+catState.limit,catState.total)+' 条';
+    if(moreBox)moreBox.style.display=(catState.offset+catState.limit<catState.total)?'':'none';
+    $$('#catResultList [data-cat-sub]').forEach(function(b){
+      b.onclick=function(){var f=(r.items||[]).filter(function(x){return x.id===b.dataset.catSub;})[0];if(f)subscribeCatalogFeed(f,b);};
+    });
+    $$('#catResultList [data-cat-un]').forEach(function(b){b.onclick=function(){unsubscribeRecommended(b.dataset.catUn).then(function(){runCatalogSearch();});};});
+  }catch(e){if(status)status.textContent='搜索失败：'+esc(e.message);}
+}
+async function subscribeCatalogFeed(f,btn){
+  if(btn){btn.disabled=true;btn.textContent='订阅中…';}
+  try{
+    var res=await api('/api/sources',{method:'POST',body:JSON.stringify({name:f.name,type:f.type||'rss',url:f.url})});
+    S.sources.push(res.source);save();renderNav();renderChannelPop();renderCfgSources();
+    toast('已订阅：'+f.name);
+    runCatalogSearch();
+  }catch(e){toast('订阅失败：'+e.message);if(btn){btn.disabled=false;btn.textContent='订阅';}}
 }
 async function renameSource(id){
   var source=srcById(id);if(!source)return;
