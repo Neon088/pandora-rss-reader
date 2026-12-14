@@ -2,6 +2,14 @@
 
 ## Unreleased — 2026-12-15
 
+### 修复：GBK 网页正文乱码（满屏 □）
+- 根因：`lib/net/request.cjs` 无条件 `res.setEncoding('utf8')`，把 GBK/GB2312 网页（如新华社 news.cn）按 UTF-8 解码，中文全变成替换字符 U+FFFD。
+- 新增 `lib/net/decode.cjs`：先按 Content-Encoding 解压（gzip/deflate/br），再按 HTTP Content-Type 或 HTML `<meta charset>` 识别真实编码，用 Node 内置 TextDecoder 解码（gbk/gb2312/gb18030/big5/shift_jis 等，零新依赖）。request.cjs 改为收集原始 Buffer 后交给 decodeBody。
+- 实测：新华社「近镜头」文章从满屏 `□` 变为正确中文正文（218ms、312 字、无 FFFD）。
+- 新增 `test/decode.test.cjs`（6 项，含本地 HTTP 服务器返回 GBK 的端到端验证）。
+
+### 配置：代理失败自动降级直连
+
 ### 配置：代理失败自动降级直连
 - 新增 `fallbackDirect` 配置（默认开）：RSS 抓取在代理发生连接级失败（TLS 断连/超时/重置）时，自动用直连重试一次。解决 `www.bbc.com` 这类"代理节点无法建 TLS、但直连正常"的站点。仅对连接类错误降级，HTTP 状态错误与 SSRF 拒绝不重试；可在 ⚙ → 后端 关闭。
 - 新增 `test/fallback-direct.test.cjs`（4 项）。
