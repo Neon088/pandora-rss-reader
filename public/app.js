@@ -23,7 +23,7 @@ var store = (function(){
 })();
 var esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Build stamp + visible error surface: a broken script must say so, never look like dead buttons. */
-var RR_BUILD='20261215-36';
+var RR_BUILD='20261215-37';
 try{window.RR_BUILD=RR_BUILD;console.log('[rss-reader] build '+RR_BUILD);}catch(e){}
 window.addEventListener('error',function(e){
   try{
@@ -2790,10 +2790,13 @@ async function boot(){
     toast('后端未连接：' + e.message);
   }
 }
-/* Register Service Worker for PWA offline support. */
+/* Register Service Worker for PWA offline support.
+   Use runtime.base prefix so it works in both standalone mode (base='') and DSH plugin mode
+   (base='/api/pandora-rss-reader'). */
 if('serviceWorker' in navigator){
+  var swBase=(window.__RSS_READER__&&window.__RSS_READER__.base)||'';
   window.addEventListener('load',function(){
-    navigator.serviceWorker.register('/sw.js').then(function(reg){
+    navigator.serviceWorker.register(swBase+'/sw.js',{scope:swBase+'/'}).then(function(reg){
       console.log('[PWA] Service Worker registered:',reg.scope);
     }).catch(function(err){console.warn('[PWA] SW registration failed:',err);});
   });

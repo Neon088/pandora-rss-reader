@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url)
 const PACKAGE_DIR = fileURLToPath(new URL('.', import.meta.url))
 const PUBLIC_DIR = join(PACKAGE_DIR, 'public')
 const API_PREFIX = '/api/pandora-rss-reader'
-const PANEL_BUILD = '20261215-36'
+const PANEL_BUILD = '20261215-37'
 
 export const inject = ['webServer']
 
@@ -178,6 +178,7 @@ export function apply(ctx, config = {}) {
         .replace(/<script src="\/static\/vendor\/(marked\.umd\.js|purify\.min\.js)(?:\?[^\"]*)?"><\/script>/g,
           (_m, name) => `<script src="${API_PREFIX}/static/vendor/${name}?v=${PANEL_BUILD}"></script>`)
         .replace(/<script src="\/static\/app\.js(?:\?[^\"]*)?"><\/script>/, `<script src="${API_PREFIX}/static/app.js?v=${PANEL_BUILD}"></script>`)
+        .replace(/<link rel="manifest" href="\/manifest\.json">/, `<link rel="manifest" href="${API_PREFIX}/manifest.json">`)
         .replace('<body data-rss-runtime="">', `<body data-rss-runtime='${JSON.stringify({ base: API_PREFIX, token, build: PANEL_BUILD })}'>`)
       return send(res, 200, html, 'text/html; charset=utf-8')
     }
@@ -192,6 +193,16 @@ export function apply(ctx, config = {}) {
     if (route === 'static/vendor/marked.umd.js' || route === 'static/vendor/purify.min.js') {
       const vendorPath = join(PUBLIC_DIR, 'vendor', route === 'static/vendor/marked.umd.js' ? 'marked.umd.js' : 'purify.min.js')
       return existsSync(vendorPath) ? send(res, 200, readFileSync(vendorPath), 'application/javascript; charset=utf-8') : send(res, 404, { error: '阅读器依赖脚本缺失' })
+    }
+    /* PWA assets: served unauthenticated like static/app.js because the panel and service worker
+       need them before/without a token. Both are static, read-only files resolved by exact name. */
+    if (route === 'manifest.json' && req.method === 'GET') {
+      const p = join(PUBLIC_DIR, 'manifest.json')
+      return existsSync(p) ? send(res, 200, readFileSync(p), 'application/manifest+json; charset=utf-8') : send(res, 404, { error: 'PWA manifest 缺失' })
+    }
+    if (route === 'sw.js' && req.method === 'GET') {
+      const p = join(PUBLIC_DIR, 'sw.js')
+      return existsSync(p) ? send(res, 200, readFileSync(p), 'application/javascript; charset=utf-8') : send(res, 404, { error: 'Service Worker 缺失' })
     }
     if (route === 'token' && req.method === 'GET') return send(res, 200, { token })
     if (String(req.headers?.['x-pandora-rss-reader-token'] ?? '') !== token) return send(res, 401, { error: '阅读器凭证缺失或已失效，请刷新面板' })

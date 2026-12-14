@@ -5,7 +5,7 @@ window.__ModuleLoader__.load({
     const React = require('react')
     const h = React.createElement
     const PANEL_ID = 'pandora-rss-reader'
-    const PANEL_BUILD = '20261215-36'
+    const PANEL_BUILD = '20261215-37'
     const CHAT_SLOT = 'pandora-rss-reader.chat'
     const inject = ['slots']
     let chatScope = null
