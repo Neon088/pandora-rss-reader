@@ -64,12 +64,19 @@ async function subscribeToSite(url) {
       let added = 0, skipped = 0;
       for (const feed of discoverData.feeds) {
         try {
+          /* Use the site's hostname as a friendly default name instead of the raw feed title
+             (which is often generic like "Recent Entries"). Fall back to feed title if no hostname. */
+          let displayName = '';
+          try { displayName = new URL(url).hostname.replace(/^www\./, ''); } catch {}
+          if (!displayName) displayName = feed.title || feed.url;
           const res = await fetch(`${PANDORA_BASE}/api/sources`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name: feed.title || feed.url, type: 'rss', url: feed.url })
+            body: JSON.stringify({ name: displayName, type: 'rss', url: feed.url })
           });
-          if (res.ok) added++; else skipped++;
+          if (res.ok) { added++; }
+          else if (res.status === 409) { console.log('[Pandora RSS] Feed already exists, skipping'); }
+          else { skipped++; console.warn('[Pandora RSS] Add failed:', res.status, feed.url); }
         } catch (e) { skipped++; console.warn('[Pandora RSS] Failed to add feed:', feed.url, e); }
       }
       console.log('[Pandora RSS] Added:', added, 'Skipped:', skipped);
