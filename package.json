@@ -43,6 +43,7 @@
     "feed-catalog.json",
     "cn-ip-ranges.json",
     "CATALOG-ATTRIBUTION.md",
+    "browser-extension/**",
     "tools/**"
   ],
   "scripts": {

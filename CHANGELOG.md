@@ -2,6 +2,21 @@
 
 ## Unreleased — 2026-12-15
 
+### P2：浏览器扩展（一键订阅当前页面）
+- 新增 `browser-extension/`：Chrome Manifest V3 扩展，支持右键菜单、工具栏按钮、页面悬浮按钮三种触发方式。
+- 智能探测：先调 `/api/discover` 找 RSS feed，失败则回退 `/api/cms/cards` 提取 JSON-LD 卡片。
+- content.js 自动检测页面是否有可订阅内容（RSS link 标签或 JSON-LD ItemList），有则注入 📡 订阅按钮。
+- background.js 处理消息并调用 Pandora RSS API，显示桌面通知告知结果。
+- 含 README 安装说明和图标生成脚本。
+
+### P1：PWA + 离线优先
+- 新增 `public/manifest.json`：应用名称、图标、主题色配置。
+- 新增 `public/sw.js` (Service Worker)：静态资源 cache-first、API network-first + cache fallback、旧缓存自动清理。
+- app.js 注册 Service Worker；standalone-server 路由新增 manifest.json 和 sw.js。
+- 用户可"安装"到桌面/手机主屏，断网后仍能阅读已加载文章。
+
+### P0：Fever API 兼容
+
 ### 修复：国外源（纽约时报/BBC）正文抓取卡死
 - 根因：本机 DNS 对国外域名返回被污染的公网假 IP（cn.nytimes.com→128.242.245.244），SSRF pinning 把这个假 IP 交给代理 CONNECT，代理连不上导致 TLS 握手挂死 8s+；curl 让代理自己解析域名则 858ms 成功。
 - 修复：走代理时 CONNECT 目标改为**域名**（HTTP CONNECT / SOCKS5 ATYP DOMAINNAME / HTTP 隧道），让可信代理在自己的网络里解析真实地址；本机 `assertPublicHttpTarget` 的公网校验仍保留，内网/rebinding 域名依旧被拒（SSRF 核心保护不丢）。

@@ -30,6 +30,9 @@ node server.cjs
 
 - **五种订阅源**：GitHub Trending、HelloGitHub 月刊 / 开源精选、RSSHub 路由、任意 RSS 2.0 / Atom
 - **3.9 万条订阅源目录 + 8 套场景预设**：内置公开 feed 目录（本地搜索、中文优先、错字容忍），另有 8 套主题场景可一键批量订阅；支持 OPML 导入导出、按网址发现 feed，以及从网页 JSON-LD 抓卡片（没有 RSS 的网站也能看信息流）
+- **浏览器扩展**：Chrome/Firefox 扩展一键订阅当前网站（右键菜单/工具栏按钮/页面悬浮按钮），自动探测 RSS 或 JSON-LD
+- **PWA 离线支持**：可安装到桌面/手机主屏，断网后仍能阅读已加载的文章
+- **Fever API 兼容**：Reeder、NetNewsWire、FeedMe 等移动端 App 可直接连接
 - **GitHub 条目直读项目 README**：marked（GFM）渲染 + DOMPurify 清洗，内嵌 HTML、图片、表格、代码块都支持；
   README 里的中文 / 其它语言版本链接可点击后在阅读器内直接打开
 - **全文抓取**：摘要型 RSS 自动回源抓全文；正文用 Mozilla Readability 精确提取（去掉导航/页脚/分享栏），失败回退正则提取；Hacker News 条目经 HN API 补全后提取原文正文

@@ -1,0 +1,86 @@
+/* Pandora RSS Subscribe - Background Service Worker
+ * Handles context menu ("Subscribe with Pandora RSS") and toolbar action clicks.
+ * Calls the local Pandora RSS Reader API to discover feeds or extract JSON-LD cards.
+ */
+
+const PANDORA_BASE = 'http://127.0.0.1:8790';
+
+/* Create context menu on install. */
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.contextMenus.create({
+    id: 'subscribe-pandora',
+    title: '订阅此站 (Pandora RSS)',
+    contexts: ['page', 'link']
+  });
+});
+
+/* Handle context menu clicks. */
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === 'subscribe-pandora') {
+    const url = info.linkUrl || tab.url;
+    subscribeToSite(url);
+  }
+});
+
+/* Handle toolbar icon clicks. */
+chrome.action.onClicked.addListener((tab) => {
+  if (tab.url && tab.url.startsWith('http')) {
+    subscribeToSite(tab.url);
+  }
+});
+
+/* Handle messages from content script. */
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.action === 'subscribe' && message.url) {
+    subscribeToSite(message.url);
+    sendResponse({ ok: true });
+  }
+});
+
+/* Main subscription logic: try feed discovery first, fall back to JSON-LD cards. */
+async function subscribeToSite(url) {
+  try {
+    /* Step 1: Try feed discovery via /api/discover */
+    const discoverRes = await fetch(`${PANDORA_BASE}/api/discover?url=${encodeURIComponent(url)}`);
+    const discoverData = await discoverRes.json();
+
+    if (discoverData.feeds && discoverData.feeds.length > 0) {
+      /* Found RSS feeds — show them in a notification or open the settings page. */
+      const feedNames = discoverData.feeds.map(f => f.title || f.url).join(', ');
+      showNotification(`发现 ${discoverData.feeds.length} 个源`, `已打开 Pandora RSS 设置页，请手动添加：${feedNames}`);
+      openPandoraSettings('recommended');
+      return;
+    }
+
+    /* Step 2: Fall back to JSON-LD card extraction. */
+    const cardsRes = await fetch(`${PANDORA_BASE}/api/cms/cards?url=${encodeURIComponent(url)}`);
+    const cardsData = await cardsRes.json();
+
+    if (cardsData.cards && cardsData.cards.length > 0) {
+      showNotification(`提取到 ${cardsData.cards.length} 张卡片`, '该网站没有 RSS，但可通过 JSON-LD 查看信息流。已打开设置页。');
+      openPandoraSettings('sources');
+      return;
+    }
+
+    /* No feeds or cards found. */
+    showNotification('未找到可订阅内容', '该网站既没有 RSS feed，也没有 JSON-LD 结构化数据。');
+  } catch (error) {
+    showNotification('连接失败', `无法连接到 Pandora RSS Reader (${PANDORA_BASE})。请确保服务正在运行。`);
+    console.error('Pandora RSS Subscribe error:', error);
+  }
+}
+
+/* Show a desktop notification. */
+function showNotification(title, message) {
+  chrome.notifications.create({
+    type: 'basic',
+    iconUrl: 'icon128.png',
+    title: title,
+    message: message
+  });
+}
+
+/* Open Pandora RSS settings page in a new tab. */
+function openPandoraSettings(tab) {
+  chrome.tabs.create({ url: `${PANDORA_BASE}/#${tab}` });
+}
