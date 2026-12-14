@@ -23,7 +23,7 @@ var store = (function(){
 })();
 var esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Build stamp + visible error surface: a broken script must say so, never look like dead buttons. */
-var RR_BUILD='20261215-37';
+var RR_BUILD='20261215-38';
 try{window.RR_BUILD=RR_BUILD;console.log('[rss-reader] build '+RR_BUILD);}catch(e){}
 window.addEventListener('error',function(e){
   try{
@@ -635,9 +635,10 @@ function renderNav(){
   $$('#sidebar .side-item[data-feed]').forEach(function(el){el.classList.toggle('active',el.dataset.feed===S.feed);});
   var nav=$('#sourceNav'); if(!nav)return;
   nav.innerHTML=S.sources.map(function(s){
-    return '<div class="src-item'+(s.id===S.activeId?' active':'')+'" data-src="'+esc(s.id)+'">'+
+    return '<div class="src-item'+(s.id===S.activeId?' active':'')+'" data-src="'+esc(s.id)+'" title="双击名称可重命名">'+
       '<span class="src-ic" style="background:'+esc(sourceColor(s.color))+'">'+esc(s.icon||'S')+'</span>'+
       '<span class="src-name">'+esc(s.name)+'</span>'+
+      '<span class="src-edit" data-ren="'+esc(s.id)+'" title="重命名">✎</span>'+
       '<span class="src-del" data-del="'+esc(s.id)+'" title="删除该源">×</span></div>';
   }).join('');
   /* Delegated once on the container: clicks keep working no matter how often innerHTML is rebuilt. */
@@ -646,8 +647,16 @@ function renderNav(){
     nav.addEventListener('click',function(e){
       var del=e.target.closest&&e.target.closest('[data-del]');
       if(del){e.preventDefault();e.stopPropagation();delSource(del.getAttribute('data-del'));return;}
+      var ren=e.target.closest&&e.target.closest('[data-ren]');
+      if(ren){e.preventDefault();e.stopPropagation();renameSourceInline(ren.getAttribute('data-ren'));return;}
       var item=e.target.closest&&e.target.closest('.src-item');
       if(item&&item.getAttribute('data-src'))switchSource(item.getAttribute('data-src'));
+    });
+    /* Double-click on a source name also starts inline rename. */
+    nav.addEventListener('dblclick',function(e){
+      var nameEl=e.target.closest&&e.target.closest('.src-name');
+      var item=nameEl&&nameEl.closest('.src-item');
+      if(item&&item.getAttribute('data-src')){e.preventDefault();renameSourceInline(item.getAttribute('data-src'));}
     });
   }
 }
@@ -2192,30 +2201,42 @@ async function runCmsCards(){
     }).join('');
   }catch(e){box.textContent='抓卡片失败：'+esc(e.message);}
 }
-async function renameSource(id){
-  var source=srcById(id);if(!source)return;
-  /* No window.prompt in DSH panels: reuse the add-source name field as the rename input. */
-  var input=$('#sName'),label=input&&document.querySelector('label[for="sName"]');
-  var renaming=S.renamingSourceId===id;
-  if(!renaming){
-    S.renamingSourceId=id;
-    if(input){input.value=source.name;input.placeholder='新的订阅源名称';input.focus();input.select&&input.select();}
-    switchTab('sources');
-    toast('在「添加订阅源」的名称框里改名后点「添加并切换」旁的保存');
-    return;
+/* Inline rename in the sidebar: double-click a source name (or click the ✎ icon) and the name
+   turns into an input in place. Enter / blur commits, Escape cancels. No window.prompt (banned in
+   DSH panels) and no detour through the settings dialog. */
+function renameSourceInline(id){
+  var item=document.querySelector('#sourceNav .src-item[data-src="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]');
+  var nameEl=item&&item.querySelector('.src-name');
+  var source=srcById(id);
+  if(!item||!nameEl||!source||item.querySelector('.src-rename-input'))return;
+  var input=document.createElement('input');
+  input.className='src-rename-input';input.type='text';input.value=source.name;
+  input.maxLength=60;input.setAttribute('aria-label','重命名订阅源');
+  nameEl.replaceWith(input);
+  input.focus();input.select();
+  var done=false;
+  function finish(commit){
+    if(done)return;done=true;
+    var name=(input.value||'').trim();
+    input.replaceWith(nameEl);
+    if(!commit||!name||name===source.name)return;
+    api('/api/sources',{method:'PUT',body:JSON.stringify({id:id,name:name})}).then(function(r){
+      var idx=S.sources.findIndex(function(x){return x.id===id;});
+      if(idx>=0)S.sources[idx]=Object.assign({},S.sources[idx],r.source);
+      save();renderNav();renderChannelPop();renderCfgSources();
+      if(S.activeId===id)setChannelName(name);
+      toast('已重命名：'+name);
+    }).catch(function(e){toast('重命名失败：'+e.message);});
   }
-  var name=(input&&input.value||'').trim();
-  if(!name){toast('名称不能为空');return;}
-  try{
-    var r=await api('/api/sources',{method:'PUT',body:JSON.stringify({id:id,name:name})});
-    var idx=S.sources.findIndex(function(x){return x.id===id;});
-    if(idx>=0)S.sources[idx]=Object.assign({},S.sources[idx],r.source);
-    save();renderNav();renderChannelPop();renderCfgSources();
-    if(S.activeId===id)setChannelName(name);
-    toast('已重命名：'+name);
-  }catch(e){toast('重命名失败：'+e.message);}
-  finally{if(input)input.value='';S.renamingSourceId=null;}
+  input.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();finish(true);}
+    else if(e.key==='Escape'){e.preventDefault();finish(false);}
+  });
+  input.addEventListener('blur',function(){finish(true);});
+  input.addEventListener('click',function(e){e.stopPropagation();});
 }
+/* Legacy entry kept for the settings dialog's rename button: opens the sidebar inline editor. */
+function renameSource(id){renameSourceInline(id);openSettings('sources');}
 function syncTranslationProvider(){
   var provider=$('#cfgTranslationProvider')?$('#cfgTranslationProvider').value:'openai';
   /* Every engine has its own field group: 'generic' describes a private

@@ -29,28 +29,33 @@ chrome.runtime.onInstalled.addListener(() => {
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === 'subscribe-pandora') {
     const url = info.linkUrl || tab.url;
-    subscribeToSite(url);
+    /* Pass the page title from the actual tab the user clicked — never guess via tabs.query,
+       which in a service worker can resolve to an unrelated window's active tab. */
+    subscribeToSite(url, info.linkUrl ? '' : (tab && tab.title) || '');
   }
 });
 
 /* Handle toolbar icon clicks. */
 chrome.action.onClicked.addListener((tab) => {
   if (tab.url && tab.url.startsWith('http')) {
-    subscribeToSite(tab.url);
+    subscribeToSite(tab.url, tab.title || '');
   }
 });
 
 /* Handle messages from content script. */
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.action === 'subscribe' && message.url) {
-    subscribeToSite(message.url);
+    /* content.js sends document.title; fall back to sender.tab.title when present. */
+    const title = String(message.title || (sender && sender.tab && sender.tab.title) || '');
+    subscribeToSite(message.url, title);
     sendResponse({ ok: true });
   }
 });
 
-/* Main subscription logic: try feed discovery first, fall back to JSON-LD cards. */
-async function subscribeToSite(url) {
-  console.log('[Pandora RSS] Starting subscription for:', url);
+/* Main subscription logic: try feed discovery first, fall back to JSON-LD cards.
+   `pageTitle` is the title of the page the user subscribed from (may be empty). */
+async function subscribeToSite(url, pageTitle) {
+  console.log('[Pandora RSS] Starting subscription for:', url, '| title:', pageTitle);
   try {
     /* Step 1: Try feed discovery via /api/discover */
     console.log('[Pandora RSS] Calling /api/discover...');
@@ -62,18 +67,11 @@ async function subscribeToSite(url) {
       /* Found RSS feeds — subscribe to ALL of them automatically via POST /api/sources. */
       console.log('[Pandora RSS] Subscribing to', discoverData.feeds.length, 'feeds...');
       let added = 0, skipped = 0;
-      /* Get the page title from the current tab for a friendly display name.
-         Priority: page <title> > hostname > feed title. */
-      let pageTitle = '';
-      try {
-        const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-        if (tabs[0] && tabs[0].title) pageTitle = tabs[0].title.trim();
-      } catch (e) { console.warn('[Pandora RSS] Could not get tab title:', e); }
+      /* Display name priority: page <title> (passed in) > hostname > feed title. */
+      pageTitle = String(pageTitle || '').trim();
 
       for (const feed of discoverData.feeds) {
         try {
-          /* Prefer the actual page title (e.g. "阮一峰的网络日志") over generic feed titles
-             like "Recent Entries". Fall back to hostname, then feed title. */
           let displayName = pageTitle;
           if (!displayName) {
             try { displayName = new URL(url).hostname.replace(/^www\./, ''); } catch {}

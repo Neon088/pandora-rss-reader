@@ -64,7 +64,7 @@
 
     btn.addEventListener('click', () => {
       /* Send message to background script to handle subscription. */
-      chrome.runtime.sendMessage({ action: 'subscribe', url: window.location.href });
+      chrome.runtime.sendMessage({ action: 'subscribe', url: window.location.href, title: document.title });
       btn.textContent = '✓ 已发送';
       setTimeout(() => { btn.remove(); }, 2000);
     });

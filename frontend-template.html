@@ -39,6 +39,13 @@
 .src-del{margin-left:auto;opacity:0;font-size:14px;line-height:1;padding:2px 4px;border-radius:4px}
 .src-item:hover .src-del{opacity:.6}
 .src-del:hover{opacity:1!important;background:var(--danger-soft);color:var(--danger)}
+/* Inline rename (double-click name or click ✎): show on hover like the delete button. */
+.src-edit{margin-left:auto;opacity:0;font-size:12px;line-height:1;padding:2px 4px;border-radius:4px}
+.src-item:hover .src-edit{opacity:.6}
+.src-edit:hover{opacity:1!important;background:var(--accent-soft);color:var(--accent-text)}
+.src-item:hover .src-del{margin-left:0}
+.src-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.src-rename-input{flex:1;min-width:0;font:inherit;font-weight:inherit;color:var(--text);background:var(--bg);border:1px solid var(--accent);border-radius:4px;padding:1px 4px;outline:none}
 .side-add{
   display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 10px;margin-top:8px;
   border:1px solid var(--accent);border-radius:8px;font-size:12.5px;font-weight:600;
@@ -726,8 +733,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="/static/vendor/marked.umd.js?v=20261215-37"></script>
-<script src="/static/vendor/purify.min.js?v=20261215-37"></script>
-<script src="/static/app.js?v=20261215-37"></script>
+<script src="/static/vendor/marked.umd.js?v=20261215-38"></script>
+<script src="/static/vendor/purify.min.js?v=20261215-38"></script>
+<script src="/static/app.js?v=20261215-38"></script>
 </body>
 </html>
