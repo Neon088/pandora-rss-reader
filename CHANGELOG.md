@@ -2,6 +2,15 @@
 
 ## Unreleased — 2026-12-15
 
+### 融合第三步：Readability 全文抽取升级
+- `lib/article.cjs` 新增 `extractWithReadability()`：用 `@mozilla/readability` 0.6.0 + `linkedom` 0.18.13 在 Node 里精确提取正文，替换正则提取器混入的导航/页脚/分享栏垃圾；输出经现有标签白名单清洗、图片相对地址绝对化。失败自动回退旧正则提取器。
+- `fetchArticleText` 优先用 Readability，返回值带 `extractor` 字段（readability/regex）。同时修复旧阈值 bug：Readability 抽出的干净短正文（图注/快讯）不再被"字数<80 且标记<400"的门槛误杀。
+- 依赖：新增 `@mozilla/readability@0.6.0`、`linkedom@0.18.13`（npm 重排了 node_modules，顺带消除了 pnpm 符号链接丢失隐患）。
+- 实测：新华社「近镜头」文章正文从混入"字体/分享到/新华网>"，变为纯净正文。
+- 新增 `test/readability.test.cjs`（6 项）。
+
+### 修复：GBK 网页正文乱码（满屏 □）
+
 ### 修复：GBK 网页正文乱码（满屏 □）
 - 根因：`lib/net/request.cjs` 无条件 `res.setEncoding('utf8')`，把 GBK/GB2312 网页（如新华社 news.cn）按 UTF-8 解码，中文全变成替换字符 U+FFFD。
 - 新增 `lib/net/decode.cjs`：先按 Content-Encoding 解压（gzip/deflate/br），再按 HTTP Content-Type 或 HTML `<meta charset>` 识别真实编码，用 Node 内置 TextDecoder 解码（gbk/gb2312/gb18030/big5/shift_jis 等，零新依赖）。request.cjs 改为收集原始 Buffer 后交给 decodeBody。

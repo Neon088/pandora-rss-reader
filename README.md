@@ -31,7 +31,7 @@ node server.cjs
 - **五种订阅源**：GitHub Trending、HelloGitHub 月刊 / 开源精选、RSSHub 路由、任意 RSS 2.0 / Atom
 - **GitHub 条目直读项目 README**：marked（GFM）渲染 + DOMPurify 清洗，内嵌 HTML、图片、表格、代码块都支持；
   README 里的中文 / 其它语言版本链接可点击后在阅读器内直接打开
-- **全文抓取**：摘要型 RSS 自动回源抓全文；Hacker News 条目经 HN API 补全后提取原文正文
+- **全文抓取**：摘要型 RSS 自动回源抓全文；正文用 Mozilla Readability 精确提取（去掉导航/页脚/分享栏），失败回退正则提取；Hacker News 条目经 HN API 补全后提取原文正文
 - **AI 正文翻译**：OpenAI 兼容 / 百度 / DeepL / Google Cloud Translation，多引擎多语言译本本地缓存
 - **术语表中文描述**：随榜单下发，前端不写死字典
 - **三层缓存 + 离线兜底**：浏览器本地 → 磁盘 → 内存；抓取失败回退旧数据并后台重试，首抓失败有内置快照
