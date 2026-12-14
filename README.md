@@ -127,6 +127,8 @@ Host 半边复用 DSH 自己的 `webServer` 挂载路由，不另开 RSS 端口�
 
 点击左侧「添加订阅源」或 **⚙ → 订阅源**，选择源类型并填写所需信息，再点「添加并切换」。普通 RSS/Atom 源填写完整 HTTP/HTTPS feed 地址；RSSHub 源填写路由路径。
 
+**OPML 导入导出 / 网址发现**：⚙ → 订阅源 标签页顶部有「导出 OPML」「导入 OPML」和「网址发现」。导入支持标准 OPML 2.0（保留分类、按 URL 去重、自动校验公网地址）；导出把 RSS 源按分类写成 OPML。网址发现输入一个网站地址，会读取页面的 `<link rel=alternate>` 并探测常见 feed 路径，找到的源可一键订阅。
+
 **订阅源目录（约 3.9 万条，本地搜索）**：打开 **⚙ → 订阅源目录** 标签页，即可搜索内置的公开 feed 目录（详见 [CATALOG-ATTRIBUTION.md](CATALOG-ATTRIBUTION.md)）。可按名称/关键词搜索（支持中文与单字错字容忍）、按语言或分类筛选，结果分页显示、一键订阅/取消订阅。搜索完全在后端本地内存完成，不联网、不依赖任何第三方服务。目录数据随包发布在 [feed-catalog.json](feed-catalog.json)，可用 `node tools/build-feed-catalog.cjs <seed.json>` 重新生成。
 
 源列表保存在后端数据目录，重启后仍在。设置页中的源列表可以切换或删除订阅源；左侧栏源项旁的删除按钮也可使用。删除所有源后，阅读器会保留空列表并显示添加引导，不会在重启时自动恢复默认源。
@@ -330,6 +332,8 @@ GitHub 趋势榜的仓库描述由后端的**术语表**（包内默认值 [glos
 | `lib/feed-parse.cjs` / `lib/fetchers.cjs` / `lib/article.cjs` | RSS/Atom 解析入口、GitHub Trending / HelloGitHub / Hacker News 抓取、正文抽取 |
 | `lib/sources.cjs` / `lib/cache.cjs` / `lib/glossary.cjs` / `lib/readme.cjs` | 订阅源管理与加载（去重、TTL、过期兜底、后台重试）、磁盘缓存、术语表、README 获取 |
 | `lib/reading-state.cjs` / `lib/translate.cjs` | 已读 / 收藏状态与当前文章、翻译引擎与译文缓存 |
+| `lib/opml.cjs` / `lib/feed-discovery.cjs` | OPML 2.0 导入导出（分类还原/去重/公网校验）、按网址探测 RSS（link 标签 + 常见路径） |
+| `lib/catalog.cjs` / `lib/net/cn-ip.cjs` / `lib/net/decode.cjs` | 大目录本地搜索、国内 IP 归属（代理分流）、按真实 charset 解码响应（GBK 等） |
 | `lib/standalone-server.cjs` | 独立模式 HTTP 服务：本机同源准入、静态文件、共享路由表 |
 | `config.example.json` | 配置字段示例与包内默认值（端口、RSSHub 地址、代理、token、翻译服务、缓存时长）；**不含密钥，运行时不会写入** |
 | `sources.default.json` | 包内默认订阅源（发布版为空数组，不带预置源）；用户的源列表保存在数据目录的 `sources.json` |

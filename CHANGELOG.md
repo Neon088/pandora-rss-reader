@@ -2,6 +2,15 @@
 
 ## Unreleased — 2026-12-15
 
+### 融合第四步：OPML 导入导出 + feed 发现
+- 新增 `lib/opml.cjs`（自行实现，linkedom DOMParser 解析）：OPML 2.0 导入（嵌套 outline 还原为分类、按 URL 去重、按公网/凭据规则校验）与导出（按分类分组，跳过无通用 feed 地址的 GitHub/RSSHub 伪源）。
+- 新增 `lib/feed-discovery.cjs`：输入网址，读 `<link rel=alternate>` + 探测常见 feed 路径（/feed、/rss、/atom.xml…），SSRF 防护复用 requestPublic；RSSHub 规则只当声明不执行。
+- 后端路由 `api/opml/export`、`api/opml/import`、`api/discover`；reader 新增 `exportOpml` / `importOpmlFeeds` / `discoverFeeds`。
+- 设置页「订阅源」标签新增「导出 OPML」「导入 OPML」「网址发现」三个入口，发现结果可一键订阅。
+- 新增 `test/opml.test.cjs`（5 项）、`test/feed-discovery.test.cjs`（4 项）。端到端实测：导出有效 OPML、导入带分类的源、从阮一峰博客发现 feed 均成功。
+
+### 融合第三步：Readability 全文抽取升级
+
 ### 融合第三步：Readability 全文抽取升级
 - `lib/article.cjs` 新增 `extractWithReadability()`：用 `@mozilla/readability` 0.6.0 + `linkedom` 0.18.13 在 Node 里精确提取正文，替换正则提取器混入的导航/页脚/分享栏垃圾；输出经现有标签白名单清洗、图片相对地址绝对化。失败自动回退旧正则提取器。
 - `fetchArticleText` 优先用 Readability，返回值带 `extractor` 字段（readability/regex）。同时修复旧阈值 bug：Readability 抽出的干净短正文（图注/快讯）不再被"字数<80 且标记<400"的门槛误杀。

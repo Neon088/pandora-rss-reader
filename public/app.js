@@ -23,7 +23,7 @@ var store = (function(){
 })();
 var esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Build stamp + visible error surface: a broken script must say so, never look like dead buttons. */
-var RR_BUILD='20261215-27';
+var RR_BUILD='20261215-28';
 try{window.RR_BUILD=RR_BUILD;console.log('[rss-reader] build '+RR_BUILD);}catch(e){}
 window.addEventListener('error',function(e){
   try{
@@ -2041,6 +2041,69 @@ async function unsubscribeCatalogFeed(sourceId){
     if(!S.sources.length){S.items=[];S.globalItems=[];S.itemSource='';S.offline=false;S.warning='';setHealth(true,'后端已连接 · 尚无订阅源');renderAll();}
   }catch(e){toast('取消订阅失败：'+e.message);}
 }
+/* ---- OPML import/export + feed discovery ---- */
+async function exportOpmlFile(){
+  try{
+    var r=await api('/api/opml/export');
+    var blob=new Blob([r.opml],{type:'application/xml;charset=utf-8'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');a.href=url;a.download='pandora-rss-subscriptions.opml';
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(url);},1000);
+    toast('已导出 OPML');
+  }catch(e){toast('导出失败：'+e.message);}
+}
+function importOpmlFile(){
+  var input=$('#opmlFileInput');if(input)input.click();
+}
+async function handleOpmlFile(file){
+  if(!file)return;
+  try{
+    var text=await file.text();
+    var r=await api('/api/opml/import',{method:'POST',body:JSON.stringify({opml:text})});
+    await loadSourcesList();
+    toast('OPML 导入：新增 '+(r.added||0)+' 个，跳过 '+((r.skipped||[]).length)+' 个');
+    if((r.skipped||[]).length&&console.warn)console.warn('OPML skipped',r.skipped);
+  }catch(e){toast('导入失败：'+e.message);}
+}
+async function loadSourcesList(){
+  try{
+    var r=await api('/api/sources');
+    S.sources=r.sources||[];
+    if(S.activeId&&!srcById(S.activeId))S.activeId=S.sources[0]?S.sources[0].id:null;
+    if(!S.activeId&&S.sources.length)S.activeId=S.sources[0].id;
+    renderNav();renderCfgSources();
+  }catch(e){toast('刷新源列表失败：'+e.message);}
+}
+async function runDiscover(){
+  var input=$('#discoverUrl'),box=$('#discoverResult');
+  if(!input||!box)return;
+  var site=input.value.trim();
+  if(!site){box.textContent='请输入网站地址';return;}
+  if(!/^https?:\/\//i.test(site))site='https://'+site;
+  box.textContent='正在探测 '+site+' 的 RSS…';
+  try{
+    var r=await api('/api/discover?url='+encodeURIComponent(site));
+    var feeds=(r.feeds||[]);
+    if(!feeds.length){box.textContent='未在该网址发现 RSS 源，可直接手动添加 feed 地址。';return;}
+    var byUrl={};S.sources.forEach(function(s){if(s.url&&!byUrl[s.url])byUrl[s.url]=s;});
+    box.innerHTML='发现 '+feeds.length+' 个源：'+feeds.map(function(f,i){
+      var src=byUrl[f.url];
+      var act=src?'<span class="rec-cat">已订阅</span>':'<button class="btn primary" data-discover-sub="'+i+'">订阅</button>';
+      return '<div class="rec-item"><div class="rec-main"><div class="rec-name">'+esc(f.title||f.url)+'</div><div class="rec-url">'+esc(f.url)+'</div></div><div class="rec-act">'+act+'</div></div>';
+    }).join('');
+    $$('#discoverResult [data-discover-sub]').forEach(function(b){
+      b.onclick=async function(){
+        var f=feeds[Number(b.dataset.discoverSub)];if(!f)return;
+        b.disabled=true;b.textContent='订阅中…';
+        try{
+          await api('/api/sources',{method:'POST',body:JSON.stringify({name:String(f.title||f.url).slice(0,60),type:'rss',url:f.url})});
+          await loadSourcesList();b.textContent='已订阅';b.disabled=true;toast('已订阅：'+f.title);
+        }catch(e){b.disabled=false;b.textContent='订阅';toast('订阅失败：'+e.message);}
+      };
+    });
+  }catch(e){box.textContent='探测失败：'+e.message;}
+}
 async function renameSource(id){
   var source=srcById(id);if(!source)return;
   /* No window.prompt in DSH panels: reuse the add-source name field as the rename input. */
@@ -2519,6 +2582,11 @@ function bind(){
   if($('#cfgClearSummaryKey'))$('#cfgClearSummaryKey').onclick=clearSummaryKey;
   if($('#cfgClearProxy'))$('#cfgClearProxy').onclick=clearUpstreamProxy;
   if($('#cfgTestProxy'))$('#cfgTestProxy').onclick=testUpstreamProxy;
+  if($('#opmlExportBtn'))$('#opmlExportBtn').onclick=exportOpmlFile;
+  if($('#opmlImportBtn'))$('#opmlImportBtn').onclick=importOpmlFile;
+  if($('#opmlFileInput'))$('#opmlFileInput').onchange=function(e){handleOpmlFile(e.target.files&&e.target.files[0]);e.target.value='';};
+  if($('#discoverBtn'))$('#discoverBtn').onclick=runDiscover;
+  if($('#discoverUrl'))$('#discoverUrl').onkeydown=function(e){if(e.key==='Enter')runDiscover();};
   $('#cfgTranslationProvider').onchange=syncTranslationProvider;
   if($('#cfgSummaryProtocol'))$('#cfgSummaryProtocol').onchange=syncSummaryProtocol;
   $('#cfgTranslationSourceLanguage').onchange=function(){store.setItem('rr_translation_source',this.value);};

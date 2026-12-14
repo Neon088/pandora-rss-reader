@@ -123,6 +123,9 @@ module.exports = {
   translateText: translator.translateText,
   summarizeArticle: summarizer.summarize,
   addSource: sourceManager.addReaderSource,
+  importOpmlFeeds: sourceManager.importOpmlFeeds,
+  exportOpml: sourceManager.exportOpml,
+  discoverFeeds: (siteUrl) => require('./lib/feed-discovery.cjs').discoverFeeds(siteUrl, httpClient.requestPublic),
   removeSource: sourceManager.removeReaderSource,
   refreshSource: (id) => feedCache.dropCache(id),
   refreshSourceNow: async (id) => {

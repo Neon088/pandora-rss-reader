@@ -903,6 +903,13 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 
       <div class="tab-pane active" data-pane="sources">
         <div class="cfg-note">源列表保存在后端的 <b>sources.json</b>，重启后仍在。后端代理拉取，所以不受浏览器跨域限制。</div>
+        <div class="cfg-actions" style="margin-bottom:10px">
+          <button class="btn" id="opmlExportBtn" type="button">导出 OPML</button>
+          <button class="btn" id="opmlImportBtn" type="button">导入 OPML</button>
+          <input type="file" id="opmlFileInput" accept=".opml,.xml,text/xml,application/xml" style="display:none">
+        </div>
+        <div class="cfg-row" style="align-items:flex-start"><label style="padding-top:8px">网址发现</label><input id="discoverUrl" placeholder="输入网站地址，探测其 RSS（例如 https://example.com）"><button class="btn" id="discoverBtn" type="button" style="flex:0 0 auto">探测</button></div>
+        <div class="cfg-note" id="discoverResult" style="margin:2px 0 8px"></div>
         <div class="cfg-list" id="cfgSrcList"></div>
         <h4 style="margin:18px 0 8px;font-size:13px">添加订阅源</h4>
         <div class="cfg-row"><label>名称</label><input id="sName" placeholder="例如：HelloGitHub 月刊"></div>
@@ -1024,8 +1031,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="/static/vendor/marked.umd.js?v=20261215-27"></script>
-<script src="/static/vendor/purify.min.js?v=20261215-27"></script>
-<script src="/static/app.js?v=20261215-27"></script>
+<script src="/static/vendor/marked.umd.js?v=20261215-28"></script>
+<script src="/static/vendor/purify.min.js?v=20261215-28"></script>
+<script src="/static/app.js?v=20261215-28"></script>
 </body>
 </html>
