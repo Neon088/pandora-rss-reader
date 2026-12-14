@@ -114,7 +114,7 @@ local.listen(0, '127.0.0.1', async () => {
     assert.strictEqual(proxied.items.length, 1);
     assert.strictEqual(proxied.items[0].title, 'local');
     assert.strictEqual(connectTargets.length, 1, 'public HTTP feed must be tunnelled through the proxy');
-    assert.ok(/^(\d+\.\d+\.\d+\.\d+|\[[0-9a-f:]+\]):80$/i.test(connectTargets[0]), 'proxy must receive the validated IP, got ' + connectTargets[0]);
+    assert.strictEqual(connectTargets[0], 'example.com:80', 'proxy must receive the hostname so it can resolve it, got ' + connectTargets[0]);
     console.log('HTTP proxy request routing ok');
 
     // Background retry is no longer suppressed in plugin mode, and disposal is exposed.

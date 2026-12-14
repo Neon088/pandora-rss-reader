@@ -2,6 +2,14 @@
 
 ## Unreleased — 2026-12-15
 
+### 修复：国外源（纽约时报/BBC）正文抓取卡死
+- 根因：本机 DNS 对国外域名返回被污染的公网假 IP（cn.nytimes.com→128.242.245.244），SSRF pinning 把这个假 IP 交给代理 CONNECT，代理连不上导致 TLS 握手挂死 8s+；curl 让代理自己解析域名则 858ms 成功。
+- 修复：走代理时 CONNECT 目标改为**域名**（HTTP CONNECT / SOCKS5 ATYP DOMAINNAME / HTTP 隧道），让可信代理在自己的网络里解析真实地址；本机 `assertPublicHttpTarget` 的公网校验仍保留，内网/rebinding 域名依旧被拒（SSRF 核心保护不丢）。
+- 实测：纽约时报正文 4.2s/580 字、BBC 1.8s/1899 字，均 Readability 提取正常。
+- 更新 `test-proxy.cjs` / `test-fixes.cjs` 的 CONNECT 目标断言（IP→域名），新增 `test/proxy-hostname.test.cjs`（2 项）。
+
+### 融合第六步：CMS 卡片抽取（JSON-LD 小块）
+
 ### 融合第六步：CMS 卡片抽取（JSON-LD 小块）
 - 新增 `lib/cms-cards.cjs`：从网页 `<script type="application/ld+json">` 里找 schema.org ItemList，规范化成 info-flow 卡片（标题/链接/图片/日期/作者/摘要），相对 URL 绝对化、按 URL 去重；纯解析、不执行远端代码、自行实现不复制 AGPL 代码。
 - 后端路由 `api/cms/cards?url=`（复用 requestPublic + SSRF 防护）；reader 新增 `extractSiteCards`。

@@ -234,7 +234,9 @@ async function main() {
       console.log('SOCKS5 username/password auth ok');
     }
 
-    // 4. SSRF through SOCKS5: the proxy gets the locally validated IP (ATYP 0x01), not the host name.
+    // 4. SSRF through SOCKS5: the proxy receives the host name (ATYP 0x03) so it can resolve with
+    // its own DNS. Pinning a locally-resolved IP breaks foreign sites when local DNS is poisoned.
+    // The local public-address check still runs (verified below: rebind/mixed domains are refused).
     {
       const socks = await startSocks({ forwardPort: target.port });
       servers.push(socks.server);
@@ -242,7 +244,7 @@ async function main() {
       dirs.push(dir);
       const ok = await reader.getArticle('http://feed.example-public.test/pinned');
       assert.ok(!ok.message, ok.message);
-      assert.deepStrictEqual(socks.log[0], { atyp: 0x01, host: '93.184.216.34', port: 80 }, 'SOCKS5 must CONNECT to the validated IPv4 address');
+      assert.deepStrictEqual(socks.log[0], { atyp: 0x03, host: 'feed.example-public.test', port: 80 }, 'SOCKS5 must CONNECT to the hostname so the proxy resolves it');
       assert.strictEqual(target.seen.at(-1).host, 'feed.example-public.test', 'Host header keeps the site name');
 
       for (const name of ['rebind.example-public.test', 'mixed.example-public.test']) {
@@ -262,7 +264,7 @@ async function main() {
       console.log('SOCKS5 SSRF pinning ok');
     }
 
-    // 5. SOCKS5 + HTTPS: tunnel opened to the IP, TLS SNI still carries the original host name.
+    // 5. SOCKS5 + HTTPS: tunnel opened to the hostname (proxy resolves), TLS SNI carries the same host.
     {
       const sni = await startSniCapture();
       servers.push(sni.server);
@@ -271,13 +273,14 @@ async function main() {
       const { reader, dir } = loadReader({ upstreamProxy: 'socks5://127.0.0.1:' + socks.port });
       dirs.push(dir);
       await reader.getArticle('https://feed.example-public.test/tls');
-      assert.deepStrictEqual(socks.log[0], { atyp: 0x01, host: '93.184.216.34', port: 443 });
+      assert.deepStrictEqual(socks.log[0], { atyp: 0x03, host: 'feed.example-public.test', port: 443 });
       assert.strictEqual(sni.names[0], 'feed.example-public.test', 'SNI must keep the host name');
-      console.log('SOCKS5 HTTPS pinning + SNI ok');
+      console.log('SOCKS5 HTTPS hostname + SNI ok');
     }
 
-    // 6. SSRF through an HTTP proxy: plain HTTP is tunnelled with CONNECT <ip>:80 (Host header intact),
-    //    HTTPS with CONNECT <ip>:443 (SNI intact); rebinding answers never reach the proxy.
+    // 6. Through an HTTP proxy: CONNECT <hostname>:port so the proxy resolves it (poisoned local DNS
+    //    otherwise blackholes TLS); Host/SNI still carry the hostname; rebinding answers are blocked
+    //    by the local public-address check before anything reaches the proxy.
     {
       const proxy = await startHttpConnectProxy({ forwardPort: target.port });
       servers.push(proxy.server);
@@ -285,7 +288,7 @@ async function main() {
       dirs.push(dir);
       const ok = await reader.getArticle('http://feed.example-public.test/via-http-proxy');
       assert.ok(!ok.message, ok.message);
-      assert.deepStrictEqual(proxy.log, [{ connect: '93.184.216.34:80' }]);
+      assert.deepStrictEqual(proxy.log, [{ connect: 'feed.example-public.test:80' }]);
       assert.strictEqual(target.seen.at(-1).host, 'feed.example-public.test');
       const blocked = await reader.getArticle('http://rebind.example-public.test/x');
       assert.ok(/非公网/.test(blocked.message), blocked.message);
@@ -298,9 +301,9 @@ async function main() {
       const loaded = loadReader({ upstreamProxy: 'http://127.0.0.1:' + tlsProxy.port });
       dirs.push(loaded.dir);
       await loaded.reader.getArticle('https://feed.example-public.test/tls');
-      assert.deepStrictEqual(tlsProxy.log, [{ connect: '93.184.216.34:443' }]);
+      assert.deepStrictEqual(tlsProxy.log, [{ connect: 'feed.example-public.test:443' }]);
       assert.strictEqual(sni.names[0], 'feed.example-public.test');
-      console.log('HTTP proxy SSRF pinning (CONNECT to IP, Host/SNI preserved) ok');
+      console.log('HTTP proxy hostname CONNECT (Host/SNI preserved) ok');
     }
 
     console.log('proxy checks passed');
