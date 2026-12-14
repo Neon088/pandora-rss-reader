@@ -23,7 +23,7 @@ var store = (function(){
 })();
 var esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Build stamp + visible error surface: a broken script must say so, never look like dead buttons. */
-var RR_BUILD='20261215-24';
+var RR_BUILD='20261215-25';
 try{window.RR_BUILD=RR_BUILD;console.log('[rss-reader] build '+RR_BUILD);}catch(e){}
 window.addEventListener('error',function(e){
   try{
@@ -450,12 +450,102 @@ function listDesc(it){
   if(!zh)return '<div class="rd">'+esc(en)+'</div>';
   return '<div class="rd zh">'+esc(zh)+'</div><div class="rd en">'+esc(en)+'</div>';
 }
+/* ===== 端侧本地推荐（Backendless，纯前端计算） =====
+   按已读/收藏文章的标题与描述建画像，对当前汇总的文章重排：内容相似度 + 信源亲和度 +
+   新鲜度，再对同一信源做贪心打散防止刷屏。所有数据都是本地已有的，不联网、不上传。 */
+var RECO_MIN_READ=5, RECO_LIMIT=120, RECO_SUMMARY_CLIP=240;
+var RECO_W_CONTENT=0.55, RECO_W_SOURCE=0.2, RECO_W_FRESH=0.25, RECO_FRESH_TAU=36*3600*1000, RECO_SPREAD=0.82;
+function recoTokens(text){
+  var s=String(text||'').toLowerCase();
+  var out=[];
+  var cjk=s.match(/[\u3400-\u9fff]+/g)||[];
+  cjk.forEach(function(run){
+    if(run.length===1){out.push(run);}
+    else{for(var i=0;i<run.length-1;i++)out.push(run.slice(i,i+2));}
+  });
+  var words=s.match(/[a-z][a-z0-9]+/g)||[];
+  words.forEach(function(w){out.push(w.slice(0,24));});
+  return out;
+}
+function recoBuildProfile(docs){
+  var termWeights={},sourceAffinity={},n=0;
+  (docs||[]).slice(-200).forEach(function(d){
+    n++;
+    var sid=String(d.sourceId||''),weight=d._later?1.5:1;
+    var toks=recoTokens((d.title||'')+' '+(d.desc||''));
+    var counts={};
+    toks.forEach(function(t){counts[t]=(counts[t]||0)+1;});
+    var total=toks.length||1;
+    Object.keys(counts).forEach(function(t){termWeights[t]=(termWeights[t]||0)+(counts[t]/total)*weight;});
+    if(sid)sourceAffinity[sid]=(sourceAffinity[sid]||0)+weight;
+  });
+  var maxAff=Math.max(1,Object.keys(sourceAffinity).reduce(function(m,k){return Math.max(m,sourceAffinity[k]);},0));
+  Object.keys(sourceAffinity).forEach(function(k){sourceAffinity[k]=sourceAffinity[k]/maxAff;});
+  var maxTerm=Math.max(1,Object.keys(termWeights).reduce(function(m,k){return Math.max(m,termWeights[k]);},0));
+  Object.keys(termWeights).forEach(function(k){termWeights[k]=termWeights[k]/maxTerm;});
+  return {terms:termWeights,sources:sourceAffinity,readCount:n};
+}
+function rankRecommendations(articles,readKeys,starredKeys){
+  var byKey={};
+  (articles||[]).forEach(function(a){byKey[keyOf(a)]=a;});
+  var readSet={},starSet={};
+  (readKeys||[]).forEach(function(k){readSet[k]=1;});
+  (starredKeys||[]).forEach(function(k){starSet[k]=1;});
+  var history=[];
+  Object.keys(readSet).forEach(function(k){var a=byKey[k];if(a)history.push(Object.assign({},a,{_later:false}));});
+  Object.keys(starSet).forEach(function(k){var a=byKey[k];if(a)history.push(Object.assign({},a,{_later:true}));});
+  var profile=recoBuildProfile(history);
+  var candidates=(articles||[]).filter(function(a){var k=keyOf(a);return !readSet[k]&&!starSet[k];});
+  if(profile.readCount<RECO_MIN_READ||!candidates.length){
+    return candidates.slice().sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''));}).slice(0,RECO_LIMIT);
+  }
+  var N=candidates.length,df={};
+  candidates.forEach(function(a){
+    var seen={};
+    recoTokens((a.title||'')+' '+String(a.desc||'').slice(0,RECO_SUMMARY_CLIP)).forEach(function(t){seen[t]=1;});
+    Object.keys(seen).forEach(function(t){df[t]=(df[t]||0)+1;});
+  });
+  var scored=candidates.map(function(a){
+    var toks=recoTokens((a.title||'')+' '+String(a.desc||'').slice(0,RECO_SUMMARY_CLIP));
+    var seen={};toks.forEach(function(t){seen[t]=1;});
+    var dot=0,na=0,nb=0;
+    Object.keys(seen).forEach(function(t){
+      var idf=Math.log(1+N/(1+(df[t]||0)));
+      var w=(profile.terms[t]||0)*idf;dot+=w;na+=idf*idf;
+    });
+    Object.keys(profile.terms).forEach(function(t){nb+=(profile.terms[t]||0)*(profile.terms[t]||0);});
+    var content=(dot&&na&&nb)?dot/(Math.sqrt(na)*Math.sqrt(nb)):0;
+    var aff=profile.sources[String(a.sourceId||'')]||0;
+    var ts=Date.parse(a.date||'');
+    var fresh=isFinite(ts)?Math.exp(-(Date.now()-ts)/RECO_FRESH_TAU):0;
+    return {a:a,score:RECO_W_CONTENT*content+RECO_W_SOURCE*aff+RECO_W_FRESH*fresh,sid:String(a.sourceId||'')};
+  });
+  scored.sort(function(x,y){return y.score-x.score;});
+  var perSource={},out=[];
+  for(var i=0;i<scored.length&&out.length<RECO_LIMIT;i++){
+    var s=scored[i],k=perSource[s.sid]||0;
+    if(s.score*Math.pow(RECO_SPREAD,k)>0){out.push(s.a);perSource[s.sid]=k+1;}
+  }
+  return out;
+}
 /* ===== 列表渲染：visible/renderNav/renderList/rowHTML ===== */
 function visible(){
   var a=(S.expanded?S.expandedItems:S.items).slice();
   if(S.feed==='starred')a=a.filter(function(x){return S.starred.has(keyOf(x));});
   if(S.feed==='unread')a=a.filter(function(x){return !S.read.has(keyOf(x));});
+  if(S.feed==='recommended'){
+    var ranked=rankRecommendations(S.items,S.read,S.starred);
+    var order={};ranked.forEach(function(x,i){order[keyOf(x)]=i;});
+    a.sort(function(x,y){
+      var ix=order[keyOf(x)],iy=order[keyOf(y)];
+      if(ix===undefined&&iy===undefined)return 0;
+      if(ix===undefined)return 1;
+      if(iy===undefined)return -1;
+      return ix-iy;
+    });
+  }
   if(S.query){var q=S.query.toLowerCase();a=a.filter(function(x){return ((x.title||'')+' '+(x.desc||'')+' '+(x.descZh||'')+' '+(x.lang||'')+' '+(x.group||'')+' '+(x.sourceName||'')).toLowerCase().indexOf(q)>=0;});}
+  if(S.feed==='recommended')return a; /* keep the recommendation order (search filter already applied) */
   if(S.expanded){
     if(S.sort==='title')a.sort(function(x,y){return (x.title||'').localeCompare(y.title||'');});
     else if(S.sort==='new')a.sort(function(x,y){return (y.date||'').localeCompare(x.date||'')||((x.rank||0)-(y.rank||0));});
@@ -586,15 +676,16 @@ function renderList(){
   $('#cntAll').textContent=countItems.length;
   $('#cntStar').textContent=countItems.filter(function(x){return S.starred.has(keyOf(x));}).length;
   $('#cntUnread').textContent=countItems.filter(function(x){return !S.read.has(keyOf(x));}).length;
+  $('#cntReco').textContent=rankRecommendations(countItems,S.read,S.starred).length;
   if(!a.length){
     if(!S.sources.length){
       box.innerHTML='<div class="empty"><b>还没有订阅源</b><br>添加一个 RSS 地址或 RSSHub 路由，就可以开始阅读。<br><button class="btn primary" id="emptyAddSource">添加订阅源</button></div>';
       var addButton=$('#emptyAddSource');if(addButton)addButton.onclick=openModal;
       return;
     }
-    var msg=S.warning&&!S.offline
+    var msg=(S.warning&&!S.offline)
       ? '<b>该源暂时无法加载</b>'+esc(S.warning)+'<br>点顶栏 ⟳ 重试，或换一个源'
-      : '<b>没有匹配的条目</b>试试清空搜索或切换筛选';
+      : (S.feed==='recommended'?'<b>暂无推荐</b>推荐根据你的阅读习惯生成，先在「全部」里读几篇文章吧':'<b>没有匹配的条目</b>试试清空搜索或切换筛选');
     box.innerHTML='<div class="empty">'+msg+'</div>';return;
   }
   if(S.idx<0)S.idx=0;
@@ -2339,8 +2430,8 @@ function bind(){
     if(feed===S.feed)return;
     S.feed=feed;S.idx=0;
     renderNav();
-    setChannelName(feed==='all'?(curSrc()?curSrc().name:'全部订阅'):(feed==='starred'?'全部订阅 · 收藏':'全部订阅 · 未读'));
-    setHealth(true,'正在加载'+(feed==='starred'?'收藏':feed==='unread'?'未读':'当前源')+'…');
+    setChannelName(feed==='all'?(curSrc()?curSrc().name:'全部订阅'):(feed==='starred'?'全部订阅 · 收藏':feed==='unread'?'全部订阅 · 未读':feed==='recommended'?'为你推荐':'全部订阅'));
+    setHealth(true,'正在加载'+(feed==='starred'?'收藏':feed==='unread'?'未读':feed==='recommended'?'推荐':'当前源')+'…');
     var box=$('#list');if(box)box.innerHTML='<div class="empty"><b>正在加载…</b>请稍候</div>';
     if(feed==='all')loadFeed(false);else loadGlobalView(false);
   };});
