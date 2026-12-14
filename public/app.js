@@ -658,7 +658,57 @@ function renderNav(){
       var item=nameEl&&nameEl.closest('.src-item');
       if(item&&item.getAttribute('data-src')){e.preventDefault();renameSourceInline(item.getAttribute('data-src'));}
     });
+    /* Drag & drop reordering. The array order of S.sources is the display order; after a drop we
+       PUT the new id order to the backend so it survives restarts. */
+    var dragSrcId=null;
+    nav.addEventListener('dragstart',function(e){
+      var item=e.target.closest&&e.target.closest('.src-item');
+      if(!item)return;
+      dragSrcId=item.getAttribute('data-src');
+      item.classList.add('dragging');
+      try{e.dataTransfer.setData('text/plain',dragSrcId);e.dataTransfer.effectAllowed='move';}catch(err){}
+    });
+    nav.addEventListener('dragend',function(e){
+      dragSrcId=null;
+      $$('#sourceNav .src-item').forEach(function(el){el.classList.remove('dragging','drop-before','drop-after');});
+    });
+    nav.addEventListener('dragover',function(e){
+      var item=e.target.closest&&e.target.closest('.src-item');
+      if(!item||!dragSrcId)return;
+      e.preventDefault();
+      try{e.dataTransfer.dropEffect='move';}catch(err){}
+      var rect=item.getBoundingClientRect();
+      var before=(e.clientY-rect.top)<rect.height/2;
+      $$('#sourceNav .src-item').forEach(function(el){el.classList.remove('drop-before','drop-after');});
+      item.classList.add(before?'drop-before':'drop-after');
+    });
+    nav.addEventListener('dragleave',function(e){
+      var item=e.target.closest&&e.target.closest('.src-item');
+      if(item)item.classList.remove('drop-before','drop-after');
+    });
+    nav.addEventListener('drop',function(e){
+      var item=e.target.closest&&e.target.closest('.src-item');
+      if(!item||!dragSrcId)return;
+      e.preventDefault();
+      var targetId=item.getAttribute('data-src');
+      var rect=item.getBoundingClientRect();
+      var before=(e.clientY-rect.top)<rect.height/2;
+      item.classList.remove('drop-before','drop-after');
+      if(targetId===dragSrcId)return;
+      /* Build the new order: remove the dragged source, insert before/after the target. */
+      var ids=S.sources.map(function(s){return s.id;}).filter(function(id){return id!==dragSrcId;});
+      var targetIdx=ids.indexOf(targetId);
+      if(targetIdx<0)return;
+      ids.splice(before?targetIdx:targetIdx+1,0,dragSrcId);
+      S.sources=ids.map(function(id){return srcById(id);}).filter(Boolean);
+      save();renderNav();renderChannelPop();
+      api('/api/sources/order',{method:'PUT',body:JSON.stringify({ids:ids})}).catch(function(err){toast('排序保存失败：'+err.message);});
+      dragSrcId=null;
+    });
+    /* Make every source row draggable (set here so re-renders stay in sync). */
+    nav._makeDraggable=function(){$$('#sourceNav .src-item').forEach(function(el){el.draggable=true;});};
   }
+  if(nav._makeDraggable)nav._makeDraggable();
 }
 /* Channel switcher popup removed; source switching lives in the sidebar. */
 function renderChannelPop(){}

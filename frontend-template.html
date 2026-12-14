@@ -46,6 +46,11 @@
 .src-item:hover .src-del{margin-left:0}
 .src-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .src-rename-input{flex:1;min-width:0;font:inherit;font-weight:inherit;color:var(--text);background:var(--bg);border:1px solid var(--accent);border-radius:4px;padding:1px 4px;outline:none}
+/* Drag & drop reordering feedback */
+.src-item[draggable="true"]{cursor:grab}
+.src-item.dragging{opacity:.4}
+.src-item.drop-before{box-shadow:inset 0 2px 0 var(--accent)}
+.src-item.drop-after{box-shadow:inset 0 -2px 0 var(--accent)}
 .side-add{
   display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 10px;margin-top:8px;
   border:1px solid var(--accent);border-radius:8px;font-size:12.5px;font-weight:600;

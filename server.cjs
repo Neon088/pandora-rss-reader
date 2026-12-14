@@ -143,6 +143,7 @@ module.exports = {
     return sourceManager.loadSource(source, true);
   },
   updateSource: sourceManager.updateReaderSource,
+  reorderSources: sourceManager.reorderReaderSources,
   loadFeed: sourceManager.loadReaderFeed,
   getReadme: readme.loadReaderReadme,
   searchCatalog: catalog.search,
