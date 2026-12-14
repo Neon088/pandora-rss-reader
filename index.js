@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url)
 const PACKAGE_DIR = fileURLToPath(new URL('.', import.meta.url))
 const PUBLIC_DIR = join(PACKAGE_DIR, 'public')
 const API_PREFIX = '/api/pandora-rss-reader'
-const PANEL_BUILD = '20261215-32'
+const PANEL_BUILD = '20261215-33'
 
 export const inject = ['webServer']
 

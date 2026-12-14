@@ -23,7 +23,7 @@ var store = (function(){
 })();
 var esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Build stamp + visible error surface: a broken script must say so, never look like dead buttons. */
-var RR_BUILD='20261215-32';
+var RR_BUILD='20261215-33';
 try{window.RR_BUILD=RR_BUILD;console.log('[rss-reader] build '+RR_BUILD);}catch(e){}
 window.addEventListener('error',function(e){
   try{
@@ -1205,6 +1205,23 @@ async function getCurrentTranslationSource(current){
   if(!source&&current&&current.owner&&current.name){
     try{var readme=await api('/api/readme?owner='+encodeURIComponent(current.owner)+'&repo='+encodeURIComponent(current.name));source=String(readme.text||'');currentReadmeText=source;isReadme=!!source;}
     catch(e){source='';}
+  }
+  /* Prefer the fetched full article over the feed's short description: most RSS feeds only carry a
+     one-line summary in `desc`, so translating that yielded a single sentence while the reader showed
+     the full body. Use the already-fetched full text when available, else fetch it once. */
+  if(!source&&current&&!isHackerNewsItem(current)){
+    var artUrl=String(current.url||current.link||'');
+    if(/^https?:\/\//i.test(artUrl)){
+      var cachedArt=fullArticleCache[artUrl];
+      if(cachedArt&&(cachedArt.html||cachedArt.text))source=String(cachedArt.html||cachedArt.text);
+      else{
+        try{
+          var fetched=await api('/api/article?url='+encodeURIComponent(artUrl));
+          fullArticleCache[artUrl]=fetched;
+          if(fetched&&(fetched.html||fetched.text))source=String(fetched.html||fetched.text);
+        }catch(e){}
+      }
+    }
   }
   if(!source)source=current.content||current['content:encoded']||current.desc||current.description||current.summary||current.descEn||'';
   if(!source)source=current.title||current.name||'';
