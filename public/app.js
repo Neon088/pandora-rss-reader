@@ -23,7 +23,7 @@ var store = (function(){
 })();
 var esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Build stamp + visible error surface: a broken script must say so, never look like dead buttons. */
-var RR_BUILD='20261215-34';
+var RR_BUILD='20261215-35';
 try{window.RR_BUILD=RR_BUILD;console.log('[rss-reader] build '+RR_BUILD);}catch(e){}
 window.addEventListener('error',function(e){
   try{
@@ -2789,6 +2789,14 @@ async function boot(){
     setHealth(false,'后端不可用 · 离线快照');renderAll();
     toast('后端未连接：' + e.message);
   }
+}
+/* Register Service Worker for PWA offline support. */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('/sw.js').then(function(reg){
+      console.log('[PWA] Service Worker registered:',reg.scope);
+    }).catch(function(err){console.warn('[PWA] SW registration failed:',err);});
+  });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
