@@ -3,13 +3,18 @@
  * Calls the local Pandora RSS Reader API to discover feeds or extract JSON-LD cards.
  */
 
-/* Server address: configurable via chrome.storage.sync, defaults to standalone mode port.
-   In DSH plugin mode the reader runs on the host's webServer port (not 8790), so users may need
-   to update this in the extension's storage or via the options page (future enhancement). */
+/* Server address: configurable via chrome.storage.local (sync requires Chrome sign-in which may not
+   be available; local works offline and doesn't depend on account state). Defaults to standalone port. */
 let PANDORA_BASE = 'http://127.0.0.1:8790';
-chrome.storage.sync.get(['pandoraBase'], (result) => {
-  if (result.pandoraBase) PANDORA_BASE = result.pandoraBase;
-});
+try {
+  chrome.storage.local.get(['pandoraBase'], (result) => {
+    if (result && result.pandoraBase) PANDORA_BASE = result.pandoraBase;
+  });
+} catch (e) {
+  console.warn('[Pandora RSS] storage.local unavailable, using default:', e);
+}
+
+console.log('[Pandora RSS] Service Worker started, PANDORA_BASE =', PANDORA_BASE);
 
 /* Create context menu on install. */
 chrome.runtime.onInstalled.addListener(() => {
