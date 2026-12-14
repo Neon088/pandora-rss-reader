@@ -86,7 +86,7 @@ function staticAudit() {
     'Promise', 'Error', 'URL', 'URLSearchParams', 'DOMParser', 'Blob', 'FormData', 'fetch', 'setTimeout',
     'clearTimeout', 'setInterval', 'clearInterval', 'parseInt', 'parseFloat', 'isNaN', 'isFinite', 'encodeURIComponent',
     'decodeURIComponent', 'encodeURI', 'decodeURI', 'requestAnimationFrame', 'cancelAnimationFrame',
-    'structuredClone', 'queueMicrotask', 'ResizeObserver', 'MutationObserver',
+    'structuredClone', 'queueMicrotask', 'ResizeObserver', 'MutationObserver', 'AbortController',
     'IntersectionObserver', 'localStorage', 'sessionStorage', 'console', 'window', 'document', 'location', 'navigator',
     'history', 'customElements', 'HTMLElement', 'Node', 'Element', 'Event', 'CustomEvent', 'requestIdleCallback'
   ]);

@@ -23,7 +23,7 @@ var store = (function(){
 })();
 var esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Build stamp + visible error surface: a broken script must say so, never look like dead buttons. */
-var RR_BUILD='20261215-25';
+var RR_BUILD='20261215-26';
 try{window.RR_BUILD=RR_BUILD;console.log('[rss-reader] build '+RR_BUILD);}catch(e){}
 window.addEventListener('error',function(e){
   try{
@@ -112,9 +112,17 @@ function updateTodayDate(){
 async function api(p,opt){
   var runtime=window.__RSS_READER__||{};
   var options=Object.assign({},opt||{});
+  var timeoutMs=options.timeout;delete options.timeout;
   options.headers=Object.assign({'Content-Type':'application/json'},options.headers||{});
   if(runtime.token)options.headers['x-pandora-rss-reader-token']=runtime.token;
-  var r=await fetch((runtime.base||'')+p,options);
+  var controller=null,timer=null;
+  if(timeoutMs&&typeof AbortController!=='undefined'){
+    controller=new AbortController();options.signal=controller.signal;
+    timer=setTimeout(function(){controller.abort();},timeoutMs);
+  }
+  var r;
+  try{r=await fetch((runtime.base||'')+p,options);}
+  finally{if(timer)clearTimeout(timer);}
   if(r.status===401){
     /* The Host token rotates whenever DSH restarts: refresh the page to pick up a new one. */
     if(!api._reloaded&&!api._probing){
@@ -1058,14 +1066,24 @@ function loadFullArticle(it){
       bindImageFallback(box);
       if(tag)tag.textContent='全文';
     }else{
-      excerptFallback();
-      if(tag)tag.textContent='原文摘要';
+      /* Never leave the "正在抓取全文…" placeholder on screen: if extraction failed, explain why
+         and always offer a direct link, even when the feed entry has no description to fall back to. */
+      var ex=itemDesc(it);
+      var note=(d&&d.message)?'<div class="empty">'+esc(d.message)+'</div>':'';
+      var link=(/^https?:/i.test(url))?'<p><a href="'+esc(url)+'" target="_blank" rel="noopener">打开原文 ↗</a></p>':'';
+      box.innerHTML=note+(ex?'<div class="repo-desc">'+descParagraphs(ex)+'</div>':'')+link;
+      if(!ex&&!note&&!link)box.innerHTML='<div class="empty">该文章没有可提取的正文。</div>';
+      if(tag)tag.textContent=d&&d.message?'抓取失败':'原文摘要';
     }
   };
   if(fullArticleCache[key]){show(fullArticleCache[key]);return;}
   var seq=++fullArticleSeq;
   box.innerHTML='<div class="empty">正在从原文抓取全文…</div>';
-  api('/api/article?url='+encodeURIComponent(url)).then(function(d){fullArticleCache[key]=d;if(seq!==fullArticleSeq)return;show(d);}).catch(function(e){if(seq!==fullArticleSeq)return;show({message:'无法获取全文：'+e.message});});
+  /* Hard client-side timeout via api(): even if the host/backend never answers, the loading
+     placeholder must not spin forever. 20s comfortably covers the backend's own 12s fetch timeout. */
+  api('/api/article?url='+encodeURIComponent(url),{timeout:20000})
+    .then(function(d){fullArticleCache[key]=d;if(seq!==fullArticleSeq)return;show(d);})
+    .catch(function(e){if(seq!==fullArticleSeq)return;show({message:'无法获取全文：'+(/abort/i.test(e&&e.message)?'抓取超时':e.message)+'，请点击「打开原文」查看。'});});
 }
 function loadHackerNewsArticle(it){
   var box=$('#hnArticleBody');if(!box||!it)return;
