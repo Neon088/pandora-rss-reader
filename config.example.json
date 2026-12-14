@@ -2,6 +2,7 @@
   "port": 8790,
   "rsshubBase": "http://127.0.0.1:1200",
   "upstreamProxy": "",
+  "directDomestic": true,
   "githubToken": "",
   "translationProvider": "",
   "translationApiBase": "",

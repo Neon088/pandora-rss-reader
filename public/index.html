@@ -447,6 +447,8 @@
 .tab-pane.active{display:block}
 .cfg-row{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:13px}
 .cfg-row label{width:110px;flex:0 0 110px;color:var(--muted)}
+.cfg-row label.cfg-check{width:auto;flex:1;display:flex;align-items:center;gap:7px;cursor:pointer}
+.cfg-check input[type=checkbox]{flex:0 0 auto;width:auto;padding:0;accent-color:var(--accent)}
 .cfg-row input,.cfg-row select{flex:1;min-width:0;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:7px;padding:8px 10px;font-size:13px;outline:none}
 /* Textareas match the inputs above them (same flex sizing, so the same width) and
    are stretched by their own rows attribute; the user can drag the height but
@@ -942,6 +944,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
         <section class="cfg-section" aria-labelledby="cfgProxyTitle">
           <div class="cfg-section-head"><div><h4 id="cfgProxyTitle">上游代理</h4><p>抓取 RSSHub、GitHub 或文章正文失败时，可通过 HTTP 或 SOCKS5 代理访问外网；留空表示不使用代理。</p></div><span class="cfg-section-mark">可选</span></div>
           <div class="cfg-row"><label>代理地址</label><input id="cfgUpstreamProxy" placeholder="留空表示不使用代理，例如 http://127.0.0.1:7890 或 socks5://127.0.0.1:7891"></div>
+          <div class="cfg-row"><label>国内源直连</label><label class="cfg-check"><input type="checkbox" id="cfgDirectDomestic" checked> 中国大陆的订阅源绕过代理直连（更快）</label></div>
           <div class="cfg-note" id="cfgProxyResult"></div>
           <div class="cfg-actions cfg-section-actions"><button class="btn" id="cfgTestProxy" type="button">测试代理</button><button class="btn" id="cfgClearProxy" type="button">清除代理</button></div>
         </section>
@@ -1019,8 +1022,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="/static/vendor/marked.umd.js?v=20261215-22"></script>
-<script src="/static/vendor/purify.min.js?v=20261215-22"></script>
-<script src="/static/app.js?v=20261215-22"></script>
+<script src="/static/vendor/marked.umd.js?v=20261215-24"></script>
+<script src="/static/vendor/purify.min.js?v=20261215-24"></script>
+<script src="/static/app.js?v=20261215-24"></script>
 </body>
 </html>

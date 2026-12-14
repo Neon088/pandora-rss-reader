@@ -2,6 +2,14 @@
 
 ## Unreleased — 2026-12-15
 
+### 国内源直连（代理分流）
+- 新增 `directDomestic` 配置（默认开）：中国大陆的订阅源绕过上游代理直连，避免国内流量绕道海外代理的延迟；国外源仍走代理。仅影响 RSS 抓取（publicTarget），不影响翻译/AI 接口，不削弱 SSRF 防护（直连同样固定到校验过的 IP）。
+- 判断依据：解析出的 IP 归属（内置 APNIC 中国 IPv4 区间表 `cn-ip-ranges.json`，二分查找，离线零依赖）+ 已知国内域名/`.cn` 后缀。
+- 新增 `lib/net/cn-ip.cjs`、`tools/build-cn-ip-ranges.cjs`（构建期从 APNIC 生成区间表）、`test/cn-ip.test.cjs`、`test/domestic-route.test.cjs`。
+- 设置页 ⚙ → 后端 → 上游代理 增加「国内源直连」开关。
+
+### 精简设置页：移除旧的固定推荐源
+
 ### 精简设置页：移除旧的固定推荐源
 - 删除 `recommended-sources.json`（12 条手工精选）及其 `api/recommended` 路由、`getRecommended` 方法与前端 `loadRecommended`/`renderRecommended`/`subscribeRecommended` 逻辑。
 - 「推荐源」标签页更名为「订阅源目录」，只保留 3.9 万条可搜索目录；目录区新增自用的 `unsubscribeCatalogFeed`。

@@ -23,7 +23,7 @@ var store = (function(){
 })();
 var esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Build stamp + visible error surface: a broken script must say so, never look like dead buttons. */
-var RR_BUILD='20261215-22';
+var RR_BUILD='20261215-24';
 try{window.RR_BUILD=RR_BUILD;console.log('[rss-reader] build '+RR_BUILD);}catch(e){}
 window.addEventListener('error',function(e){
   try{
@@ -1992,6 +1992,7 @@ async function loadCfg(){
     $('#cfgUpstreamProxy').value='';
     $('#cfgUpstreamProxy').placeholder=c.hasUpstreamProxy?('已配置 '+(c.upstreamProxyHint||'代理')+'，留空表示不修改'):'留空表示不使用代理';
     $('#cfgCache').value=c.cacheMinutes||5;
+    if($('#cfgDirectDomestic'))$('#cfgDirectDomestic').checked=c.directDomestic!==false;
     $('#cfgToken').value='';
     $('#cfgToken').placeholder=c.hasToken?('已配置 '+c.tokenHint+'，留空表示不修改'):'留空表示不修改';
     var translationBase=String(c.translationApiBase||'').toLowerCase();
@@ -2042,6 +2043,7 @@ async function loadCfg(){
 }
 async function saveCfg(){
   var body={rsshubBase:$('#cfgRsshub').value.trim(),cacheMinutes:Number($('#cfgCache').value)||5};
+  body.directDomestic=!$('#cfgDirectDomestic')||$('#cfgDirectDomestic').checked;
   var upstreamProxy=$('#cfgUpstreamProxy').value.trim();
   if(upstreamProxy)body.upstreamProxy=upstreamProxy;
   var tk=$('#cfgToken').value.trim();
