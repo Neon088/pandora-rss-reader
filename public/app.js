@@ -23,7 +23,7 @@ var store = (function(){
 })();
 var esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Build stamp + visible error surface: a broken script must say so, never look like dead buttons. */
-var RR_BUILD='20261215-28';
+var RR_BUILD='20261215-29';
 try{window.RR_BUILD=RR_BUILD;console.log('[rss-reader] build '+RR_BUILD);}catch(e){}
 window.addEventListener('error',function(e){
   try{
@@ -1961,12 +1961,52 @@ function renderCfgSources(){
   $$('#cfgSrcList [data-ren]').forEach(function(b){b.onclick=function(){renameSource(b.dataset.ren);};});
   $$('#cfgSrcList [data-rm]').forEach(function(b){b.onclick=function(){delSource(b.dataset.rm);};});
 }
+/* ---- scene presets (one-click themed subscription bundles) ---- */
+async function loadPresets(){
+  var box=$('#presetGrid');if(!box)return;
+  try{
+    var r=await api('/api/presets');
+    var list=r.presets||[];
+    box.innerHTML=list.map(function(p){
+      return '<button class="preset-card" data-preset="'+esc(p.id)+'"><div class="pc-name">'+esc(p.name)+'</div>'+
+        '<div class="pc-desc">'+esc(p.desc)+'</div><div class="pc-cnt">约 '+p.available+' 个源可选</div></button>';
+    }).join('');
+    $$('#presetGrid [data-preset]').forEach(function(b){b.onclick=function(){showPresetFeeds(b.dataset.preset);};});
+  }catch(e){box.innerHTML='<div class="cfg-note">场景加载失败：'+esc(e.message)+'</div>';}
+}
+async function showPresetFeeds(presetId){
+  var status=$('#presetStatus'),list=$('#presetResultList');if(!list)return;
+  list.innerHTML='';if(status)status.textContent='正在读取「'+presetId+'」场景的源…';
+  try{
+    var r=await api('/api/presets/feeds?id='+encodeURIComponent(presetId)+'&perCategory=5');
+    var feeds=r.feeds||[];
+    if(status)status.textContent='场景「'+esc(r.name||presetId)+'」精选 '+feeds.length+' 个源，可一键订阅：';
+    var byUrl={};S.sources.forEach(function(s){if(s.url&&!byUrl[s.url])byUrl[s.url]=s;});
+    list.innerHTML=feeds.map(function(f,i){
+      var src=byUrl[f.url];
+      var act=src?'<span class="rec-cat">已订阅</span>':'<button class="btn primary" data-preset-sub="'+i+'">订阅</button>';
+      return '<div class="rec-item"><div class="rec-main"><div class="rec-name">'+esc(f.name)+'<span class="rec-cat">'+esc(f.category||'')+'</span></div>'+
+        '<div class="rec-url">'+esc(f.url)+'</div></div><div class="rec-act">'+act+'</div></div>';
+    }).join('');
+    $$('#presetResultList [data-preset-sub]').forEach(function(b){
+      b.onclick=async function(){
+        var f=feeds[Number(b.dataset.presetSub)];if(!f)return;
+        b.disabled=true;b.textContent='订阅中…';
+        try{
+          await api('/api/sources',{method:'POST',body:JSON.stringify({name:String(f.name||f.url).slice(0,60),type:'rss',url:f.url})});
+          await loadSourcesList();b.textContent='已订阅';b.disabled=true;toast('已订阅：'+f.name);
+        }catch(e){b.disabled=false;b.textContent='订阅';toast('订阅失败：'+e.message);}
+      };
+    });
+  }catch(e){if(status)status.textContent='读取场景失败：'+esc(e.message);}
+}
 /* ---- feed catalog (search the ~39k bundled feed directory on demand) ---- */
 var catState={q:'',language:'',category:'',offset:0,limit:20,total:0,inited:false};
 async function initCatalog(){
   if(catState.inited)return;
   catState.inited=true;
   bindCatalogUI();
+  loadPresets();
   try{
     var r=await api('/api/catalog/categories');
     var box=$('#catCats');if(!box)return;

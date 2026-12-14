@@ -763,6 +763,12 @@ html.focus-full .reader-inner{max-width:min(var(--measure),1100px)}
 .cat-search{display:flex;gap:6px;align-items:center;margin-bottom:8px}
 .cat-search input{flex:1;min-width:0}
 .cat-search select{width:auto;max-width:110px}
+.preset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.preset-card{border:1px solid var(--border);border-radius:9px;padding:10px 12px;cursor:pointer;background:var(--bg);text-align:left}
+.preset-card:hover{border-color:var(--accent)}
+.preset-card .pc-name{font-weight:600;color:var(--text);font-size:13px}
+.preset-card .pc-desc{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.4}
+.preset-card .pc-cnt{font-size:11px;color:var(--accent-text);margin-top:5px}
 .cat-cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .cat-chip{border:1px solid var(--border);background:var(--chip);color:var(--chip-text);border-radius:14px;padding:3px 10px;font-size:11px;cursor:pointer;white-space:nowrap}
 .cat-chip:hover{border-color:var(--accent)}
@@ -929,6 +935,11 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
       </div>
 
       <div class="tab-pane" data-pane="recommended">
+        <h4 style="margin:0 0 8px;font-size:13px">按场景一键订阅</h4>
+        <div class="preset-grid" id="presetGrid"><div class="cfg-note">正在加载场景…</div></div>
+        <div class="cfg-note" id="presetStatus" style="margin:6px 0"></div>
+        <div class="cfg-list" id="presetResultList"></div>
+        <h4 style="margin:18px 0 8px;font-size:13px">搜索订阅源目录</h4>
         <div class="cfg-note">收录约 3.9 万条公开 feed，可按名称或关键词搜索、按语言或分类筛选，一键订阅。搜索完全在本地完成。</div>
         <div class="cat-search">
           <input id="catQuery" placeholder="搜索名称或关键词，如：阮一峰、前端、github">
@@ -1031,8 +1042,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="/static/vendor/marked.umd.js?v=20261215-28"></script>
-<script src="/static/vendor/purify.min.js?v=20261215-28"></script>
-<script src="/static/app.js?v=20261215-28"></script>
+<script src="/static/vendor/marked.umd.js?v=20261215-29"></script>
+<script src="/static/vendor/purify.min.js?v=20261215-29"></script>
+<script src="/static/app.js?v=20261215-29"></script>
 </body>
 </html>

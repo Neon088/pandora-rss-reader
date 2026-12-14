@@ -43,6 +43,7 @@ const { createSourceManager } = require('./lib/sources.cjs');
 const { createTranslator } = require('./lib/translate.cjs');
 const { createSummarizer } = require('./lib/summarize.cjs');
 const { createCatalog } = require('./lib/catalog.cjs');
+const { createPresetService } = require('./lib/presets.cjs');
 const { createStandaloneServer } = require('./lib/standalone-server.cjs');
 
 const paths = resolvePaths(__dirname, process.env);
@@ -50,6 +51,8 @@ migrateLegacyStandaloneData(paths);
 
 /* Static feed catalog: read-only bundled data, loaded and indexed once. */
 const catalog = createCatalog(paths.CATALOG_FILE);
+/* Scene presets: curated category bundles over the same catalog. */
+const presets = createPresetService(paths.CATALOG_FILE);
 
 /* Late-bound collaborators: config needs source/cache counts for publicConfig(), and saving settings
    clears caches owned by modules created after it. */
@@ -139,6 +142,8 @@ module.exports = {
   searchCatalog: catalog.search,
   getCatalogCategories: catalog.categories,
   getCatalogStats: catalog.stats,
+  listPresets: presets.listPresets,
+  getPresetFeeds: presets.feedsForPreset,
   getGlossary: glossary.getGlossary,
   mergeGlossary: glossary.mergeGlossary,
   getArticle: fetchArticleText,

@@ -2,6 +2,14 @@
 
 ## Unreleased — 2026-12-15
 
+### 融合第五步：场景预设（8 套主题）
+- 新增 `lib/presets.cjs`：8 个场景（中国资讯/全球视野/财经商业/科技数码/AI 前沿/科学知识/深度人文/文体生活）映射到目录分类；`feedsForPreset()` 从目录按分类取源，中文优先、去重、每分类限量，返回可订阅条目。
+- 后端路由 `api/presets`、`api/presets/feeds`；reader 新增 `listPresets` / `getPresetFeeds`。
+- 订阅源目录标签页顶部新增场景卡片，点选后列出该场景精选源，可一键订阅。
+- 新增 `test/presets.test.cjs`（5 项）。端到端实测 8 场景均加载、AI 前沿返回中文 AI 源。
+
+### 融合第四步：OPML 导入导出 + feed 发现
+
 ### 融合第四步：OPML 导入导出 + feed 发现
 - 新增 `lib/opml.cjs`（自行实现，linkedom DOMParser 解析）：OPML 2.0 导入（嵌套 outline 还原为分类、按 URL 去重、按公网/凭据规则校验）与导出（按分类分组，跳过无通用 feed 地址的 GitHub/RSSHub 伪源）。
 - 新增 `lib/feed-discovery.cjs`：输入网址，读 `<link rel=alternate>` + 探测常见 feed 路径（/feed、/rss、/atom.xml…），SSRF 防护复用 requestPublic；RSSHub 规则只当声明不执行。
