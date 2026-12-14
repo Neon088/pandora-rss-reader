@@ -48,10 +48,25 @@ async function subscribeToSite(url) {
     console.log('[Pandora RSS] Discover result:', discoverData);
 
     if (discoverData.feeds && discoverData.feeds.length > 0) {
-      /* Found RSS feeds — show them in a notification or open the settings page. */
-      const feedNames = discoverData.feeds.map(f => f.title || f.url).join(', ');
-      showNotification(`发现 ${discoverData.feeds.length} 个源`, `已打开 Pandora RSS 设置页，请手动添加：${feedNames}`);
-      openPandoraSettings('recommended');
+      /* Found RSS feeds — subscribe to ALL of them automatically via POST /api/sources. */
+      console.log('[Pandora RSS] Subscribing to', discoverData.feeds.length, 'feeds...');
+      let added = 0, skipped = 0;
+      for (const feed of discoverData.feeds) {
+        try {
+          const res = await fetch(`${PANDORA_BASE}/api/sources`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: feed.title || feed.url, type: 'rss', url: feed.url })
+          });
+          if (res.ok) added++; else skipped++;
+        } catch (e) { skipped++; console.warn('[Pandora RSS] Failed to add feed:', feed.url, e); }
+      }
+      console.log('[Pandora RSS] Added:', added, 'Skipped:', skipped);
+      if (added > 0) {
+        showNotification(`已订阅 ${added} 个源`, `成功添加到 Pandora RSS Reader${skipped ? `（${skipped} 个跳过）` : ''}。打开阅读器查看。`);
+      } else {
+        showNotification('订阅失败', '所有源都无法添加，可能已存在或地址无效。');
+      }
       return;
     }
 
