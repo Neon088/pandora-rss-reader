@@ -3,7 +3,7 @@
   "name": "Pandora RSS Subscribe",
   "version": "1.0.0",
   "description": "One-click subscribe to RSS feeds and JSON-LD cards from any website into Pandora RSS Reader",
-  "permissions": ["contextMenus", "activeTab", "storage"],
+  "permissions": ["contextMenus", "activeTab", "storage", "notifications"],
   "host_permissions": ["http://*/*", "https://*/*"],
   "background": {
     "service_worker": "background.js"

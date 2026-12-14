@@ -39,10 +39,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
 /* Main subscription logic: try feed discovery first, fall back to JSON-LD cards. */
 async function subscribeToSite(url) {
+  console.log('[Pandora RSS] Starting subscription for:', url);
   try {
     /* Step 1: Try feed discovery via /api/discover */
+    console.log('[Pandora RSS] Calling /api/discover...');
     const discoverRes = await fetch(`${PANDORA_BASE}/api/discover?url=${encodeURIComponent(url)}`);
     const discoverData = await discoverRes.json();
+    console.log('[Pandora RSS] Discover result:', discoverData);
 
     if (discoverData.feeds && discoverData.feeds.length > 0) {
       /* Found RSS feeds — show them in a notification or open the settings page. */
@@ -53,8 +56,10 @@ async function subscribeToSite(url) {
     }
 
     /* Step 2: Fall back to JSON-LD card extraction. */
+    console.log('[Pandora RSS] No feeds found, trying /api/cms/cards...');
     const cardsRes = await fetch(`${PANDORA_BASE}/api/cms/cards?url=${encodeURIComponent(url)}`);
     const cardsData = await cardsRes.json();
+    console.log('[Pandora RSS] Cards result:', cardsData);
 
     if (cardsData.cards && cardsData.cards.length > 0) {
       showNotification(`提取到 ${cardsData.cards.length} 张卡片`, '该网站没有 RSS，但可通过 JSON-LD 查看信息流。已打开设置页。');
