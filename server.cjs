@@ -116,6 +116,7 @@ module.exports = {
   getCurrentItem: readingState.getCurrentItem,
   listSources: sourceManager.listSources,
   getConfig: configStore.publicConfig,
+  getInternalConfig: () => configStore.config,
   getTranslatedArticleKeys: translator.getTranslatedArticleKeys,
   getTranslationVariants: translator.getTranslationVariants,
   getTranslationVariant: translator.getTranslationVariant,
