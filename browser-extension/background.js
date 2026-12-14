@@ -62,12 +62,22 @@ async function subscribeToSite(url) {
       /* Found RSS feeds — subscribe to ALL of them automatically via POST /api/sources. */
       console.log('[Pandora RSS] Subscribing to', discoverData.feeds.length, 'feeds...');
       let added = 0, skipped = 0;
+      /* Get the page title from the current tab for a friendly display name.
+         Priority: page <title> > hostname > feed title. */
+      let pageTitle = '';
+      try {
+        const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+        if (tabs[0] && tabs[0].title) pageTitle = tabs[0].title.trim();
+      } catch (e) { console.warn('[Pandora RSS] Could not get tab title:', e); }
+
       for (const feed of discoverData.feeds) {
         try {
-          /* Use the site's hostname as a friendly default name instead of the raw feed title
-             (which is often generic like "Recent Entries"). Fall back to feed title if no hostname. */
-          let displayName = '';
-          try { displayName = new URL(url).hostname.replace(/^www\./, ''); } catch {}
+          /* Prefer the actual page title (e.g. "阮一峰的网络日志") over generic feed titles
+             like "Recent Entries". Fall back to hostname, then feed title. */
+          let displayName = pageTitle;
+          if (!displayName) {
+            try { displayName = new URL(url).hostname.replace(/^www\./, ''); } catch {}
+          }
           if (!displayName) displayName = feed.title || feed.url;
           const res = await fetch(`${PANDORA_BASE}/api/sources`, {
             method: 'POST',
