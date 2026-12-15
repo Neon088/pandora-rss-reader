@@ -138,7 +138,12 @@ function staticAudit() {
   check('有构建号与脚本错误可见化', /var RR_BUILD='/.test(js) && /addEventListener\('error'/.test(js));
   check('HN 正文优先用于翻译，不回退翻译 URL/标题', /if\(current&&isHackerNewsItem\(current\)\)/.test(js) && /Never fall through to title or URL as if it were article prose/.test(js));
   check('面板 iframe 使用构建号 URL', /PANEL_BUILD/.test(fs.readFileSync(path.join(ROOT, 'client.js'), 'utf8')) && /ui\?build=/.test(fs.readFileSync(path.join(ROOT, 'client.js'), 'utf8')));
-  check('/ui 注入带版本号的脚本地址', /app\.js\?v=\$\{PANEL_BUILD\}/.test(fs.readFileSync(path.join(ROOT, 'index.js'), 'utf8')));
+  /* The panel's script URL must carry a cache-busting stamp. It used to be the compile-time
+     PANEL_BUILD constant, which froze the URL for the whole Host lifetime and let the browser
+     keep serving a stale app.js after the file changed on disk; the stamp now comes from the
+     asset's mtime. Accept either form, but require a version parameter to be present. */
+  check('/ui 注入带版本号的脚本地址', /app\.js\?v=\$\{(?:PANEL_BUILD|assetStamp\('app\.js'\))\}/.test(fs.readFileSync(path.join(ROOT, 'index.js'), 'utf8')));
+  check('面板脚本按文件 mtime 击穿缓存（改完即生效，无需重启宿主）', /function assetStamp/.test(fs.readFileSync(path.join(ROOT, 'index.js'), 'utf8')) && /mtimeMs/.test(fs.readFileSync(path.join(ROOT, 'index.js'), 'utf8')));
   /* Regression: the /ui route must rewrite EVERY panel script to the host prefix.
      Vendor bundles (marked, DOMPurify) load before app.js; leaving them unprefixed
      made them 404 on the DSH host, so README rendering silently degraded to escaped
