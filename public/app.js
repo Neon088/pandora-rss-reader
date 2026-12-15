@@ -1063,13 +1063,13 @@ function applyTools(){
   var translate=$('#toolTranslate');if(translate)translate.textContent=tiny?'译':(small?'翻译':'翻译正文');
   var openTranslation=$('#toolOpenTranslation');
   if(openTranslation){
-/* ===== 阅读器主渲染：renderReader/contentPlan ===== */
     var trOpen=!!(document.querySelector('#translationPanel')&&!document.querySelector('#translationPanel').hidden);
     openTranslation.textContent=trOpen?(tiny?'关':(small?'关闭':'关闭译本')):(tiny?'译本':(small?'已有译本':'打开已有译本'));
     openTranslation.setAttribute('aria-pressed',trOpen?'true':'false');
   }
   var push=$('#pushToAiBtn');if(push)push.textContent=tiny?'AI':(small?'总结':'AI 总结');
 }
+/* ===== 阅读器主渲染：renderReader/contentPlan ===== */
 function fitTools(){try{applyTools();layoutFlow();}catch(e){}}
 function updateTools(it,label,isSingle){
   S.tools=it?{it:it,label:label,isSingle:isSingle}:null;
