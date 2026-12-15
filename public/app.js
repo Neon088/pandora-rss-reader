@@ -23,7 +23,7 @@ var store = (function(){
 })();
 var esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Build stamp + visible error surface: a broken script must say so, never look like dead buttons. */
-var RR_BUILD='20261215-46';
+var RR_BUILD='20261215-47';
 try{window.RR_BUILD=RR_BUILD;console.log('[rss-reader] build '+RR_BUILD);}catch(e){}
 window.addEventListener('error',function(e){
   try{
@@ -697,24 +697,29 @@ function renderNav(){
   }
   if(nav._makeDraggable)nav._makeDraggable();
 }
-/* Drag & drop: reorder within a level, move a source into a folder, or back to the top level. */
+/* Drag & drop: reorder within a level, move a source into a folder, or back to the top level.
+   The listeners sit on the whole sidebar (not just the source list) so that dropping a source on
+   any free space of the sidebar — below the list, next to the "视图" section — moves it back to
+   the top level. Dragging onto the source list itself is handled by the same handlers. */
 function bindNavDragAndDrop(nav){
+  var root=nav.closest('#sidebar')||nav;
   var dragSrcId=null;
   function clearMarks(){$$('#sourceNav .src-item, #sourceNav .folder-item').forEach(function(el){el.classList.remove('dragging','drop-before','drop-after','drop-into');});}
-  nav.addEventListener('dragstart',function(e){
+  root.addEventListener('dragstart',function(e){
     var item=e.target.closest&&e.target.closest('.src-item');
     if(!item)return;
     dragSrcId=item.getAttribute('data-src');
     item.classList.add('dragging');
     try{e.dataTransfer.setData('text/plain',dragSrcId);e.dataTransfer.effectAllowed='move';}catch(err){}
   });
-  nav.addEventListener('dragend',function(){dragSrcId=null;clearMarks();});
-  nav.addEventListener('dragover',function(e){
+  root.addEventListener('dragend',function(){dragSrcId=null;clearMarks();});
+  root.addEventListener('dragover',function(e){
     if(!dragSrcId)return;
     var folder=e.target.closest&&e.target.closest('.folder-item');
+    var inFolder=e.target.closest&&e.target.closest('.folder-children');
     var item=e.target.closest&&e.target.closest('.src-item');
-    if(!folder&&!item){
-      /* Dropped on empty space: allowed, and it means "move back to the top level". */
+    if(!folder&&!inFolder&&!item){
+      /* Free space of the sidebar: allowed, and it means "move back to the top level". */
       e.preventDefault();
       try{e.dataTransfer.dropEffect='move';}catch(err){}
       clearMarks();
@@ -724,21 +729,24 @@ function bindNavDragAndDrop(nav){
     try{e.dataTransfer.dropEffect='move';}catch(err){}
     clearMarks();
     if(folder){folder.classList.add('drop-into');return;}
+    if(inFolder&&!item)return; /* free space inside a folder: stays where it is */
     var rect=item.getBoundingClientRect();
     var before=(e.clientY-rect.top)<rect.height/2;
     item.classList.add(before?'drop-before':'drop-after');
   });
-  nav.addEventListener('drop',function(e){
+  root.addEventListener('drop',function(e){
     if(!dragSrcId)return;
     var folder=e.target.closest&&e.target.closest('.folder-item');
+    var inFolder=e.target.closest&&e.target.closest('.folder-children');
     var item=e.target.closest&&e.target.closest('.src-item');
     var src=srcById(dragSrcId);
     if(!src){dragSrcId=null;return;}
-    /* Dropped on empty space -> move back to the top level (no separate drop zone needed). */
+    /* Dropped on free space of the sidebar -> move back to the top level. Free space INSIDE a folder
+       keeps the source where it is (only its order changes, which the reorder branch handles). */
     if(!folder&&!item){
       e.preventDefault();
       clearMarks();
-      if(!src.folderId){dragSrcId=null;return;}
+      if(inFolder||!src.folderId){dragSrcId=null;return;}
       api('/api/sources/move',{method:'POST',body:JSON.stringify({id:src.id,folderId:''})}).then(function(r){
         var i=S.sources.findIndex(function(x){return x.id===src.id;});if(i>=0)S.sources[i]=Object.assign({},S.sources[i],r.source);
         save();renderNav();toast('已移出文件夹');

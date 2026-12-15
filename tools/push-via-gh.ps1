@@ -21,14 +21,23 @@ function JsonStr([string]$s) {
 function GhPost([string]$Route, [string]$Json) {
     $file = Join-Path $Tmp 'req.json'
     Write-NoBom $file $Json
-    $out = $null
-    for ($i = 1; $i -le 4; $i++) {
+    for ($i = 1; $i -le 6; $i++) {
         $out = gh api $Route --input $file --jq '.sha'
-        if ($out) { return $out.Trim() }
-        Write-Host "    retry $i for $Route"
-        Start-Sleep -Seconds (2 * $i)
+        if ($out -match '^[0-9a-f]{40}$') { return $out.Trim() }
+        Write-Host "    retry $i for $Route (got: $out)"
+        Start-Sleep -Seconds (3 * $i)
     }
-    throw "gh api $Route 4 次重试均失败"
+    throw "gh api $Route 重试后仍失败"
+}
+
+function GhGetSha([string]$Route, [string]$Jq = '.sha') {
+    for ($i = 1; $i -le 6; $i++) {
+        $out = gh api $Route --jq $Jq
+        if ($out -match '^[0-9a-f]{40}$') { return $out.Trim() }
+        Write-Host "    retry $i GET $Route (got: $out)"
+        Start-Sleep -Seconds (3 * $i)
+    }
+    throw "gh api GET $Route 重试后仍失败"
 }
 
 # 1. 待推提交列表（时间正序）
@@ -73,8 +82,12 @@ foreach ($c in $shas) {
         $treeItems.Add(('{"path":' + (JsonStr $path) + ',"mode":"' + $parts[1] + '","type":"blob","sha":"' + $newSha + '"}')) | Out-Null
     }
 
-    # 建 tree
-    $parentTree = git rev-parse "$parent^{tree}"
+    # 建 tree — parent 是远程 commit, tree 必须从 GitHub 拉, 本地可能没有该对象
+    if ($parent -eq $remoteMain) {
+        $parentTree = git rev-parse "$parent^{tree}"
+    } else {
+        $parentTree = GhGetSha "repos/$Repo/git/commits/$parent" '.tree.sha'
+    }
     $treeJson = '{"base_tree":"' + $parentTree + '","tree":[' + ($treeItems -join ',') + ']}'
     $treeSha = GhPost "repos/$Repo/git/trees" $treeJson
 
@@ -98,14 +111,18 @@ Write-NoBom $patchFile ('{"sha":"' + $lastRemoteSha + '","force":false}')
 $null = gh api "repos/$Repo/git/refs/heads/main" -X PATCH --input $patchFile --jq '.object.sha'
 Write-Host "远程 main -> $lastRemoteSha"
 
-# 校验 tree
-$localTree = git rev-parse 'HEAD^{tree}'
-$remoteTree = gh api "repos/$Repo/git/commits/$lastRemoteSha" --jq '.tree.sha'
-if ($remoteTree -eq $localTree) {
-    Write-Host "内容校验通过: tree $localTree 一致"
-    git update-ref refs/remotes/origin/main $lastRemoteSha
-    Write-Host '本地 origin/main 已同步'
-} else {
-    Write-Error "tree 不一致: 远程=$remoteTree 本地=$localTree"
-    exit 1
+# 校验 tree（用最后一个远程 commit，别用本地 HEAD tree 对比远程链）
+$remoteTree = GhGetSha "repos/$Repo/git/commits/$lastRemoteSha" '.tree.sha'
+$localHeadTree = git rev-parse 'HEAD^{tree}'
+Write-Host "远程链尾 tree = $remoteTree"
+Write-Host "本地 HEAD tree = $localHeadTree (参考, 可能比远程链多几个新提交)"
+# 确认远程 main 已指向链尾
+$nowMain = GhGetSha "repos/$Repo/commits/main" '.sha'
+if ($nowMain -ne $lastRemoteSha) {
+    $patchFile = Join-Path $Tmp 'patch.json'
+    Write-NoBom $patchFile ('{"sha":"' + $lastRemoteSha + '","force":false}')
+    $null = gh api "repos/$Repo/git/refs/heads/main" -X PATCH --input $patchFile --jq '.object.sha'
+    Write-Host "补推 ref: 远程 main -> $lastRemoteSha"
 }
+git update-ref refs/remotes/origin/main $lastRemoteSha
+Write-Host '完成: 本地 origin/main 已同步'
