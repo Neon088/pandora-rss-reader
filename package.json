@@ -55,7 +55,7 @@
     "test:all": "node --test test/fixes.test.cjs test/data.test.cjs test/proxy.test.cjs test/catalog.test.cjs test/cn-ip.test.cjs test/domestic-route.test.cjs test/recommend.test.cjs test/full-article.test.cjs test/fallback-direct.test.cjs test/decode.test.cjs test/readability.test.cjs test/http.test.cjs test/plugin.test.cjs test/ui.test.cjs",
     "lint": "eslint .",
     "audit": "node audit.cjs",
-    "build": "node build-frontend.cjs && node tools/split-app.cjs --write",
+    "build": "node build-frontend.cjs && node tools/split-app.cjs --write"
   },
   "dependencies": {
     "@mozilla/readability": "0.6.0",

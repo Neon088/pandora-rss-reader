@@ -958,11 +958,15 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
         <h4 style="margin:18px 0 8px;font-size:13px">添加订阅源</h4>
         <div class="cfg-row"><label>名称</label><input id="sName" placeholder="例如：HelloGitHub 月刊"></div>
         <div class="cfg-row"><label>类型</label><select id="sType">
-          <option value="rsshub">RSSHub 路由（本机实例）</option>
-          <option value="github">GitHub Trending（内置抓取，无需 token）</option>
-          <option value="hellogithub">HelloGitHub 月刊（直连官网）</option>
-          <option value="hellogithub-home">HelloGitHub 开源精选（官方 API）</option>
-          <option value="rss">任意 RSS / Atom 地址</option>
+          <optgroup label="通用源">
+            <option value="rss">任意 RSS / Atom 地址</option>
+            <option value="rsshub">RSSHub 路由（本机实例）</option>
+          </optgroup>
+          <optgroup label="本项目自带的特色源">
+            <option value="github">GitHub Trending（内置抓取，无需 token）</option>
+            <option value="hellogithub">HelloGitHub 月刊（直连官网）</option>
+            <option value="hellogithub-home">HelloGitHub 开源精选（官方 API）</option>
+          </optgroup>
         </select></div>
         <div class="cfg-row"><label id="sPathLabel">路由路径</label><input id="sPath" placeholder="/hellogithub/volume"></div>
         <div class="err" id="sErr"></div>

@@ -22,7 +22,7 @@
 
 ---
 
-## 截图之后：一句话讲清它是什么
+## 为什么选它
 
 大多数自托管阅读器要你自己找 feed 地址。这个把活儿干完了，还顺手修好了常见毛病：
 
@@ -50,23 +50,18 @@ node server.cjs
 
 ---
 
-## 原有文档
-
-以下为完整的中文文档（原 README 内容）。
-
----
-
 ## 功能概览
 
-- **五种订阅源**：GitHub Trending、HelloGitHub 月刊 / 开源精选、RSSHub 路由、任意 RSS 2.0 / Atom
+**通用能力**
+
+- **任意 RSS 2.0 / Atom**：标准 feed 直接加进来；**RSSHub 路由**也可（填本机 RSSHub 的路径）
 - **3.9 万条订阅源目录 + 8 套场景预设**：内置公开 feed 目录（本地搜索、中文优先、错字容忍），另有 8 套主题场景可一键批量订阅；支持 OPML 导入导出、按网址发现 feed，以及从网页 JSON-LD 抓卡片（没有 RSS 的网站也能看信息流）
 - **浏览器扩展**：Chrome/Firefox 扩展一键订阅当前网站（右键菜单/工具栏按钮/页面悬浮按钮），自动探测 RSS 或 JSON-LD
 
 ![源设置、OPML 按钮与网址发现](docs/screenshots/settings-sources.png)
+
 - **PWA 离线支持**：可安装到桌面/手机主屏，断网后仍能阅读已加载的文章
 - **Fever API 兼容**：Reeder、NetNewsWire、FeedMe 等移动端 App 可直接连接
-- **GitHub 条目直读项目 README**：marked（GFM）渲染 + DOMPurify 清洗，内嵌 HTML、图片、表格、代码块都支持；
-  README 里的中文 / 其它语言版本链接可点击后在阅读器内直接打开
 - **全文抓取**：摘要型 RSS 自动回源抓全文；正文用 Mozilla Readability 精确提取（去掉导航/页脚/分享栏），失败回退正则提取；Hacker News 条目经 HN API 补全后提取原文正文
 - **AI 正文翻译**：OpenAI 兼容 / 百度 / DeepL / Google Cloud Translation，多引擎多语言译本本地缓存
 - **术语表中文描述**：随榜单下发，前端不写死字典
@@ -74,6 +69,12 @@ node server.cjs
 - **阅读体验**：三栏可调布局、专注全屏、目录面板、逐项浏览、字号 / 行距 / 版心调节、浅深主题、键盘操作
 - **收藏 / 已读 / 未读**：状态落盘到后端，可与 agent 共用
 - **为你推荐（端侧本地）**：侧栏「推荐」视图按你的阅读习惯在本地重排文章——中文 bigram + 英文词频画像、IDF 相似度 + 信源亲和度 + 新鲜度打分、同源打散防刷屏。纯前端计算，不联网、不上传任何阅读记录；冷启动（阅读少于 5 篇）时按最新排序
+
+**本项目自带的特色源**（作者自己做的抓取，不依赖第三方服务）
+
+- **GitHub Trending**：直接解析 GitHub 趋势页（今日/本周/按语言），无需 token；抓不到时回退内置快照
+- **HelloGitHub 月刊 / 开源精选**：直连 HelloGitHub 官网与官方 API，带项目截图、中英双语描述与作者头像；官网抓不到时回退内置第 128 期快照
+- **GitHub 条目直读项目 README**：marked（GFM）渲染 + DOMPurify 清洗，内嵌 HTML、图片、表格、代码块都支持；README 里的中文 / 其它语言版本链接可点击后在阅读器内直接打开
 - **源分组与拖拽排序**：把订阅归进自建文件夹，拖动即可排序或移入/移出文件夹
 
 ## 独立运行模式（主用法）
@@ -187,13 +188,22 @@ Host 半边复用 DSH 自己的 `webServer` 挂载路由，不另开 RSS 端口�
 
 改完重启后端生效。
 
-### 五种源类型
+### 源类型
+
+设置页添加源时可选的类型，分两类：
+
+**本项目自带的特色源**（作者自己写的抓取，不依赖第三方服务）
 
 | type | 说明 | 填什么 |
 |---|---|---|
 | `github` | 后端直接抓 `github.com/trending` 并解析（**不需要 token**） | `/trending?since=daily`、`/trending?since=weekly`、`/trending/python?since=daily` |
 | `hellogithub` | **直连 HelloGitHub 官网**，从页面 `__NEXT_DATA__` 取月刊数据（**不依赖 RSSHub**），带项目截图和中英描述 | 留空自动抓最近 3 期，或填期号如 `128,127` |
 | `hellogithub-home` | **直连官方 API** `api.hellogithub.com/v1/` 取开源精选（**不依赖 RSSHub**），带作者头像、点击/评论数、语言和中英简介 | 留空取 2 页（40 个），或配置 `pages` |
+
+**通用源**
+
+| type | 说明 | 填什么 |
+|---|---|---|
 | `rsshub` | 可选地代理本机 RSSHub 路由 | 已安装 RSSHub 时填 `/hckrnews/10` 等；不需要 RSSHub 时选 `rss` 类型直连公开 feed |
 | `rss` | 任意 RSS 2.0 / Atom 地址 | 完整 URL，如 `https://hellogithub.com/rss` |
 
@@ -206,7 +216,7 @@ Host 半边复用 DSH 自己的 `webServer` 挂载路由，不另开 RSS 端口�
 
 后端对每个源缓存 5 分钟（可在 **⚙ → 后端** 里改），顶栏 `⟳` 会强制刷新。
 
-## README 原始说明
+## GitHub 条目直读项目 README
 
 GitHub 趋势榜这类条目，阅读区不再显示「内容速览」那套自动拼装的摘要，而是**直接抓项目自己的 README**：
 

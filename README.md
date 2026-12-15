@@ -56,14 +56,25 @@ Requires **Node.js 20+**. Runtime state lives in `~/.pandora-rss-reader/` (or `d
 
 ## What it does
 
+### Built-in source types (the author's own scrapers)
+
+- **GitHub Trending** — parses GitHub's trending page directly (daily / weekly / per-language), no token needed; falls back to a bundled snapshot if the page layout changes.
+- **HelloGitHub monthly issues / open-source picks** — talks to hellogithub.com and its official API directly, with project screenshots, bilingual descriptions and author avatars; falls back to a bundled issue snapshot when the site is unreachable.
+- **GitHub entries render the README** — markdown, images, tables and code blocks included, with language variants readable in place.
+
 ### Reading
 
 - **Full-text extraction** — summary-only feeds are fetched from the source and cleaned with Readability (navigation, footers and share bars removed).
-- **GitHub entries render the README** — markdown, images, tables and code blocks included, with language variants readable in place.
 - **Three-level cache with offline fallback** — browser → disk → memory; stale data is served while a background refresh runs.
 - **Translating** — OpenAI-compatible, Anthropic-compatible, Baidu, DeepL and Google Cloud Translation; translations are cached locally per article and language.
 - **Reading view** — three resizable panes, focus mode, outline panel, per-item browsing, adjustable font size / line height / measure, light and dark themes, keyboard navigation.
 - **Folders and drag-to-reorder** — group subscriptions into named folders, drag items between them, rename inline.
+
+### Sources you bring
+
+- **Any RSS 2.0 / Atom feed** — plus **RSSHub routes**, if you run RSSHub locally.
+- **A 39,000-feed directory** — 38,885 public feeds across 62 categories (2,497 of them Chinese), searchable offline with typo tolerance, plus 8 one-click scene presets.
+- **OPML import/export** — standard OPML 2.0, categories preserved.
 
 ### Finding things
 
@@ -72,7 +83,6 @@ Requires **Node.js 20+**. Runtime state lives in `~/.pandora-rss-reader/` (or `d
 - **Feed discovery** — point it at any site; it reads `<link rel="alternate">` and probes the usual paths.
 - **JSON-LD cards** — sites with no RSS at all are still readable through their structured data.
 - **Browser extension** — right-click any page (or use the toolbar button) to subscribe the site you're on.
-- **OPML import/export** — standard OPML 2.0, categories preserved.
 
 ### Connecting your phone
 
