@@ -23,7 +23,7 @@ var store = (function(){
 })();
 var esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Build stamp + visible error surface: a broken script must say so, never look like dead buttons. */
-var RR_BUILD='20261215-42';
+var RR_BUILD='20261215-43';
 try{window.RR_BUILD=RR_BUILD;console.log('[rss-reader] build '+RR_BUILD);}catch(e){}
 window.addEventListener('error',function(e){
   try{
@@ -2178,10 +2178,12 @@ function switchTab(tab){
 function renderCfgSources(){
   var box=$('#cfgSrcList'); if(!box)return;
   box.innerHTML=S.sources.map(function(s){
-    /* While renaming, the name in THIS row becomes an editable input and the button says 保存. */
+    /* While renaming, the name in THIS row becomes an editable input. The input lives INSIDE the
+       .nm span so that span keeps its flex:1 slot: the path text and the buttons stay at exactly
+       the same position, and the input itself is only as wide as the name needs. */
     var renaming=S.cfgRenamingId===s.id;
     var nameCell=renaming
-      ? '<input class="cfg-rename-input" id="cfgRename_'+esc(s.id)+'" type="text" value="'+esc(s.name)+'" maxlength="60" aria-label="订阅源名称">'
+      ? '<span class="nm"><input class="cfg-rename-input" id="cfgRename_'+esc(s.id)+'" type="text" value="'+esc(s.name)+'" size="'+Math.max(8,String(s.name||'').length+4)+'" maxlength="60" aria-label="订阅源名称"></span>'
       : '<span class="nm">'+esc(s.name)+'</span>';
     return '<div class="cfg-src"><span class="src-ic" style="background:'+esc(sourceColor(s.color))+'">'+esc(s.icon||'S')+'</span>'+
       nameCell+'<span class="ty">'+esc(s.type)+' · '+esc(s.path||s.url||'')+'</span>'+
