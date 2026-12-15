@@ -23,7 +23,7 @@ var store = (function(){
 })();
 var esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Build stamp + visible error surface: a broken script must say so, never look like dead buttons. */
-var RR_BUILD='20261215-47';
+var RR_BUILD='20261215-48';
 try{window.RR_BUILD=RR_BUILD;console.log('[rss-reader] build '+RR_BUILD);}catch(e){}
 window.addEventListener('error',function(e){
   try{
@@ -697,6 +697,18 @@ function renderNav(){
   }
   if(nav._makeDraggable)nav._makeDraggable();
 }
+/* Apply the server's updated source to the local list.
+   Object.assign alone is NOT enough: when a source leaves a folder the server drops the
+   `folderId` key entirely, and Object.assign keeps keys that are absent from the source
+   object — the stale folderId would survive and the item would keep rendering inside the
+   folder until a full reload. Folder membership is therefore applied explicitly. */
+function applySourceUpdate(updated){
+  var i=S.sources.findIndex(function(x){return x.id===updated.id;});
+  if(i<0)return;
+  var merged=Object.assign({},S.sources[i],updated);
+  merged.folderId=updated.folderId||'';
+  S.sources[i]=merged;
+}
 /* Drag & drop: reorder within a level, move a source into a folder, or back to the top level.
    The listeners sit on the whole sidebar (not just the source list) so that dropping a source on
    any free space of the sidebar — below the list, next to the "视图" section — moves it back to
@@ -748,7 +760,7 @@ function bindNavDragAndDrop(nav){
       clearMarks();
       if(inFolder||!src.folderId){dragSrcId=null;return;}
       api('/api/sources/move',{method:'POST',body:JSON.stringify({id:src.id,folderId:''})}).then(function(r){
-        var i=S.sources.findIndex(function(x){return x.id===src.id;});if(i>=0)S.sources[i]=Object.assign({},S.sources[i],r.source);
+        applySourceUpdate(r.source);
         save();renderNav();toast('已移出文件夹');
       }).catch(function(err){toast('移动失败：'+err.message);});
       dragSrcId=null;return;
@@ -759,7 +771,7 @@ function bindNavDragAndDrop(nav){
     if(folder){
       var fid=folder.getAttribute('data-folder');
       api('/api/sources/move',{method:'POST',body:JSON.stringify({id:src.id,folderId:fid})}).then(function(r){
-        var i=S.sources.findIndex(function(x){return x.id===src.id;});if(i>=0)S.sources[i]=Object.assign({},S.sources[i],r.source);
+        applySourceUpdate(r.source);
         save();renderNav();toast('已移入文件夹');
       }).catch(function(err){toast('移动失败：'+err.message);});
       dragSrcId=null;return;
@@ -781,7 +793,7 @@ function bindNavDragAndDrop(nav){
     api('/api/sources/order',{method:'PUT',body:JSON.stringify({ids:ids})}).catch(function(err){toast('排序保存失败：'+err.message);});
     if((src.folderId||'')!==targetFolder){
       api('/api/sources/move',{method:'POST',body:JSON.stringify({id:src.id,folderId:targetFolder})}).then(function(r){
-        var i=S.sources.findIndex(function(x){return x.id===src.id;});if(i>=0)S.sources[i]=Object.assign({},S.sources[i],r.source);
+        applySourceUpdate(r.source);
         save();renderNav();
         toast(targetFolder?'已移入文件夹':'已移出文件夹');
       }).catch(function(err){toast('移动失败：'+err.message);});

@@ -61,14 +61,14 @@ foreach ($c in $shas) {
 
     # 变更清单: ":oldMode newMode oldSha newSha STATUS\tpath"
     $raw = git diff-tree --no-commit-id -r $c
-    $treeItems = New-Object System.Collections.Generic.List[string]
+    $changes = @()   # {path, mode, sha, deleted}
     foreach ($line in ($raw -split "`n" | Where-Object { $_ })) {
         $meta, $path = $line -split "`t", 2
         $parts = $meta -split '\s+'
         $newSha = $parts[3]
         $status = $parts[4]
         if ($status -eq 'D') {
-            $treeItems.Add(('{"path":' + (JsonStr $path) + ',"sha":null}')) | Out-Null
+            $changes += [pscustomobject]@{ path = $path; mode = $null; sha = $null; deleted = $true }
             continue
         }
         # 上传 blob（字节来自 git 对象, 天然 LF）
@@ -79,16 +79,34 @@ foreach ($c in $shas) {
         $req = '{"content":"' + $b64 + '","encoding":"base64"}'
         $got = GhPost "repos/$Repo/git/blobs" $req
         if ($got -ne $newSha) { throw "blob sha 不一致 $path 本地=$newSha 远程=$got" }
-        $treeItems.Add(('{"path":' + (JsonStr $path) + ',"mode":"' + $parts[1] + '","type":"blob","sha":"' + $newSha + '"}')) | Out-Null
+        $changes += [pscustomobject]@{ path = $path; mode = $parts[1]; sha = $newSha; deleted = $false }
     }
 
-    # 建 tree — parent 是远程 commit, tree 必须从 GitHub 拉, 本地可能没有该对象
+    # 拉远程父 tree 全量条目, 套用变更后重建完整 tree
+    # (GitHub base_tree + sha:null 删除会撞 GitRPC::BadObjectState / Must supply a valid tree.mode)
     if ($parent -eq $remoteMain) {
         $parentTree = git rev-parse "$parent^{tree}"
     } else {
         $parentTree = GhGetSha "repos/$Repo/git/commits/$parent" '.tree.sha'
     }
-    $treeJson = '{"base_tree":"' + $parentTree + '","tree":[' + ($treeItems -join ',') + ']}'
+    $treeFile = Join-Path $Tmp 'parent-tree.json'
+    for ($i = 1; $i -le 6; $i++) {
+        $ok = gh api "repos/$Repo/git/trees/$parentTree`?recursive=1" --jq '.' | Out-File $treeFile -Encoding utf8
+        if ($LASTEXITCODE -eq 0 -and (Get-Item $treeFile).Length -gt 10) { break }
+        Write-Host "    retry $i GET parent tree"
+        Start-Sleep -Seconds (3 * $i)
+    }
+    $parentJson = Get-Content $treeFile -Raw | ConvertFrom-Json
+    $byPath = @{}
+    foreach ($e in $parentJson.tree) { $byPath[$e.path] = $e }
+    foreach ($ch in $changes) {
+        if ($ch.deleted) { $byPath.Remove($ch.path) | Out-Null }
+        else { $byPath[$ch.path] = [pscustomobject]@{ path = $ch.path; mode = $ch.mode; type = 'blob'; sha = $ch.sha } }
+    }
+    $treeItems = foreach ($e in $byPath.Values) {
+        '{"path":' + (JsonStr $e.path) + ',"mode":"' + $e.mode + '","type":"' + $e.type + '","sha":"' + $e.sha + '"}'
+    }
+    $treeJson = '{"tree":[' + ($treeItems -join ',') + ']}'
     $treeSha = GhPost "repos/$Repo/git/trees" $treeJson
 
     # 建 commit
