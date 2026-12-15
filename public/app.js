@@ -23,7 +23,7 @@ var store = (function(){
 })();
 var esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Build stamp + visible error surface: a broken script must say so, never look like dead buttons. */
-var RR_BUILD='20261215-43';
+var RR_BUILD='20261215-44';
 try{window.RR_BUILD=RR_BUILD;console.log('[rss-reader] build '+RR_BUILD);}catch(e){}
 window.addEventListener('error',function(e){
   try{
@@ -682,28 +682,30 @@ function renderNav(){
       if(fdel){e.preventDefault();e.stopPropagation();deleteFolder(fdel.getAttribute('data-folder-del'));return;}
       var folder=e.target.closest&&e.target.closest('.folder-item');
       if(folder){e.preventDefault();var fid=folder.getAttribute('data-folder');setFolderOpen(fid,!folderIsOpen(fid));renderNav();return;}
-      /* Clicking the source NAME edits it in place (single click); clicking elsewhere switches source.
-         While the inline editor is open, clicks must not switch sources (a double-click would
-         otherwise fire two clicks: the first opens the editor, the second hits the row). */
-      if(S._editingSourceId){return;}
-      var nameEl=e.target.closest&&e.target.closest('.src-name');
+      /* Single click on a row (name included) switches source; a double click renames it.
+         Renaming on a single click would make it impossible to switch sources by name.
+         The double click is detected here rather than via the dblclick event: the first click of
+         the pair already switches the source and re-renders the list, which detaches the row the
+         native dblclick would have fired on. */
       var item=e.target.closest&&e.target.closest('.src-item');
-      if(nameEl&&item&&item.getAttribute('data-src')){
-        e.preventDefault();e.stopPropagation();
-        renameSourceInline(item.getAttribute('data-src'));
-        return;
+      if(item&&item.getAttribute('data-src')){
+        var id=item.getAttribute('data-src');
+        var now=Date.now();
+        if(nav._lastClick&&nav._lastClick.id===id&&(now-nav._lastClick.ts)<450){
+          /* Second click of a pair -> rename instead of switching. */
+          nav._lastClick=null;
+          e.preventDefault();e.stopPropagation();
+          renameSourceInline(id);
+          return;
+        }
+        nav._lastClick={id:id,ts:now};
+        switchSource(id);
       }
-      if(item&&item.getAttribute('data-src'))switchSource(item.getAttribute('data-src'));
     });
-    /* A source name can be edited by clicking it or double-clicking it — both open the same inline
-       editor (the second call is a no-op once the input is there). Double-click used to fail because
-       the first click of the pair switched source and re-rendered the list, detaching the row. */
+    /* Folders rename on double click; sources are handled by the click-pair detection above. */
     nav.addEventListener('dblclick',function(e){
       var folder=e.target.closest&&e.target.closest('.folder-item');
-      if(folder){e.preventDefault();renameFolderInline(folder.getAttribute('data-folder'));return;}
-      var nameEl=e.target.closest&&e.target.closest('.src-name');
-      var item=nameEl&&nameEl.closest('.src-item');
-      if(item&&item.getAttribute('data-src')){e.preventDefault();renameSourceInline(item.getAttribute('data-src'));}
+      if(folder){e.preventDefault();renameFolderInline(folder.getAttribute('data-folder'));}
     });
     /* While the sidebar inline editor is open, Enter commits and Escape cancels. */
     nav.addEventListener('keydown',function(e){
