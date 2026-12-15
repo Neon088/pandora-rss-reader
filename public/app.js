@@ -23,7 +23,7 @@ var store = (function(){
 })();
 var esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Build stamp + visible error surface: a broken script must say so, never look like dead buttons. */
-var RR_BUILD='20261215-45';
+var RR_BUILD='20261215-46';
 try{window.RR_BUILD=RR_BUILD;console.log('[rss-reader] build '+RR_BUILD);}catch(e){}
 window.addEventListener('error',function(e){
   try{
@@ -669,8 +669,6 @@ function renderNav(){
     html+=folderRowHTML(f,kids.length);
     html+='<div class="folder-children'+(folderIsOpen(f.id)?'':' collapsed')+'" data-folder-children="'+esc(f.id)+'">'+kids.map(sourceRowHTML).join('')+'</div>';
   });
-  /* A drop target to move a source back to the top level (only useful when folders exist). */
-  if(folders.length)html+='<div class="top-level-drop" id="topLevelDrop" title="拖到这里移出文件夹">拖到此处移出文件夹</div>';
   nav.innerHTML=html;
   /* Delegated once on the container: clicks keep working no matter how often innerHTML is rebuilt. */
   if(!nav._delegated){
@@ -702,7 +700,7 @@ function renderNav(){
 /* Drag & drop: reorder within a level, move a source into a folder, or back to the top level. */
 function bindNavDragAndDrop(nav){
   var dragSrcId=null;
-  function clearMarks(){$$('#sourceNav .src-item, #sourceNav .folder-item, #sourceNav .top-level-drop').forEach(function(el){el.classList.remove('dragging','drop-before','drop-after','drop-into');});}
+  function clearMarks(){$$('#sourceNav .src-item, #sourceNav .folder-item').forEach(function(el){el.classList.remove('dragging','drop-before','drop-after','drop-into');});}
   nav.addEventListener('dragstart',function(e){
     var item=e.target.closest&&e.target.closest('.src-item');
     if(!item)return;
@@ -714,14 +712,18 @@ function bindNavDragAndDrop(nav){
   nav.addEventListener('dragover',function(e){
     if(!dragSrcId)return;
     var folder=e.target.closest&&e.target.closest('.folder-item');
-    var topDrop=e.target.closest&&e.target.closest('#topLevelDrop');
     var item=e.target.closest&&e.target.closest('.src-item');
-    if(!folder&&!topDrop&&!item)return;
+    if(!folder&&!item){
+      /* Dropped on empty space: allowed, and it means "move back to the top level". */
+      e.preventDefault();
+      try{e.dataTransfer.dropEffect='move';}catch(err){}
+      clearMarks();
+      return;
+    }
     e.preventDefault();
     try{e.dataTransfer.dropEffect='move';}catch(err){}
     clearMarks();
     if(folder){folder.classList.add('drop-into');return;}
-    if(topDrop){topDrop.classList.add('drop-into');return;}
     var rect=item.getBoundingClientRect();
     var before=(e.clientY-rect.top)<rect.height/2;
     item.classList.add(before?'drop-before':'drop-after');
@@ -729,13 +731,22 @@ function bindNavDragAndDrop(nav){
   nav.addEventListener('drop',function(e){
     if(!dragSrcId)return;
     var folder=e.target.closest&&e.target.closest('.folder-item');
-    var topDrop=e.target.closest&&e.target.closest('#topLevelDrop');
     var item=e.target.closest&&e.target.closest('.src-item');
-    if(!folder&&!topDrop&&!item)return;
-    e.preventDefault();
-    clearMarks();
     var src=srcById(dragSrcId);
     if(!src){dragSrcId=null;return;}
+    /* Dropped on empty space -> move back to the top level (no separate drop zone needed). */
+    if(!folder&&!item){
+      e.preventDefault();
+      clearMarks();
+      if(!src.folderId){dragSrcId=null;return;}
+      api('/api/sources/move',{method:'POST',body:JSON.stringify({id:src.id,folderId:''})}).then(function(r){
+        var i=S.sources.findIndex(function(x){return x.id===src.id;});if(i>=0)S.sources[i]=Object.assign({},S.sources[i],r.source);
+        save();renderNav();toast('已移出文件夹');
+      }).catch(function(err){toast('移动失败：'+err.message);});
+      dragSrcId=null;return;
+    }
+    e.preventDefault();
+    clearMarks();
     /* 1) Dropped on a folder -> move into it. */
     if(folder){
       var fid=folder.getAttribute('data-folder');
@@ -745,16 +756,8 @@ function bindNavDragAndDrop(nav){
       }).catch(function(err){toast('移动失败：'+err.message);});
       dragSrcId=null;return;
     }
-    /* 2) Dropped on the top-level target -> move out of any folder. */
-    if(topDrop){
-      if(!src.folderId){dragSrcId=null;return;}
-      api('/api/sources/move',{method:'POST',body:JSON.stringify({id:src.id,folderId:''})}).then(function(r){
-        var i=S.sources.findIndex(function(x){return x.id===src.id;});if(i>=0)S.sources[i]=Object.assign({},S.sources[i],r.source);
-        save();renderNav();toast('已移出文件夹');
-      }).catch(function(err){toast('移动失败：'+err.message);});
-      dragSrcId=null;return;
-    }
-    /* 3) Dropped on a source row -> reorder next to it (and adopt its folder so they stay siblings). */
+    /* 2) Dropped on a source row -> reorder next to it. If that source sits at the top level, the
+          dragged one moves out of its folder too (the folder would otherwise be left empty). */
     var targetId=item.getAttribute('data-src');
     var target=srcById(targetId);
     if(!target||targetId===dragSrcId){dragSrcId=null;return;}
@@ -772,6 +775,7 @@ function bindNavDragAndDrop(nav){
       api('/api/sources/move',{method:'POST',body:JSON.stringify({id:src.id,folderId:targetFolder})}).then(function(r){
         var i=S.sources.findIndex(function(x){return x.id===src.id;});if(i>=0)S.sources[i]=Object.assign({},S.sources[i],r.source);
         save();renderNav();
+        toast(targetFolder?'已移入文件夹':'已移出文件夹');
       }).catch(function(err){toast('移动失败：'+err.message);});
     }
     dragSrcId=null;
