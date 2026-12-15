@@ -132,6 +132,9 @@ npm run audit     # self-check: id wiring, vendor integrity, lockfile coverage
 
 The frontend is a template plus a stylesheet: edit `frontend-template.html` and `frontend.css`, then run `npm run build`.
 
+The panel script is split by responsibility into `src/*.js` (numbered sections of one shared scope).
+`public/app.js` is generated from them — never edit it by hand; edit the matching file under `src/` and run `npm run build`.
+
 ---
 
 ## License

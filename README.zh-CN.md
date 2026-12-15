@@ -391,7 +391,8 @@ GitHub 趋势榜的仓库描述由后端的**术语表**（包内默认值 [glos
 | `fallback-github.json` | GitHub 趋势榜内置快照，首次抓取失败时的兜底 |
 | `fallback-hellogithub.json` | HelloGitHub 第 128 期内置快照（11 组 41 项目，含截图/中英描述），官网抓不到时的兜底 |
 | `public/index.html` | 前端页面（CSS 由 `build-frontend.cjs` 从 `frontend.css` 注入） |
-| `public/app.js` | 前端逻辑 |
+| `public/app.js` | 前端逻辑（由 `src/*.js` 按编号拼接生成，改代码请改 `src/` 后跑 `npm run build`） |
+| `src/*.js` | 前端逻辑源：按职责分成 19 个编号片段（入口 / API / 列表 / 阅读器 / 翻译 / 设置 …），共享同一个 IIFE 作用域 |
 | `public/vendor/marked.umd.js` | Markdown 渲染引擎（marked 18.4.0，UMD，浏览器全局 `window.marked`）；与 `node_modules/marked` 字节一致，由 audit 校验 |
 | `public/vendor/purify.min.js` | HTML 清洗（DOMPurify 3.5.1，浏览器全局 `window.DOMPurify`）；与 `node_modules/dompurify` 字节一致，由 audit 校验 |
 | `start.cmd` | Windows 一键启动 |

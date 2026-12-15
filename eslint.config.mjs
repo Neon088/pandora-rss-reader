@@ -5,7 +5,9 @@ import globals from 'globals'
 
 export default [
   {
-    ignores: ['node_modules/**', 'public/vendor/**', 'data/**', 'cache/**', 'translations/**', 'output/**']
+    // src/ holds fragments of one IIFE that are concatenated into public/app.js by
+    // tools/build-app.cjs; they are not standalone scripts, so lint the built file instead.
+    ignores: ['node_modules/**', 'public/vendor/**', 'src/**', 'data/**', 'cache/**', 'translations/**', 'output/**']
   },
   js.configs.recommended,
   {
@@ -36,5 +38,15 @@ export default [
     languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: { ...globals.browser, marked: 'readonly', DOMPurify: 'readonly' } },
     // The translation fallback deliberately replaces the caught error with the fallback's error.
     rules: { 'no-ex-assign': 'off' }
+  },
+  {
+    // Service worker: worker globals plus CacheStorage.
+    files: ['public/sw.js'],
+    languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: { ...globals.serviceworker } }
+  },
+  {
+    // Browser extension scripts: page globals + chrome.* WebExtension APIs.
+    files: ['browser-extension/**/*.js'],
+    languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: { ...globals.browser, ...globals.webextensions } }
   }
 ]

@@ -110,6 +110,16 @@ function staticAudit() {
   try { new (require('vm').Script)(js, { filename: 'app.js' }); ok('app.js 语法可解析'); }
   catch (e) { bad('app.js 语法可解析', e.message); }
 
+  /* src/ is the source of truth; public/app.js must equal its concatenation (run `npm run build` after editing src/) */
+  {
+    const srcDir = path.join(ROOT, 'src');
+    const files = fs.readdirSync(srcDir).filter((f) => /^\d+-[a-z0-9-]+\.js$/.test(f))
+      .sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+    const joined = files.map((f) => fs.readFileSync(path.join(srcDir, f), 'utf8')).join('').replace(/\r?\n$/, '');
+    check('public/app.js 与 src/ 拼接一致', files.length > 0 && joined === js,
+      files.length ? (files.length + ' modules') : 'src/ empty');
+  }
+
   /* referenced static assets exist */
   const scriptTag = /<script src="\/static\/app\.js(?:\?([^"]*))?"><\/script>/.exec(html);
   check('index.html 引用 /static/app.js', !!scriptTag);
