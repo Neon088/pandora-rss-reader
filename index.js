@@ -2,7 +2,7 @@ import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { randomBytes } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const require = createRequire(import.meta.url)
@@ -10,6 +10,29 @@ const PACKAGE_DIR = fileURLToPath(new URL('.', import.meta.url))
 const PUBLIC_DIR = join(PACKAGE_DIR, 'public')
 const API_PREFIX = '/api/pandora-rss-reader'
 const PANEL_BUILD = '20261215-41'
+
+/* Cache-busting stamp for a static asset: derived from the file's mtime so that editing app.js on
+   disk immediately changes the script URL the panel requests. Without this the browser would keep
+   serving its cached copy under the old ?v=<build id> URL and the panel would silently run stale
+   code until the Host was restarted. */
+function assetStamp (name) {
+  try {
+    const st = statSync(join(PUBLIC_DIR, name))
+    return String(Math.floor(st.mtimeMs))
+  } catch {
+    return PANEL_BUILD
+  }
+}
+
+/* Same as assetStamp but for files under public/vendor/. */
+function vendorStamp (name) {
+  try {
+    const st = statSync(join(PUBLIC_DIR, 'vendor', name))
+    return String(Math.floor(st.mtimeMs))
+  } catch {
+    return PANEL_BUILD
+  }
+}
 
 export const inject = ['webServer']
 
@@ -174,13 +197,14 @@ export function apply(ctx, config = {}) {
       const htmlPath = join(PUBLIC_DIR, 'index.html')
       if (!existsSync(htmlPath)) return send(res, 404, { error: '阅读器页面文件缺失' })
       const html = readFileSync(htmlPath, 'utf8')
-        /* Rewrite every panel script to the host prefix. Vendor bundles must be
-           rewritten too: they load before app.js, and an un-prefixed /static/vendor/...
-           path does not exist on the host, so marked/DOMPurify would 404 and README
-           rendering would silently fall back to escaped raw text. */
+        /* Cache-bust with the CURRENT file mtime, not the build id compiled into this file.
+           The plugin loads once per DSH process, so a constant build id would keep serving the
+           browser's cached copy of the previous app.js after the file changed on disk — the panel
+           would silently run stale code. Deriving the query from the file's mtime makes every
+           edit take effect on the next panel reload, without restarting the Host. */
         .replace(/<script src="\/static\/vendor\/(marked\.umd\.js|purify\.min\.js)(?:\?[^\"]*)?"><\/script>/g,
-          (_m, name) => `<script src="${API_PREFIX}/static/vendor/${name}?v=${PANEL_BUILD}"></script>`)
-        .replace(/<script src="\/static\/app\.js(?:\?[^\"]*)?"><\/script>/, `<script src="${API_PREFIX}/static/app.js?v=${PANEL_BUILD}"></script>`)
+          (_m, name) => `<script src="${API_PREFIX}/static/vendor/${name}?v=${vendorStamp(name)}"></script>`)
+        .replace(/<script src="\/static\/app\.js(?:\?[^\"]*)?"><\/script>/, `<script src="${API_PREFIX}/static/app.js?v=${assetStamp('app.js')}"></script>`)
         .replace(/<link rel="manifest" href="\/manifest\.json">/, `<link rel="manifest" href="${API_PREFIX}/manifest.json">`)
         .replace('<body data-rss-runtime="">', `<body data-rss-runtime='${JSON.stringify({ base: API_PREFIX, token, build: PANEL_BUILD })}'>`)
       return send(res, 200, html, 'text/html; charset=utf-8')

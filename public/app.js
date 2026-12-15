@@ -695,10 +695,15 @@ function renderNav(){
       }
       if(item&&item.getAttribute('data-src'))switchSource(item.getAttribute('data-src'));
     });
-    /* Double-click a folder -> rename it. Source names use a single click (see the click handler). */
+    /* A source name can be edited by clicking it or double-clicking it — both open the same inline
+       editor (the second call is a no-op once the input is there). Double-click used to fail because
+       the first click of the pair switched source and re-rendered the list, detaching the row. */
     nav.addEventListener('dblclick',function(e){
       var folder=e.target.closest&&e.target.closest('.folder-item');
-      if(folder){e.preventDefault();renameFolderInline(folder.getAttribute('data-folder'));}
+      if(folder){e.preventDefault();renameFolderInline(folder.getAttribute('data-folder'));return;}
+      var nameEl=e.target.closest&&e.target.closest('.src-name');
+      var item=nameEl&&nameEl.closest('.src-item');
+      if(item&&item.getAttribute('data-src')){e.preventDefault();renameSourceInline(item.getAttribute('data-src'));}
     });
     /* While the sidebar inline editor is open, Enter commits and Escape cancels. */
     nav.addEventListener('keydown',function(e){
