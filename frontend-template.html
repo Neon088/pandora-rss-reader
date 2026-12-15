@@ -42,6 +42,8 @@
 /* Inline rename: double-click a source name; the name becomes an input in place. */
 .src-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .src-rename-input{flex:1;min-width:0;font:inherit;font-weight:inherit;color:var(--text);background:var(--bg);border:1px solid var(--accent);border-radius:4px;padding:1px 4px;outline:none}
+/* Inline rename inside the settings dialog's source row */
+.cfg-rename-input{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--accent);border-radius:5px;padding:2px 6px;outline:none;min-width:120px;flex:0 1 auto}
 /* Drag & drop reordering feedback */
 .src-item[draggable="true"]{cursor:grab}
 .src-item.dragging{opacity:.4}
@@ -758,8 +760,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="/static/vendor/marked.umd.js?v=20261215-39"></script>
-<script src="/static/vendor/purify.min.js?v=20261215-39"></script>
-<script src="/static/app.js?v=20261215-39"></script>
+<script src="/static/vendor/marked.umd.js?v=20261215-40"></script>
+<script src="/static/vendor/purify.min.js?v=20261215-40"></script>
+<script src="/static/app.js?v=20261215-40"></script>
 </body>
 </html>

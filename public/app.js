@@ -23,7 +23,7 @@ var store = (function(){
 })();
 var esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Build stamp + visible error surface: a broken script must say so, never look like dead buttons. */
-var RR_BUILD='20261215-39';
+var RR_BUILD='20261215-40';
 try{window.RR_BUILD=RR_BUILD;console.log('[rss-reader] build '+RR_BUILD);}catch(e){}
 window.addEventListener('error',function(e){
   try{
@@ -69,7 +69,7 @@ var FALLBACK = [
 ].map(function(a,i){return {id:a[0]+'/'+a[1],rank:i+1,owner:a[0],name:a[1],title:a[0]+' / '+a[1],url:'https://github.com/'+a[0]+'/'+a[1],lang:a[2],stars:a[3],forks:a[4],today:a[5],desc:a[6],descZh:ZH[a[1]]||'',color:LC[a[2]]||'#888',date:'',author:a[0],meta:''};});
 
 var S = {
-  sources:[], folders:[], activeId:null, itemSource:'', items:[], globalItems:[], idx:0,
+  sources:[], folders:[], cfgRenamingId:null, activeId:null, itemSource:'', items:[], globalItems:[], idx:0,
   feed:'all', sort:'hot', query:'',
   starred:new Set(JSON.parse(store.getItem('rr_star')||'[]')),
   read:new Set(JSON.parse(store.getItem('rr_read')||'[]')),
@@ -641,16 +641,10 @@ function folderOpenMap(){
 function folderIsOpen(id){var m=folderOpenMap();return m[id]!==false;}
 function setFolderOpen(id,open){var m=folderOpenMap();m[id]=!!open;try{localStorage.setItem(FOLDER_OPEN_KEY,JSON.stringify(m));}catch(e){}}
 function sourceRowHTML(s){
-  /* While renaming (triggered from the settings dialog), the sidebar name becomes an editable input. */
-  if(S.renamingSourceId===s.id){
-    return '<div class="src-item'+(s.id===S.activeId?' active':'')+'" data-src="'+esc(s.id)+'">'+
-      '<span class="src-ic" style="background:'+esc(sourceColor(s.color))+'">'+esc(s.icon||'S')+'</span>'+
-      '<input class="src-rename-input" id="renameInput_'+esc(s.id)+'" type="text" value="'+esc(s.name)+'" maxlength="60" aria-label="订阅源名称">'+
-      '<span class="src-del" data-del="'+esc(s.id)+'" title="删除该源">×</span></div>';
-  }
-  return '<div class="src-item'+(s.id===S.activeId?' active':'')+'" data-src="'+esc(s.id)+'" title="双击名称可重命名">'+
+  /* Clicking the name in the sidebar edits it in place; clicking elsewhere switches source. */
+  return '<div class="src-item'+(s.id===S.activeId?' active':'')+'" data-src="'+esc(s.id)+'">'+
     '<span class="src-ic" style="background:'+esc(sourceColor(s.color))+'">'+esc(s.icon||'S')+'</span>'+
-    '<span class="src-name">'+esc(s.name)+'</span>'+
+    '<span class="src-name" title="点击可重命名">'+esc(s.name)+'</span>'+
     '<span class="src-del" data-del="'+esc(s.id)+'" title="删除该源">×</span></div>';
 }
 function folderRowHTML(f,count){
@@ -687,27 +681,34 @@ function renderNav(){
       var fdel=e.target.closest&&e.target.closest('[data-folder-del]');
       if(fdel){e.preventDefault();e.stopPropagation();deleteFolder(fdel.getAttribute('data-folder-del'));return;}
       var folder=e.target.closest&&e.target.closest('.folder-item');
-      if(folder){e.preventDefault();var id=folder.getAttribute('data-folder');setFolderOpen(id,!folderIsOpen(id));renderNav();return;}
+      if(folder){e.preventDefault();var fid=folder.getAttribute('data-folder');setFolderOpen(fid,!folderIsOpen(fid));renderNav();return;}
+      /* Clicking the source NAME edits it in place (single click); clicking elsewhere switches source.
+         While the inline editor is open, clicks must not switch sources (a double-click would
+         otherwise fire two clicks: the first opens the editor, the second hits the row). */
+      if(S._editingSourceId){return;}
+      var nameEl=e.target.closest&&e.target.closest('.src-name');
       var item=e.target.closest&&e.target.closest('.src-item');
+      if(nameEl&&item&&item.getAttribute('data-src')){
+        e.preventDefault();e.stopPropagation();
+        renameSourceInline(item.getAttribute('data-src'));
+        return;
+      }
       if(item&&item.getAttribute('data-src'))switchSource(item.getAttribute('data-src'));
     });
-    /* Double-click a source name -> inline rename; double-click a folder -> rename folder. */
+    /* Double-click a folder -> rename it. Source names use a single click (see the click handler). */
     nav.addEventListener('dblclick',function(e){
       var folder=e.target.closest&&e.target.closest('.folder-item');
-      if(folder){e.preventDefault();renameFolderInline(folder.getAttribute('data-folder'));return;}
-      var nameEl=e.target.closest&&e.target.closest('.src-name');
-      var item=nameEl&&nameEl.closest('.src-item');
-      if(item&&item.getAttribute('data-src')){e.preventDefault();renameSourceInline(item.getAttribute('data-src'));}
+      if(folder){e.preventDefault();renameFolderInline(folder.getAttribute('data-folder'));}
     });
-    /* While a source is being renamed in the sidebar, Enter commits and Escape cancels. */
+    /* While the sidebar inline editor is open, Enter commits and Escape cancels. */
     nav.addEventListener('keydown',function(e){
       var input=e.target.closest&&e.target.closest('.src-rename-input');
       if(!input)return;
       var item=input.closest('.src-item');
       var id=item&&item.getAttribute('data-src');
       if(!id)return;
-      if(e.key==='Enter'){e.preventDefault();commitRename(id);}
-      else if(e.key==='Escape'){e.preventDefault();S.renamingSourceId=null;renderNav();renderCfgSources();}
+      if(e.key==='Enter'){e.preventDefault();input.blur();}
+      else if(e.key==='Escape'){e.preventDefault();input.value='';input.blur();}
     });
     bindNavDragAndDrop(nav);
   }
@@ -2163,7 +2164,7 @@ function openSettings(tab){
   loadCfg();
 }
 function openModal(){openSettings('sources');setTimeout(function(){$('#sName').focus();},30);}
-function closeModal(){var m=$('#settingsModal');if(m)m.classList.remove('show');}
+function closeModal(){var m=$('#settingsModal');if(m)m.classList.remove('show');S.cfgRenamingId=null;renderCfgSources();}
 function switchTab(tab){
   $$('.settings-tabs button').forEach(function(b){b.classList.toggle('active',b.dataset.tab===tab);});
   $$('.tab-pane').forEach(function(p){p.classList.toggle('active',p.dataset.pane===tab);});
@@ -2172,16 +2173,28 @@ function switchTab(tab){
 function renderCfgSources(){
   var box=$('#cfgSrcList'); if(!box)return;
   box.innerHTML=S.sources.map(function(s){
-    /* The rename button turns into "保存" while that source is being renamed in the sidebar. */
-    var renaming=S.renamingSourceId===s.id;
+    /* While renaming, the name in THIS row becomes an editable input and the button says 保存. */
+    var renaming=S.cfgRenamingId===s.id;
+    var nameCell=renaming
+      ? '<input class="cfg-rename-input" id="cfgRename_'+esc(s.id)+'" type="text" value="'+esc(s.name)+'" maxlength="60" aria-label="订阅源名称">'
+      : '<span class="nm">'+esc(s.name)+'</span>';
     return '<div class="cfg-src"><span class="src-ic" style="background:'+esc(sourceColor(s.color))+'">'+esc(s.icon||'S')+'</span>'+
-      '<span class="nm">'+esc(s.name)+'</span><span class="ty">'+esc(s.type)+' · '+esc(s.path||s.url||'')+'</span>'+
+      nameCell+'<span class="ty">'+esc(s.type)+' · '+esc(s.path||s.url||'')+'</span>'+
       '<button class="btn" data-use="'+esc(s.id)+'">切换</button>'+
       '<button class="btn'+(renaming?' primary':'')+'" data-ren="'+esc(s.id)+'">'+(renaming?'保存':'重命名')+'</button>'+
       '<button class="btn" data-rm="'+esc(s.id)+'">删除</button></div>';
   }).join('')||'<div class="cfg-src"><span class="nm">暂无订阅源</span></div>';
   $$('#cfgSrcList [data-use]').forEach(function(b){b.onclick=function(){switchSource(b.dataset.use);closeModal();};});
   $$('#cfgSrcList [data-ren]').forEach(function(b){b.onclick=function(){renameSource(b.dataset.ren);};});
+  /* Enter saves the inline rename in this row; Escape cancels it. */
+  $$('#cfgSrcList .cfg-rename-input').forEach(function(inp){
+    inp.addEventListener('keydown',function(e){
+      var id=String(inp.id||'').replace(/^cfgRename_/,'');
+      if(e.key==='Enter'){e.preventDefault();commitCfgRename(id);}
+      else if(e.key==='Escape'){e.preventDefault();S.cfgRenamingId=null;renderCfgSources();}
+    });
+    inp.addEventListener('click',function(e){e.stopPropagation();});
+  });
   $$('#cfgSrcList [data-rm]').forEach(function(b){b.onclick=function(){delSource(b.dataset.rm);};});
 }
 /* ---- scene presets (one-click themed subscription bundles) ---- */
@@ -2385,9 +2398,9 @@ async function runCmsCards(){
     }).join('');
   }catch(e){box.textContent='抓卡片失败：'+esc(e.message);}
 }
-/* Inline rename in the sidebar: double-click a source name (or click the ✎ icon) and the name
-   turns into an input in place. Enter / blur commits, Escape cancels. No window.prompt (banned in
-   DSH panels) and no detour through the settings dialog. */
+/* Inline rename in the sidebar: click a source name and it turns into an input in place.
+   Enter / blur commits, Escape cancels. No window.prompt (banned in DSH panels).
+   The settings dialog has its own separate inline rename (renameSource / commitCfgRename). */
 function renameSourceInline(id){
   var item=document.querySelector('#sourceNav .src-item[data-src="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]');
   var nameEl=item&&item.querySelector('.src-name');
@@ -2398,9 +2411,11 @@ function renameSourceInline(id){
   input.maxLength=60;input.setAttribute('aria-label','重命名订阅源');
   nameEl.replaceWith(input);
   input.focus();input.select();
+  S._editingSourceId=id;
   var done=false;
   function finish(commit){
     if(done)return;done=true;
+    S._editingSourceId=null;
     var name=(input.value||'').trim();
     input.replaceWith(nameEl);
     if(!commit||!name||name===source.name)return;
@@ -2414,29 +2429,27 @@ function renameSourceInline(id){
   }
   input.addEventListener('keydown',function(e){
     if(e.key==='Enter'){e.preventDefault();finish(true);}
-    else if(e.key==='Escape'){e.preventDefault();finish(false);}
+    else if(e.key==='Escape'){e.preventDefault();input.value='';finish(false);}
   });
   input.addEventListener('blur',function(){finish(true);});
   input.addEventListener('click',function(e){e.stopPropagation();});
 }
-/* Rename flow shared with the settings dialog:
-   - click "重命名" in settings -> the sidebar name becomes an editable input
-   - the settings button turns into "保存"; clicking it (or pressing Enter) commits the name
-   - Escape cancels and restores the previous name. */
-function startRename(id){
-  S.renamingSourceId=id;
-  renderNav();renderCfgSources();
-  var input=document.getElementById('renameInput_'+id);
+/* Settings-dialog rename: the name inside THIS dialog row becomes an editable input.
+   "重命名" starts editing, the button turns into "保存" and commits it. */
+function renameSource(id){
+  if(S.cfgRenamingId===id){commitCfgRename(id);return;}
+  S.cfgRenamingId=id;
+  renderCfgSources();
+  var input=document.getElementById('cfgRename_'+id);
   if(input){input.focus();input.select();}
-  toast('在左侧编辑名称，然后点设置里的「保存」');
 }
-async function commitRename(id){
-  var input=document.getElementById('renameInput_'+id);
+async function commitCfgRename(id){
+  var input=document.getElementById('cfgRename_'+id);
   var source=srcById(id);
   var name=((input&&input.value)||(source&&source.name)||'').trim();
-  S.renamingSourceId=null;
+  S.cfgRenamingId=null;
   if(!source)return;
-  if(!name){toast('名称不能为空');renderNav();renderCfgSources();return;}
+  if(!name){toast('名称不能为空');renderCfgSources();return;}
   if(name!==source.name){
     try{
       var r=await api('/api/sources',{method:'PUT',body:JSON.stringify({id:id,name:name})});
@@ -2448,12 +2461,7 @@ async function commitRename(id){
       return;
     }catch(e){toast('重命名失败：'+e.message);}
   }
-  renderNav();renderCfgSources();
-}
-/* Settings-dialog entry: first click starts the rename, the second (now labelled 保存) commits it. */
-function renameSource(id){
-  if(S.renamingSourceId===id)commitRename(id);
-  else{startRename(id);openSettings('sources');}
+  renderCfgSources();
 }
 function syncTranslationProvider(){
   var provider=$('#cfgTranslationProvider')?$('#cfgTranslationProvider').value:'openai';
