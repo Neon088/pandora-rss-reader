@@ -39,11 +39,7 @@
 .src-del{margin-left:auto;opacity:0;font-size:14px;line-height:1;padding:2px 4px;border-radius:4px}
 .src-item:hover .src-del{opacity:.6}
 .src-del:hover{opacity:1!important;background:var(--danger-soft);color:var(--danger)}
-/* Inline rename (double-click name or click ✎): show on hover like the delete button. */
-.src-edit{margin-left:auto;opacity:0;font-size:12px;line-height:1;padding:2px 4px;border-radius:4px}
-.src-item:hover .src-edit{opacity:.6}
-.src-edit:hover{opacity:1!important;background:var(--accent-soft);color:var(--accent-text)}
-.src-item:hover .src-del{margin-left:0}
+/* Inline rename: double-click a source name; the name becomes an input in place. */
 .src-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .src-rename-input{flex:1;min-width:0;font:inherit;font-weight:inherit;color:var(--text);background:var(--bg);border:1px solid var(--accent);border-radius:4px;padding:1px 4px;outline:none}
 /* Drag & drop reordering feedback */
@@ -51,6 +47,28 @@
 .src-item.dragging{opacity:.4}
 .src-item.drop-before{box-shadow:inset 0 2px 0 var(--accent)}
 .src-item.drop-after{box-shadow:inset 0 -2px 0 var(--accent)}
+/* Folder tree (sidebar): collapsible groups that sources can be dragged into */
+.side-title{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.side-title-actions{display:inline-flex;gap:4px}
+.side-title-actions [role="button"]{cursor:pointer;opacity:.55;font-size:12px;padding:0 3px;border-radius:4px}
+.side-title-actions [role="button"]:hover{opacity:1;background:var(--chip)}
+.folder-item{display:flex;align-items:center;gap:6px;padding:5px 6px 5px 4px;margin-top:2px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:600;color:var(--muted);user-select:none}
+.folder-item:hover{background:var(--chip)}
+.folder-item .folder-caret{display:inline-block;width:12px;flex:0 0 12px;transition:transform .12s;color:var(--faint);font-size:10px}
+.folder-item.open .folder-caret{transform:rotate(90deg)}
+.folder-item .folder-icon{flex:0 0 auto}
+.folder-item .folder-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.folder-item .folder-count{font-size:10px;color:var(--faint);font-weight:400}
+.folder-item .folder-del{opacity:0;font-size:13px;line-height:1;padding:1px 4px;border-radius:4px}
+.folder-item:hover .folder-del{opacity:.6}
+.folder-item .folder-del:hover{opacity:1!important;background:var(--danger-soft);color:var(--danger)}
+.folder-item.drop-into{box-shadow:inset 0 0 0 2px var(--accent);background:var(--accent-soft)}
+.folder-children{margin-left:12px;border-left:1px solid var(--border-soft);padding-left:4px}
+.folder-children.collapsed{display:none}
+.folder-rename-input{flex:1;min-width:0;font:inherit;font-weight:600;color:var(--text);background:var(--bg);border:1px solid var(--accent);border-radius:4px;padding:0 4px;outline:none}
+/* Drop a source back to the top level */
+.top-level-drop{margin:4px 0 2px;padding:3px 8px;border:1px dashed var(--border);border-radius:6px;font-size:10px;color:var(--faint);text-align:center}
+.top-level-drop.drop-into{border-color:var(--accent);color:var(--accent-text);background:var(--accent-soft)}
 .side-add{
   display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 10px;margin-top:8px;
   border:1px solid var(--accent);border-radius:8px;font-size:12.5px;font-weight:600;
@@ -217,11 +235,11 @@
 .translation-content{flex:1;min-width:0;min-height:0;overflow:auto;margin:0;padding:calc(16px * var(--reader-scale,1)) calc(18px * var(--reader-scale,1)) calc(28px * var(--reader-scale,1));border-top:0;max-width:none;font-size:calc(var(--font-size,16px) * var(--reader-scale,1));line-height:1.75;color:var(--body);white-space:normal;overflow-wrap:anywhere}
 .translate-provider{flex:0 0 92px;min-width:76px;height:30px;padding:0 7px;border:1px solid var(--border);border-radius:7px;background:var(--panel);color:var(--text);font-size:11px;outline:none}
 .translate-provider:focus{border-color:var(--accent)}
-.reader-tools.compact .translate-provider{flex-basis:86px;min-width:80px;font-size:11px}
-.reader-tools.tiny .translate-provider{flex-basis:76px;min-width:70px;padding:0 5px;font-size:10px}
+.reader-tools.compact .translate-provider{flex-basis:auto;min-width:72px;font-size:11px}
+.reader-tools.tiny .translate-provider{flex-basis:auto;min-width:64px;padding:0 5px;font-size:10px}
 @media(max-width:1400px){.body.translation-open .listcol,.body.translation-open #resizer{display:none}}
 @media(max-width:1200px){.body.translation-open .side-resizer{display:none}}
-@media(max-width:600px){.body.translation-open{flex-direction:column}.body.translation-open .reader{display:flex;flex:1 1 55%;width:100%;min-height:0}.body.translation-open .translation-resizer{display:none}.body.translation-open .translation-panel{width:100%!important;flex:1 1 45%!important;min-width:0!important;min-height:180px;border-left:0;border-top:1px solid var(--border)}.translation-source-toggle{display:inline-flex}.translate-provider{flex-basis:78px;min-width:68px;padding:0 4px;font-size:10px}}
+@media(max-width:600px){.body.translation-open{flex-direction:column}.body.translation-open .reader{display:flex;flex:1 1 55%;width:100%;min-height:0}.body.translation-open .translation-resizer{display:none}.body.translation-open .translation-panel{width:100%!important;flex:1 1 45%!important;min-width:0!important;min-height:180px;border-left:0;border-top:1px solid var(--border)}.translation-source-toggle{display:inline-flex}.translate-provider{flex-basis:auto;min-width:64px;padding:0 4px;font-size:10px}}
 /* ---- 瀑布流（不是等宽卡片网格）---- */
 .proj-flow{display:flex;gap:14px;align-items:flex-start;width:100%;justify-content:center}
 /* The cards grow with the body width: a fixed 280px column would leave the flow
@@ -308,10 +326,12 @@
 .reader-tools .tools-left{display:flex;align-items:flex-end;gap:6px;flex:1 1 420px;min-width:0;flex-wrap:wrap;overflow:visible}
 .reader-tools .tools-spacer{flex:1 1 auto;min-width:8px}
 .reader-tools .btn{height:30px;box-sizing:border-box;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;white-space:nowrap;font-size:12px;line-height:1;border-radius:7px}
-.reader-tools .translate-provider{height:30px;box-sizing:border-box;flex:0 1 78px;min-width:64px;padding:0 5px;font-size:11px;border-radius:7px}
-.reader-tools .translate-lang{flex:0 1 58px;min-width:46px;padding:0 3px}
-.reader-tools.compact .translate-lang{flex-basis:50px;min-width:40px}
-.reader-tools.tiny .translate-lang{flex-basis:40px;min-width:32px;padding:0 2px}
+/* Selects size to their content instead of a fixed basis, so "自动检测" / "中文" are never clipped.
+   min-width keeps a usable tap target when the longest option is short. */
+.reader-tools .translate-provider{height:30px;box-sizing:border-box;flex:0 0 auto;width:auto;min-width:64px;padding:0 7px;font-size:11px;border-radius:7px}
+.reader-tools .translate-lang{flex:0 0 auto;width:auto;min-width:56px;padding:0 5px}
+.reader-tools.compact .translate-lang{flex-basis:auto;min-width:50px}
+.reader-tools.tiny .translate-lang{flex-basis:auto;min-width:44px;padding:0 3px}
 .translate-lang-arrow{flex:0 0 auto;color:var(--muted);font-size:11px;line-height:1;align-self:center}
 .reader-tools.tiny .translate-lang-arrow{display:none}
 /* 顶栏选中的语言版本更醒目 */
@@ -516,7 +536,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 
   <div class="body">
     <div class="sidebar" id="sidebar">
-      <div class="side-title">订阅源</div>
+      <div class="side-title">订阅源 <span class="side-title-actions"><span id="sideNewFolder" title="新建文件夹" role="button" tabindex="0">📁+</span></span></div>
       <div class="side-add" id="sideAdd" style="margin-top:0;margin-bottom:8px"><span class="plus"><em>+</em></span>添加订阅源</div>
       <div id="sourceNav"></div>
       <div class="side-title">视图</div>
@@ -738,8 +758,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="/static/vendor/marked.umd.js?v=20261215-38"></script>
-<script src="/static/vendor/purify.min.js?v=20261215-38"></script>
-<script src="/static/app.js?v=20261215-38"></script>
+<script src="/static/vendor/marked.umd.js?v=20261215-39"></script>
+<script src="/static/vendor/purify.min.js?v=20261215-39"></script>
+<script src="/static/app.js?v=20261215-39"></script>
 </body>
 </html>

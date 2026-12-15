@@ -23,7 +23,7 @@ var store = (function(){
 })();
 var esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Build stamp + visible error surface: a broken script must say so, never look like dead buttons. */
-var RR_BUILD='20261215-38';
+var RR_BUILD='20261215-39';
 try{window.RR_BUILD=RR_BUILD;console.log('[rss-reader] build '+RR_BUILD);}catch(e){}
 window.addEventListener('error',function(e){
   try{
@@ -69,7 +69,7 @@ var FALLBACK = [
 ].map(function(a,i){return {id:a[0]+'/'+a[1],rank:i+1,owner:a[0],name:a[1],title:a[0]+' / '+a[1],url:'https://github.com/'+a[0]+'/'+a[1],lang:a[2],stars:a[3],forks:a[4],today:a[5],desc:a[6],descZh:ZH[a[1]]||'',color:LC[a[2]]||'#888',date:'',author:a[0],meta:''};});
 
 var S = {
-  sources:[], activeId:null, itemSource:'', items:[], globalItems:[], idx:0,
+  sources:[], folders:[], activeId:null, itemSource:'', items:[], globalItems:[], idx:0,
   feed:'all', sort:'hot', query:'',
   starred:new Set(JSON.parse(store.getItem('rr_star')||'[]')),
   read:new Set(JSON.parse(store.getItem('rr_read')||'[]')),
@@ -183,6 +183,7 @@ function curSrc(){return srcById(S.activeId)||S.sources[0]||null;}
 async function loadState(){
   var st=await api('/api/state');
   S.sources=Array.isArray(st.sources)?st.sources:[];
+  await loadFolders();
   if(st.readingState){
     var shared=st.readingState;
     if(!shared.initialized){
@@ -631,84 +632,215 @@ function setExpanded(on,it){
   renderAll();
 }
 
+/* Sidebar source tree. Sources with a `folderId` render nested under their folder; the rest stay at
+   the top level so existing installs are unaffected. Folder open/closed state lives in localStorage. */
+var FOLDER_OPEN_KEY='rr_folder_open';
+function folderOpenMap(){
+  try{var m=JSON.parse(localStorage.getItem(FOLDER_OPEN_KEY)||'{}');return (m&&typeof m==='object')?m:{};}catch(e){return {};}
+}
+function folderIsOpen(id){var m=folderOpenMap();return m[id]!==false;}
+function setFolderOpen(id,open){var m=folderOpenMap();m[id]=!!open;try{localStorage.setItem(FOLDER_OPEN_KEY,JSON.stringify(m));}catch(e){}}
+function sourceRowHTML(s){
+  /* While renaming (triggered from the settings dialog), the sidebar name becomes an editable input. */
+  if(S.renamingSourceId===s.id){
+    return '<div class="src-item'+(s.id===S.activeId?' active':'')+'" data-src="'+esc(s.id)+'">'+
+      '<span class="src-ic" style="background:'+esc(sourceColor(s.color))+'">'+esc(s.icon||'S')+'</span>'+
+      '<input class="src-rename-input" id="renameInput_'+esc(s.id)+'" type="text" value="'+esc(s.name)+'" maxlength="60" aria-label="订阅源名称">'+
+      '<span class="src-del" data-del="'+esc(s.id)+'" title="删除该源">×</span></div>';
+  }
+  return '<div class="src-item'+(s.id===S.activeId?' active':'')+'" data-src="'+esc(s.id)+'" title="双击名称可重命名">'+
+    '<span class="src-ic" style="background:'+esc(sourceColor(s.color))+'">'+esc(s.icon||'S')+'</span>'+
+    '<span class="src-name">'+esc(s.name)+'</span>'+
+    '<span class="src-del" data-del="'+esc(s.id)+'" title="删除该源">×</span></div>';
+}
+function folderRowHTML(f,count){
+  var open=folderIsOpen(f.id);
+  return '<div class="folder-item'+(open?' open':'')+'" data-folder="'+esc(f.id)+'" title="单击折叠/展开，双击重命名">'+
+    '<span class="folder-caret">▶</span><span class="folder-icon">📁</span>'+
+    '<span class="folder-name">'+esc(f.name)+'</span><span class="folder-count">'+count+'</span>'+
+    '<span class="folder-del" data-folder-del="'+esc(f.id)+'" title="删除文件夹（源保留）">×</span></div>';
+}
 function renderNav(){
   $$('#sidebar .side-item[data-feed]').forEach(function(el){el.classList.toggle('active',el.dataset.feed===S.feed);});
   var nav=$('#sourceNav'); if(!nav)return;
-  nav.innerHTML=S.sources.map(function(s){
-    return '<div class="src-item'+(s.id===S.activeId?' active':'')+'" data-src="'+esc(s.id)+'" title="双击名称可重命名">'+
-      '<span class="src-ic" style="background:'+esc(sourceColor(s.color))+'">'+esc(s.icon||'S')+'</span>'+
-      '<span class="src-name">'+esc(s.name)+'</span>'+
-      '<span class="src-edit" data-ren="'+esc(s.id)+'" title="重命名">✎</span>'+
-      '<span class="src-del" data-del="'+esc(s.id)+'" title="删除该源">×</span></div>';
-  }).join('');
+  var folders=Array.isArray(S.folders)?S.folders:[];
+  var html='';
+  /* Top-level sources first (those without a folderId, or whose folder no longer exists). */
+  var folderIds={};folders.forEach(function(f){folderIds[f.id]=1;});
+  var top=S.sources.filter(function(s){return !s.folderId||!folderIds[s.folderId];});
+  if(top.length)html+=top.map(sourceRowHTML).join('');
+  /* Then each folder with its children. */
+  folders.forEach(function(f){
+    var kids=S.sources.filter(function(s){return s.folderId===f.id;});
+    html+=folderRowHTML(f,kids.length);
+    html+='<div class="folder-children'+(folderIsOpen(f.id)?'':' collapsed')+'" data-folder-children="'+esc(f.id)+'">'+kids.map(sourceRowHTML).join('')+'</div>';
+  });
+  /* A drop target to move a source back to the top level (only useful when folders exist). */
+  if(folders.length)html+='<div class="top-level-drop" id="topLevelDrop" title="拖到这里移出文件夹">拖到此处移出文件夹</div>';
+  nav.innerHTML=html;
   /* Delegated once on the container: clicks keep working no matter how often innerHTML is rebuilt. */
   if(!nav._delegated){
     nav._delegated=true;
     nav.addEventListener('click',function(e){
       var del=e.target.closest&&e.target.closest('[data-del]');
       if(del){e.preventDefault();e.stopPropagation();delSource(del.getAttribute('data-del'));return;}
-      var ren=e.target.closest&&e.target.closest('[data-ren]');
-      if(ren){e.preventDefault();e.stopPropagation();renameSourceInline(ren.getAttribute('data-ren'));return;}
+      var fdel=e.target.closest&&e.target.closest('[data-folder-del]');
+      if(fdel){e.preventDefault();e.stopPropagation();deleteFolder(fdel.getAttribute('data-folder-del'));return;}
+      var folder=e.target.closest&&e.target.closest('.folder-item');
+      if(folder){e.preventDefault();var id=folder.getAttribute('data-folder');setFolderOpen(id,!folderIsOpen(id));renderNav();return;}
       var item=e.target.closest&&e.target.closest('.src-item');
       if(item&&item.getAttribute('data-src'))switchSource(item.getAttribute('data-src'));
     });
-    /* Double-click on a source name also starts inline rename. */
+    /* Double-click a source name -> inline rename; double-click a folder -> rename folder. */
     nav.addEventListener('dblclick',function(e){
+      var folder=e.target.closest&&e.target.closest('.folder-item');
+      if(folder){e.preventDefault();renameFolderInline(folder.getAttribute('data-folder'));return;}
       var nameEl=e.target.closest&&e.target.closest('.src-name');
       var item=nameEl&&nameEl.closest('.src-item');
       if(item&&item.getAttribute('data-src')){e.preventDefault();renameSourceInline(item.getAttribute('data-src'));}
     });
-    /* Drag & drop reordering. The array order of S.sources is the display order; after a drop we
-       PUT the new id order to the backend so it survives restarts. */
-    var dragSrcId=null;
-    nav.addEventListener('dragstart',function(e){
-      var item=e.target.closest&&e.target.closest('.src-item');
-      if(!item)return;
-      dragSrcId=item.getAttribute('data-src');
-      item.classList.add('dragging');
-      try{e.dataTransfer.setData('text/plain',dragSrcId);e.dataTransfer.effectAllowed='move';}catch(err){}
+    /* While a source is being renamed in the sidebar, Enter commits and Escape cancels. */
+    nav.addEventListener('keydown',function(e){
+      var input=e.target.closest&&e.target.closest('.src-rename-input');
+      if(!input)return;
+      var item=input.closest('.src-item');
+      var id=item&&item.getAttribute('data-src');
+      if(!id)return;
+      if(e.key==='Enter'){e.preventDefault();commitRename(id);}
+      else if(e.key==='Escape'){e.preventDefault();S.renamingSourceId=null;renderNav();renderCfgSources();}
     });
-    nav.addEventListener('dragend',function(e){
-      dragSrcId=null;
-      $$('#sourceNav .src-item').forEach(function(el){el.classList.remove('dragging','drop-before','drop-after');});
-    });
-    nav.addEventListener('dragover',function(e){
-      var item=e.target.closest&&e.target.closest('.src-item');
-      if(!item||!dragSrcId)return;
-      e.preventDefault();
-      try{e.dataTransfer.dropEffect='move';}catch(err){}
-      var rect=item.getBoundingClientRect();
-      var before=(e.clientY-rect.top)<rect.height/2;
-      $$('#sourceNav .src-item').forEach(function(el){el.classList.remove('drop-before','drop-after');});
-      item.classList.add(before?'drop-before':'drop-after');
-    });
-    nav.addEventListener('dragleave',function(e){
-      var item=e.target.closest&&e.target.closest('.src-item');
-      if(item)item.classList.remove('drop-before','drop-after');
-    });
-    nav.addEventListener('drop',function(e){
-      var item=e.target.closest&&e.target.closest('.src-item');
-      if(!item||!dragSrcId)return;
-      e.preventDefault();
-      var targetId=item.getAttribute('data-src');
-      var rect=item.getBoundingClientRect();
-      var before=(e.clientY-rect.top)<rect.height/2;
-      item.classList.remove('drop-before','drop-after');
-      if(targetId===dragSrcId)return;
-      /* Build the new order: remove the dragged source, insert before/after the target. */
-      var ids=S.sources.map(function(s){return s.id;}).filter(function(id){return id!==dragSrcId;});
-      var targetIdx=ids.indexOf(targetId);
-      if(targetIdx<0)return;
-      ids.splice(before?targetIdx:targetIdx+1,0,dragSrcId);
-      S.sources=ids.map(function(id){return srcById(id);}).filter(Boolean);
-      save();renderNav();renderChannelPop();
-      api('/api/sources/order',{method:'PUT',body:JSON.stringify({ids:ids})}).catch(function(err){toast('排序保存失败：'+err.message);});
-      dragSrcId=null;
-    });
-    /* Make every source row draggable (set here so re-renders stay in sync). */
-    nav._makeDraggable=function(){$$('#sourceNav .src-item').forEach(function(el){el.draggable=true;});};
+    bindNavDragAndDrop(nav);
   }
   if(nav._makeDraggable)nav._makeDraggable();
+}
+/* Drag & drop: reorder within a level, move a source into a folder, or back to the top level. */
+function bindNavDragAndDrop(nav){
+  var dragSrcId=null;
+  function clearMarks(){$$('#sourceNav .src-item, #sourceNav .folder-item, #sourceNav .top-level-drop').forEach(function(el){el.classList.remove('dragging','drop-before','drop-after','drop-into');});}
+  nav.addEventListener('dragstart',function(e){
+    var item=e.target.closest&&e.target.closest('.src-item');
+    if(!item)return;
+    dragSrcId=item.getAttribute('data-src');
+    item.classList.add('dragging');
+    try{e.dataTransfer.setData('text/plain',dragSrcId);e.dataTransfer.effectAllowed='move';}catch(err){}
+  });
+  nav.addEventListener('dragend',function(){dragSrcId=null;clearMarks();});
+  nav.addEventListener('dragover',function(e){
+    if(!dragSrcId)return;
+    var folder=e.target.closest&&e.target.closest('.folder-item');
+    var topDrop=e.target.closest&&e.target.closest('#topLevelDrop');
+    var item=e.target.closest&&e.target.closest('.src-item');
+    if(!folder&&!topDrop&&!item)return;
+    e.preventDefault();
+    try{e.dataTransfer.dropEffect='move';}catch(err){}
+    clearMarks();
+    if(folder){folder.classList.add('drop-into');return;}
+    if(topDrop){topDrop.classList.add('drop-into');return;}
+    var rect=item.getBoundingClientRect();
+    var before=(e.clientY-rect.top)<rect.height/2;
+    item.classList.add(before?'drop-before':'drop-after');
+  });
+  nav.addEventListener('drop',function(e){
+    if(!dragSrcId)return;
+    var folder=e.target.closest&&e.target.closest('.folder-item');
+    var topDrop=e.target.closest&&e.target.closest('#topLevelDrop');
+    var item=e.target.closest&&e.target.closest('.src-item');
+    if(!folder&&!topDrop&&!item)return;
+    e.preventDefault();
+    clearMarks();
+    var src=srcById(dragSrcId);
+    if(!src){dragSrcId=null;return;}
+    /* 1) Dropped on a folder -> move into it. */
+    if(folder){
+      var fid=folder.getAttribute('data-folder');
+      api('/api/sources/move',{method:'POST',body:JSON.stringify({id:src.id,folderId:fid})}).then(function(r){
+        var i=S.sources.findIndex(function(x){return x.id===src.id;});if(i>=0)S.sources[i]=Object.assign({},S.sources[i],r.source);
+        save();renderNav();toast('已移入文件夹');
+      }).catch(function(err){toast('移动失败：'+err.message);});
+      dragSrcId=null;return;
+    }
+    /* 2) Dropped on the top-level target -> move out of any folder. */
+    if(topDrop){
+      if(!src.folderId){dragSrcId=null;return;}
+      api('/api/sources/move',{method:'POST',body:JSON.stringify({id:src.id,folderId:''})}).then(function(r){
+        var i=S.sources.findIndex(function(x){return x.id===src.id;});if(i>=0)S.sources[i]=Object.assign({},S.sources[i],r.source);
+        save();renderNav();toast('已移出文件夹');
+      }).catch(function(err){toast('移动失败：'+err.message);});
+      dragSrcId=null;return;
+    }
+    /* 3) Dropped on a source row -> reorder next to it (and adopt its folder so they stay siblings). */
+    var targetId=item.getAttribute('data-src');
+    var target=srcById(targetId);
+    if(!target||targetId===dragSrcId){dragSrcId=null;return;}
+    var rect=item.getBoundingClientRect();
+    var before=(e.clientY-rect.top)<rect.height/2;
+    var targetFolder=target.folderId||'';
+    var ids=S.sources.map(function(s){return s.id;}).filter(function(id){return id!==dragSrcId;});
+    var idx=ids.indexOf(targetId);
+    if(idx<0){dragSrcId=null;return;}
+    ids.splice(before?idx:idx+1,0,dragSrcId);
+    S.sources=ids.map(function(id){return srcById(id);}).filter(Boolean);
+    save();renderNav();renderChannelPop();
+    api('/api/sources/order',{method:'PUT',body:JSON.stringify({ids:ids})}).catch(function(err){toast('排序保存失败：'+err.message);});
+    if((src.folderId||'')!==targetFolder){
+      api('/api/sources/move',{method:'POST',body:JSON.stringify({id:src.id,folderId:targetFolder})}).then(function(r){
+        var i=S.sources.findIndex(function(x){return x.id===src.id;});if(i>=0)S.sources[i]=Object.assign({},S.sources[i],r.source);
+        save();renderNav();
+      }).catch(function(err){toast('移动失败：'+err.message);});
+    }
+    dragSrcId=null;
+  });
+  nav._makeDraggable=function(){$$('#sourceNav .src-item').forEach(function(el){el.draggable=true;});};
+}
+/* Folder management: create / inline rename / delete (sources are kept, moved to top level). */
+async function loadFolders(){
+  try{var r=await api('/api/folders');S.folders=r.folders||[];}catch(e){S.folders=[];}
+}
+async function createFolder(){
+  /* Create immediately with a placeholder, then let the user rename it inline. */
+  try{
+    var r=await api('/api/folders',{method:'POST',body:JSON.stringify({name:'新文件夹'})});
+    S.folders.push(r.folder);setFolderOpen(r.folder.id,true);renderNav();
+    renameFolderInline(r.folder.id);
+  }catch(e){
+    /* Name clash on the placeholder: fall back to a timestamped name. */
+    try{var r2=await api('/api/folders',{method:'POST',body:JSON.stringify({name:'新文件夹 '+new Date().toISOString().slice(11,19)})});S.folders.push(r2.folder);setFolderOpen(r2.folder.id,true);renderNav();renameFolderInline(r2.folder.id);}
+    catch(err){toast('新建文件夹失败：'+err.message);}
+  }
+}
+function renameFolderInline(id){
+  var item=document.querySelector('#sourceNav .folder-item[data-folder="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]');
+  var nameEl=item&&item.querySelector('.folder-name');
+  var folder=(S.folders||[]).find(function(f){return f.id===id;});
+  if(!item||!nameEl||!folder||item.querySelector('.folder-rename-input'))return;
+  var input=document.createElement('input');
+  input.className='folder-rename-input';input.type='text';input.value=folder.name;input.maxLength=60;
+  nameEl.replaceWith(input);input.focus();input.select();
+  var done=false;
+  function finish(commit){
+    if(done)return;done=true;
+    var name=(input.value||'').trim();
+    input.replaceWith(nameEl);
+    if(!commit||!name||name===folder.name)return;
+    api('/api/folders',{method:'PUT',body:JSON.stringify({id:id,name:name})}).then(function(r){
+      var i=S.folders.findIndex(function(f){return f.id===id;});if(i>=0)S.folders[i]=r.folder;
+      renderNav();toast('文件夹已重命名');
+    }).catch(function(e){toast('重命名失败：'+e.message);});
+  }
+  input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();finish(true);}else if(e.key==='Escape'){e.preventDefault();finish(false);}});
+  input.addEventListener('blur',function(){finish(true);});
+  input.addEventListener('click',function(e){e.stopPropagation();});
+  input.addEventListener('dblclick',function(e){e.stopPropagation();});
+}
+async function deleteFolder(id){
+  var folder=(S.folders||[]).find(function(f){return f.id===id;});
+  if(!folder)return;
+  try{
+    await api('/api/folders/'+encodeURIComponent(id),{method:'DELETE'});
+    S.folders=S.folders.filter(function(f){return f.id!==id;});
+    S.sources.forEach(function(s){if(s.folderId===id)delete s.folderId;});
+    save();renderNav();toast('已删除文件夹「'+folder.name+'」，其中的源已移到顶层');
+  }catch(e){toast('删除失败：'+e.message);}
 }
 /* Channel switcher popup removed; source switching lives in the sidebar. */
 function renderChannelPop(){}
@@ -2040,10 +2172,12 @@ function switchTab(tab){
 function renderCfgSources(){
   var box=$('#cfgSrcList'); if(!box)return;
   box.innerHTML=S.sources.map(function(s){
+    /* The rename button turns into "保存" while that source is being renamed in the sidebar. */
+    var renaming=S.renamingSourceId===s.id;
     return '<div class="cfg-src"><span class="src-ic" style="background:'+esc(sourceColor(s.color))+'">'+esc(s.icon||'S')+'</span>'+
       '<span class="nm">'+esc(s.name)+'</span><span class="ty">'+esc(s.type)+' · '+esc(s.path||s.url||'')+'</span>'+
       '<button class="btn" data-use="'+esc(s.id)+'">切换</button>'+
-      '<button class="btn" data-ren="'+esc(s.id)+'">重命名</button>'+
+      '<button class="btn'+(renaming?' primary':'')+'" data-ren="'+esc(s.id)+'">'+(renaming?'保存':'重命名')+'</button>'+
       '<button class="btn" data-rm="'+esc(s.id)+'">删除</button></div>';
   }).join('')||'<div class="cfg-src"><span class="nm">暂无订阅源</span></div>';
   $$('#cfgSrcList [data-use]').forEach(function(b){b.onclick=function(){switchSource(b.dataset.use);closeModal();};});
@@ -2285,8 +2419,42 @@ function renameSourceInline(id){
   input.addEventListener('blur',function(){finish(true);});
   input.addEventListener('click',function(e){e.stopPropagation();});
 }
-/* Legacy entry kept for the settings dialog's rename button: opens the sidebar inline editor. */
-function renameSource(id){renameSourceInline(id);openSettings('sources');}
+/* Rename flow shared with the settings dialog:
+   - click "重命名" in settings -> the sidebar name becomes an editable input
+   - the settings button turns into "保存"; clicking it (or pressing Enter) commits the name
+   - Escape cancels and restores the previous name. */
+function startRename(id){
+  S.renamingSourceId=id;
+  renderNav();renderCfgSources();
+  var input=document.getElementById('renameInput_'+id);
+  if(input){input.focus();input.select();}
+  toast('在左侧编辑名称，然后点设置里的「保存」');
+}
+async function commitRename(id){
+  var input=document.getElementById('renameInput_'+id);
+  var source=srcById(id);
+  var name=((input&&input.value)||(source&&source.name)||'').trim();
+  S.renamingSourceId=null;
+  if(!source)return;
+  if(!name){toast('名称不能为空');renderNav();renderCfgSources();return;}
+  if(name!==source.name){
+    try{
+      var r=await api('/api/sources',{method:'PUT',body:JSON.stringify({id:id,name:name})});
+      var idx=S.sources.findIndex(function(x){return x.id===id;});
+      if(idx>=0)S.sources[idx]=Object.assign({},S.sources[idx],r.source);
+      save();renderNav();renderChannelPop();renderCfgSources();
+      if(S.activeId===id)setChannelName(name);
+      toast('已重命名：'+name);
+      return;
+    }catch(e){toast('重命名失败：'+e.message);}
+  }
+  renderNav();renderCfgSources();
+}
+/* Settings-dialog entry: first click starts the rename, the second (now labelled 保存) commits it. */
+function renameSource(id){
+  if(S.renamingSourceId===id)commitRename(id);
+  else{startRename(id);openSettings('sources');}
+}
 function syncTranslationProvider(){
   var provider=$('#cfgTranslationProvider')?$('#cfgTranslationProvider').value:'openai';
   /* Every engine has its own field group: 'generic' describes a private
@@ -2729,6 +2897,8 @@ function bind(){
   $('#markAllReadBtn').onclick=function(){if(visible().some(function(it){var k=keyOf(it);return k&&!S.read.has(k);}))markAllVisibleRead();};
   $('#backToListBtn').onclick=function(){S.mobileReading=false;$('#app .body').classList.remove('reading');};
   $('#sideAdd').onclick=openModal;
+  if($('#sideNewFolder'))$('#sideNewFolder').onclick=function(e){e.stopPropagation();createFolder();};
+  if($('#sideNewFolder'))$('#sideNewFolder').onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();createFolder();}};
   $('#settingsBtn').onclick=function(){openSettings('sources');};
   $('#settingBtn').onclick=function(e){e.stopPropagation();toggleFontPopover();};
   $('#fontClose').onclick=function(){toggleFontPopover(false);};
