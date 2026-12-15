@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url)
 const PACKAGE_DIR = fileURLToPath(new URL('.', import.meta.url))
 const PUBLIC_DIR = join(PACKAGE_DIR, 'public')
 const API_PREFIX = '/api/pandora-rss-reader'
-const PANEL_BUILD = '20261215-44'
+const PANEL_BUILD = '20261215-45'
 
 /* Cache-busting stamp for a static asset: derived from the file's mtime so that editing app.js on
    disk immediately changes the script URL the panel requests. Without this the browser would keep

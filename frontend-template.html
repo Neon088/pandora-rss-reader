@@ -39,10 +39,8 @@
 .src-del{margin-left:auto;opacity:0;font-size:14px;line-height:1;padding:2px 4px;border-radius:4px}
 .src-item:hover .src-del{opacity:.6}
 .src-del:hover{opacity:1!important;background:var(--danger-soft);color:var(--danger)}
-/* Inline rename: double-click a source name; the name becomes an input in place. */
 .src-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.src-rename-input{flex:1;min-width:0;font:inherit;font-weight:inherit;color:var(--text);background:var(--bg);border:1px solid var(--accent);border-radius:4px;padding:1px 4px;outline:none}
-/* Inline rename inside the settings dialog's source row */
+
 /* Inline rename input lives inside the .nm span, so the row layout (icon, path, buttons) never
    path text and the buttons keep their exact positions while editing. */
 .cfg-rename-input{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--accent);border-radius:5px;padding:2px 6px;outline:none;width:auto;min-width:0;max-width:100%}/* Drag & drop reordering feedback */
@@ -764,8 +762,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="/static/vendor/marked.umd.js?v=20261215-44"></script>
-<script src="/static/vendor/purify.min.js?v=20261215-44"></script>
-<script src="/static/app.js?v=20261215-44"></script>
+<script src="/static/vendor/marked.umd.js?v=20261215-45"></script>
+<script src="/static/vendor/purify.min.js?v=20261215-45"></script>
+<script src="/static/app.js?v=20261215-45"></script>
 </body>
 </html>
