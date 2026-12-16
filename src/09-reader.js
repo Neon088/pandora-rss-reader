@@ -81,11 +81,6 @@ function renderSingle(it,a,box){
   var prev=a[S.idx-1],next=a[S.idx+1];
   var repo=parseGithubRepo(it.url);
   var owner=it.owner||repo.owner,repoName=it.repo||repo.repo||it.name;
-  var readmeHTML='';
-  if(owner&&repoName){
-    readmeHTML='<div class="section-h" id="readmeHead">项目说明 · README <span class="ver-tag" id="readmeTag">加载中…</span></div>'+
-               '<div class="readme" id="readmeBody"><div class="empty">正在获取原始 README…</div></div>';
-  }
   box.innerHTML=
     '<button class="back-group" id="backGroup">← 返回瀑布流 · '+esc(S.parentTitle||'')+'</button>'+
     '<div class="single-proj">'+
@@ -99,7 +94,6 @@ function renderSingle(it,a,box){
       '</div>'+
       '<div class="section-h">项目简介 · About</div>'+
       '<div class="prose"><p>'+esc(it.desc||'暂无简介')+'</p></div>'+
-      readmeHTML+
       '<div class="nav-row">'+
         '<button class="btn" id="prevBtn"'+(S.idx<=0?' disabled':'')+'><span class="sub">← 上一个</span>'+esc(prev?(prev.name||prev.title||''):'—')+'</button>'+
         '<button class="btn" id="nextBtn"'+(S.idx>=a.length-1?' disabled':'')+'><span class="sub">下一个 →</span>'+esc(next?(next.name||next.title||''):'—')+'</button>'+
@@ -109,12 +103,9 @@ function renderSingle(it,a,box){
   var p=$('#prevBtn'),n=$('#nextBtn');
   if(p)p.onclick=function(){if(S.idx>0){S.idx--;markRead();renderList();renderReader();$('#reader').scrollTop=0;}};
   if(n)n.onclick=function(){if(S.idx<a.length-1){S.idx++;markRead();renderList();renderReader();$('#reader').scrollTop=0;}};
-  if(owner&&repoName)loadReadme({owner:owner,name:repoName,url:it.url});
   updateTools(it,'在 GitHub 打开 ↗',true);
   renderOutline(S.parentSections.length?S.parentSections:null,S.idx);
 }
-var readmeClientCache={};
-var readmeNavContext={owner:'',repo:'',branch:'',file:'',history:[]};
 var hnArticleCache={};
 var hnArticleRequestSeq=0;
 /* Whitelist used to re-sanitize article HTML coming from the backend. */
@@ -163,9 +154,8 @@ function isExcerptItem(it){
 }
 /* ---- Unified content plan: ONE deterministic decision for how an item's body is shown ----
    Order matters and is fixed (not user-configurable):
-     structured  : HelloGitHub 月刊（sections）→ 结构化卡片
-     readme      : GitHub 仓库 → 抓 README
-     hn          : Hacker News → 抓讨论里的原始文章
+      structured  : 带 sections 的结构化源 → 结构化卡片
+      hn          : Hacker News → 抓讨论里的原始文章
      feed-html   : feed 自带足够 HTML（正文文本≥RICH_MIN_TEXT）→ 白名单渲染原 HTML
      fetch-article: 摘要型 feed（含“查看全文”或正文过短）→ 抓原文全文
      text        : 仅摘要文本 → 纯文本分段
@@ -265,7 +255,6 @@ function loadHackerNewsArticle(it){
     show({text:'',message:'无法提取原文正文：'+String(error.message||error)});
   });
 }
-var currentReadmeText='';
 var translationOriginalText='';
 var translationResultText='';
 var translationCacheClient=new Map();
@@ -309,7 +298,7 @@ function markTranslationVariantPlainFallback(cacheKey){
   if(variant){variant.plainFallback=true;renderTranslationVariants(translationVariants,translationActiveCacheKey);}
 }
 async function getCurrentTranslationSource(current){
-  var source='',isReadme=false;
+  var source='';
   if(current&&isHackerNewsItem(current)){
     var storyUrl=String(current.storyUrl||current.url||'');
     var storyKey=String(current.storyId||storyUrl);
@@ -327,14 +316,6 @@ async function getCurrentTranslationSource(current){
     }
     /* Never fall through to title or URL as if it were article prose. */
     if(!source)return '';
-  }
-  /* README markdown embeds <a>/<img>/<table>; the translator protects those tokens and often
-     fails to restore them, which is why the panel showed raw markup. Send plain markdown text. */
-  var stripHtmlForTranslation=function(text){return String(text||'').replace(/<[^>]+>/g,' ').replace(/[ \t]{2,}/g,' ').trim();};
-  if(!source&&current&&current.owner&&current.name&&currentReadmeText){source=currentReadmeText;isReadme=true;}
-  if(!source&&current&&current.owner&&current.name){
-    try{var readme=await api('/api/readme?owner='+encodeURIComponent(current.owner)+'&repo='+encodeURIComponent(current.name));source=String(readme.text||'');currentReadmeText=source;isReadme=!!source;}
-    catch(e){source='';}
   }
   /* Prefer the fetched full article over the feed's short description: most RSS feeds only carry a
      one-line summary in `desc`, so translating that yielded a single sentence while the reader showed
@@ -355,8 +336,7 @@ async function getCurrentTranslationSource(current){
   }
   if(!source)source=current.content||current['content:encoded']||current.desc||current.description||current.summary||current.descEn||'';
   if(!source)source=current.title||current.name||'';
-  if(isReadme)source=stripHtmlForTranslation(source);
-  else{try{source=new DOMParser().parseFromString(String(source),'text/html').body.textContent||String(source);}catch(e){source=String(source);}}
+  try{source=new DOMParser().parseFromString(String(source),'text/html').body.textContent||String(source);}catch(e){source=String(source);}
   return String(source||'');
 }
 function showTranslationResult(current,source,text,provider,sourceLanguage,targetLanguage,cached,cacheKey){

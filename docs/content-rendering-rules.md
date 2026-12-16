@@ -35,7 +35,7 @@
 
 | 优先级 | 方案 | 触发条件 | 正文来源 |
 |---|---|---|---|
-| 1 | structured | 条目带 sections（HelloGitHub 月刊） | 结构化卡片 |
+| 1 | structured | 条目带 sections（结构化源） | 结构化卡片 |
 | 2 | readme | GitHub 仓库（host=github.com 且路径≥2段） | 抓 README |
 | 3 | hn | Hacker News（有 discussionUrl/storyId 或源名含 hacker news） | 抓讨论里的原文 |
 | 4 | feed-html | feed 自带 HTML 且正文文本 ≥ RICH_MIN_TEXT(300) | 白名单渲染 descHtml |
@@ -59,27 +59,7 @@
   任何行解析回退，必须重新满足：跳过 HTML 注释；未闭合 HTML 块遇到明显的 Markdown 行
   （`# 标题` / `- 列表` / `1. 列表` / ` ``` ` / `~~~`）时停止收集。
 
-## 四、README 内相对链接处理
-
-GitHub 仓库的 README 渲染时，对相对路径链接执行以下规则：
-
-1. **Markdown README**（`.md`/`.markdown`）：marked 转换后，`renderReadme` 扫描所有 `<a>` 标签，将相对路径（如 `./README.zh-CN.md`、`docs/README.md`）识别为可点击链接，点击后在阅读器内部加载该文件，不跳转外部浏览器。
-2. **纯文本 README**（`.txt`/`.rst`）：内容包裹在 `<pre class="readme-pre">` 中，`renderReadme` 额外执行文本扫描，用正则匹配相对路径文件名（`.md`/`.markdown`/`.rst`/`.txt`），替换为可点击的 `<a>` 标签，同样在阅读器内部加载。
-3. **已存在的 `<a>` 标签**：绝对路径（`http://`、`https://`、`mailto:`、`#`）保持原样，`target=_blank` 在新标签打开；相对路径若指向文档文件则内部加载，否则补全为 GitHub blob 链接后新标签打开。
-4. **缓存键**：`readmeClientCache` 以 `owner/repo/file` 为键，切换文件时复用已加载内容。
-5. **file 参数校验**：`/api/readme` 的 `file` 用 `isGithubRepoPath` 逐段校验——允许子目录
-   路径（`docs/USAGE.md`，README 链接自身文档的常见写法），但拒绝遍历（`..` 段）、绝对
-   路径、反斜杠、控制字符、query 与 fragment。该值只被拼进 raw.githubusercontent.com 的
-   URL，绝不进本地文件路径；逐段规则同时保证 URL 无歧义。**不要**退回 `isGithubSegment`
-   （它禁止 `/`，会把子目录文档链接判成 bad file）。
-6. **HTML 块内的链接属性**：README 常把导航行写成原生 HTML（`<a href="README.zh.md">中文</a>`）。
-   marked 会保留这类 href，随后由 DOMPurify 清洗。**裸文件名**（`README.zh.md`，无 scheme、
-   无前导 `/`、无 `./`）必须保留——它是 README 链接自身翻译版本的通用写法；若被清成
-   `href=""`，锚点变成死链、内部加载绑定永远匹配不上。迁移前的自写白名单
-   `sanitizeHTMLish`/`safeAttrs` 曾在此处出错并已随迁移删除，**不得**在新链路上重建同类
-   校验来"更安全"。
-
-## 五、Markdown 渲染引擎：marked + DOMPurify（GitHub 同款语法）
+## 四、Markdown 渲染引擎：marked + DOMPurify（GitHub 同款语法）
 
 自写行解析器（`mdToHTML`）追 GitHub 的渲染效果是追不完的——HTML 块边界、表格、
 嵌套列表、转义每个都是坑。**Markdown 正文渲染已切换到 marked（GFM，与 GitHub 同语法）

@@ -253,7 +253,7 @@ async function liveAudit() {
   /* Generic leak assertion: do not embed any real credential fragment here. Fail if the public
      config echoes a raw secret-shaped value or a raw secret field name. */
   const cfgText = JSON.stringify(config.json || {});
-  const rawSecretField = /"(githubToken|translationApiKey|baiduSecretKey|deeplApiKey|googleTranslateApiKey)"\s*:/.test(cfgText);
+  const rawSecretField = /"(translationApiKey|baiduSecretKey|deeplApiKey|googleTranslateApiKey)"\s*:/.test(cfgText);
   const rawSecretValue = /(sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{20,}|Bearer\s+[A-Za-z0-9._-]{16,})/.test(cfgText);
   check('/api/config 不回传明文密钥', !rawSecretField && !rawSecretValue, rawSecretField ? 'raw secret field present' : 'masked/no raw secret');
   check('/api/config 报告翻译引擎', !!(config.json && config.json.translationProvider), config.json && config.json.translationProvider);
@@ -298,18 +298,6 @@ async function liveAudit() {
         check('HN 译文对应该文章正文而非链接', translationProbe.status === 200 && (!probeText || !/^https?:\/\//i.test(probeText.trim())), 'cached=' + String(translationProbe.json && translationProbe.json.cached));
       }
     }
-  }
-
-  /* readme endpoint */
-  const readme = await req('/api/readme?owner=nodejs&repo=node', { headers: H });
-  check('/api/readme 返回 200 或 404（未找到）', readme.status === 200 || readme.status === 404, 'HTTP ' + readme.status);
-  const badReadme = await req('/api/readme?owner=../evil&repo=x', { headers: H });
-  check('/api/readme 拒绝非法 owner', badReadme.status === 400, 'HTTP ' + badReadme.status);
-  /* The file parameter accepts subdirectory paths (READMEs link docs/USAGE.md),
-     so it is validated segment-wise. Traversal / absolute paths must still 400. */
-  for (const evil of ['../../etc/passwd', '/absolute/path', 'a/..']) {
-    const r = await req('/api/readme?owner=nodejs&repo=node&file=' + encodeURIComponent(evil), { headers: H });
-    check('/api/readme 拒绝遍历路径 ' + evil, r.status === 400, 'HTTP ' + r.status);
   }
 
   /* reading state roundtrip on a throwaway key */

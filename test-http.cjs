@@ -149,10 +149,10 @@ async function main() {
     assert.strictEqual(notObject.status, 400, 'non-object JSON should be 400, got ' + notObject.status);
     console.log('malformed JSON rejected ok');
 
-    // 8. Shared route table: glossary, method mismatch and unknown routes behave like plugin mode.
-    const glossary = await call('/api/glossary');
-    assert.strictEqual(glossary.status, 200);
-    assert.ok(glossary.json.glossary && typeof glossary.json.glossary === 'object');
+    // 8. Shared route table: presets, method mismatch and unknown routes behave like plugin mode.
+    const presets = await call('/api/presets');
+    assert.strictEqual(presets.status, 200);
+    assert.ok(Array.isArray(presets.json.presets));
     assert.strictEqual((await call('/api/state', { method: 'DELETE' })).status, 405);
     assert.strictEqual((await call('/api/nope')).status, 404);
     // Cross-site requests are still refused by the standalone admission check.

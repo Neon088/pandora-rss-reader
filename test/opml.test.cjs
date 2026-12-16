@@ -41,13 +41,13 @@ test('buildOpml groups rss sources by category and escapes text', () => {
     { name: 'A & B', type: 'rss', url: 'https://a.test/feed', category: '技术' },
     { name: 'C', type: 'rss', url: 'https://c.test/feed', category: '技术' },
     { name: 'D', type: 'rss', url: 'https://d.test/feed' },
-    { name: 'GitHub', type: 'github', path: '/trending' }
+    { name: 'RSSHub', type: 'rsshub', path: '/trending' }
   ]);
   assert.match(xml, /<opml version="2\.0">/);
   assert.match(xml, /A &amp; B/);
   assert.match(xml, /text="技术"/);
   assert.match(xml, /text="未分类"/);
-  assert.ok(!/GitHub/.test(xml), 'non-rss pseudo-source skipped');
+  assert.ok(!/RSSHub/.test(xml), 'non-rss pseudo-source skipped');
   assert.equal(parseOpml(xml).length, 3, 'round-trip');
 });
 

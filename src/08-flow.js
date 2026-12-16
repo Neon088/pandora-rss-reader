@@ -1,6 +1,6 @@
-/* ===== 结构化内容（HelloGitHub 月刊瀑布流） ===== */
+/* ===== 结构化内容（带 sections 的源瀑布流） ===== */
 function statBlock(zh,en,n,hl){return '<div class="stat'+(hl?' hl':'')+'"><div class="n">'+esc(n)+'</div><div class="l">'+esc(zh)+'<span class="l-en">'+esc(en)+'</span>'+'</div></div>';}
-/* Masonry flow — like the original HelloGitHub page: unequal-height items
+/* Masonry flow — unequal-height items
    with screenshots flowing down into the shortest column, not a rigid grid. */
 function flowItemHTML(p,i){
   var h='<div class="flow-item" id="proj-'+i+'" data-url="'+esc(p.url||'')+'" data-index="'+i+'">';

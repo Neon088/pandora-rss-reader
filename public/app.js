@@ -33,40 +33,6 @@ window.addEventListener('error',function(e){
   }catch(_){}
 });
 var fmt = n=>n>=1000?(n/1000).toFixed(1).replace('.0','')+'k':''+n;
-var LC = {Python:'#3572A5',TypeScript:'#3178c6',Shell:'#89e051',C:'#555555','C++':'#f34b7d',HTML:'#e34c26',JavaScript:'#f1e05a',Rust:'#dea584',Go:'#00ADD8',Ruby:'#701516',Java:'#b07219',Jupyter:'#DA5B0B',Swift:'#F05138',Kotlin:'#A97BFF','C#':'#178600',Unknown:'#888'};
-var ZH = {
- 'Claude-BugHunter':'面向 Claude Code 的漏洞挖掘与外部红队技能包 —— 85 个技能、16 个斜杠命令、覆盖 24 类核心漏洞的 681 条已公开报告模式，另附企业身份与基础设施攻击矩阵。',
- 'superpowers':'一套真正能落地的智能体技能框架与软件开发方法论。',
- 'diagram-design':'为 Claude Code、Codex、GitHub Copilot、Cursor 等打造的编辑级示意图设计：54 种图表类型，纯 HTML + SVG 自包含。',
- 'last30days-skill':'一个 AI 智能体技能：围绕任意主题检索 Reddit、X、YouTube、Hacker News 与全网，再综合成有据可查的摘要。',
- 'CLI-Anything':'让所有软件都变成智能体原生，附带 CLI-Hub 命令行工具集散地。',
- 'minimind':'🧠 两小时从零训练出你的 64M 大模型。',
- 'stitch-skills':'配合 Stitch MCP 服务器使用的 Agent Skills 技能库，兼容主流编码智能体。',
- 'app-store-compliance':'避开 App Store 与 Google Play 的常见审核驳回：128 种驳回模式及修复方案。',
- 'opensre':'面向 CI/CD 稳定性的开源智能体。',
- 'plugins':'Cursor 插件规范与官方插件集。',
- 'openvino':'用于优化并部署 AI 推理的开源工具套件。',
- 'nginx':'NGINX 开源版官方仓库。',
- 'firecrawl':'让智能体更聪明的知识基础设施：把智能体接入网页与万物知识库。',
- 'AFFiNE':'新一代知识库，把规划、整理与创作合而为一 —— 隐私优先、开源、可定制。'
-};
-/* Offline snapshot — used only when the backend is unreachable (e.g. file:// open). */
-var FALLBACK = [
- ['elementalsouls','Claude-BugHunter','Python',33063,3303,1593,'A Claude Code skill bundle for bug hunting and external red-team work.'],
- ['obra','superpowers','Shell',331364,29652,975,'An agentic skills framework and software development methodology that works.'],
- ['cathrynlavery','diagram-design','HTML',77833,5423,807,'Editorial diagram design for coding agents. 54 diagram types, HTML + SVG.'],
- ['mvanhorn','last30days-skill','Python',79522,7253,691,'AI agent skill that researches any topic across the web, then synthesizes a summary.'],
- ['HKUDS','CLI-Anything','Python',69922,6558,578,'Making ALL software agent-native. Includes CLI-Hub.'],
- ['jingyaogong','minimind','Python',74774,9910,557,'Train your own 64M LLM from scratch in 2 hours.'],
- ['google-labs-code','stitch-skills','TypeScript',15666,1854,399,'Agent Skills designed for the Stitch MCP server.'],
- ['mjmirza','app-store-compliance','Shell',10568,876,395,'Avoid common App Store and Google Play rejections.'],
- ['Tracer-Cloud','opensre','Python',17571,2392,303,'The open-source agent for CI/CD reliability.'],
- ['cursor','plugins','TypeScript',21058,2505,232,'Cursor plugin specification and official plugins.'],
- ['openvinotoolkit','openvino','C++',13598,4040,157,'Open source toolkit for optimizing and deploying AI inference.'],
- ['nginx','nginx','C',34257,8691,130,'The official NGINX Open Source repository.'],
- ['firecrawl','firecrawl','TypeScript',215327,11480,842,'Knowledge infrastructure that connects agents to the web.'],
- ['toeverything','AFFiNE','TypeScript',81710,6130,286,'A next-gen knowledge base: planning, sorting and creating in one.']
-].map(function(a,i){return {id:a[0]+'/'+a[1],rank:i+1,owner:a[0],name:a[1],title:a[0]+' / '+a[1],url:'https://github.com/'+a[0]+'/'+a[1],lang:a[2],stars:a[3],forks:a[4],today:a[5],desc:a[6],descZh:ZH[a[1]]||'',color:LC[a[2]]||'#888',date:'',author:a[0],meta:''};});
 
 var S = {
   sources:[], folders:[], cfgRenamingId:null, activeId:null, itemSource:'', items:[], globalItems:[], idx:0,
@@ -371,7 +337,7 @@ function migrateLegacyKeys(items){
   for(var j=0;j<stars.length;j+=1000)persistSharedItems('starred',stars.slice(j,j+1000),true);
   if(reads.length||stars.length)save();
 }
-function zhOf(it){return it.descZh||ZH[it.name]||'';}
+function zhOf(it){return it.descZh||'';}
 /* Some feeds (Hacker News in particular) put only a "Comments" link in description.
    Treat it as "no summary" here too, so stale server payloads render correctly. */
 function itemDesc(it){
@@ -404,7 +370,7 @@ function descParagraphs(text){
 function isUntranslated(it){return !zhOf(it)&&!!itemDesc(it);}
 function brandColor(value){var c=String(value||'').trim();return !c||c.toLowerCase()==='#5566e8'?'#CC785C':c;}
 function sourceColor(value){var c=brandColor(value);return c.toLowerCase()==='#cc785c'?'#A9583E':c;}
-function colorOf(it){return brandColor(it.color||LC[it.lang]||'#CC785C');}
+function colorOf(it){return brandColor(it.color||'#CC785C');}
 function dateOf(it){
   if(!it.date)return '';
   var d=new Date(it.date); if(isNaN(d.getTime()))return String(it.date);
@@ -573,13 +539,12 @@ function visible(){
     else if(S.sort==='new')a.sort(function(x,y){return (y.date||'').localeCompare(x.date||'')||((x.rank||0)-(y.rank||0));});
     else a.sort(function(x,y){return (y.stars||0)-(x.stars||0)||((x.rank||0)-(y.rank||0));});
   } else if(S.sort==='new'){
-    /* Newest by publish date; undated lists (e.g. GitHub Trending) fall back to the source's own order. */
+    /* Newest by publish date; undated lists fall back to the source's own order. */
     a.sort(function(x,y){var dx=x.date||'',dy=y.date||'';if(dx&&dy)return dy.localeCompare(dx);if(dx)return -1;if(dy)return 1;return (x.rank||0)-(y.rank||0);});
   } else if(S.sort==='title'){
     a.sort(function(x,y){return (x.title||'').localeCompare(y.title||'');});
   } else {
-    /* Heat = overall popularity (stars / clicks). For GitHub Trending the source's own order already equals
-       period growth, so ordering by total heat gives a genuinely different, meaningful result. */
+    /* Heat = overall popularity (stars / clicks), independent of the source's own order. */
     a.sort(function(x,y){var hx=Number(x.stars)||Number(x.clicks)||0,hy=Number(y.stars)||Number(y.clicks)||0;return (hy-hx)||((y.today||0)-(x.today||0))||((x.rank||0)-(y.rank||0));});
   }
   return a;
@@ -593,7 +558,7 @@ function expandedFrom(it){
         owner:repo.owner,name2:repo.repo,repo:repo.repo,
         group:s.title,lang:String(s.title||'').replace(/\s*项目$/,''),
         stars:p.stars||0,forks:p.forks||0,watch:p.watch||0,today:0,
-        color:LC[String(s.title||'').replace(/\s*项目$/,'')]||'#CC785C',
+        color:'#CC785C',
         date:'',author:repo.owner||'',rank:out.length+1});
     });
   });
@@ -610,9 +575,9 @@ function parseGithubRepo(url){
     return {owner:parts[0],repo:parts[1]};
   }catch(e){return {owner:'',repo:''};}
 }
-/* Open a project of a HelloGitHub issue inside the reader: the list column turns
+/* Open a project of a structured issue inside the reader: the list column turns
    into the issue's project directory and the reader shows the project itself,
-   with a back button to the issue. Ctrl/Cmd/middle click still opens GitHub. */
+   with a back button to the issue. Ctrl/Cmd/middle click still opens the source URL. */
 function openFlowProject(issue,project){
   if(!issue||!issue.sections||!issue.sections.length||!project)return;
   setExpanded(true,issue);
@@ -938,9 +903,9 @@ function renderList(){
   $$('#list .row').forEach(function(el){el.onclick=null;});
 
 }
-/* ===== 结构化内容（HelloGitHub 月刊瀑布流） ===== */
+/* ===== 结构化内容（带 sections 的源瀑布流） ===== */
 function statBlock(zh,en,n,hl){return '<div class="stat'+(hl?' hl':'')+'"><div class="n">'+esc(n)+'</div><div class="l">'+esc(zh)+'<span class="l-en">'+esc(en)+'</span>'+'</div></div>';}
-/* Masonry flow — like the original HelloGitHub page: unequal-height items
+/* Masonry flow — unequal-height items
    with screenshots flowing down into the shortest column, not a rigid grid. */
 function flowItemHTML(p,i){
   var h='<div class="flow-item" id="proj-'+i+'" data-url="'+esc(p.url||'')+'" data-index="'+i+'">';
@@ -1152,11 +1117,6 @@ function renderSingle(it,a,box){
   var prev=a[S.idx-1],next=a[S.idx+1];
   var repo=parseGithubRepo(it.url);
   var owner=it.owner||repo.owner,repoName=it.repo||repo.repo||it.name;
-  var readmeHTML='';
-  if(owner&&repoName){
-    readmeHTML='<div class="section-h" id="readmeHead">项目说明 · README <span class="ver-tag" id="readmeTag">加载中…</span></div>'+
-               '<div class="readme" id="readmeBody"><div class="empty">正在获取原始 README…</div></div>';
-  }
   box.innerHTML=
     '<button class="back-group" id="backGroup">← 返回瀑布流 · '+esc(S.parentTitle||'')+'</button>'+
     '<div class="single-proj">'+
@@ -1170,7 +1130,6 @@ function renderSingle(it,a,box){
       '</div>'+
       '<div class="section-h">项目简介 · About</div>'+
       '<div class="prose"><p>'+esc(it.desc||'暂无简介')+'</p></div>'+
-      readmeHTML+
       '<div class="nav-row">'+
         '<button class="btn" id="prevBtn"'+(S.idx<=0?' disabled':'')+'><span class="sub">← 上一个</span>'+esc(prev?(prev.name||prev.title||''):'—')+'</button>'+
         '<button class="btn" id="nextBtn"'+(S.idx>=a.length-1?' disabled':'')+'><span class="sub">下一个 →</span>'+esc(next?(next.name||next.title||''):'—')+'</button>'+
@@ -1180,12 +1139,9 @@ function renderSingle(it,a,box){
   var p=$('#prevBtn'),n=$('#nextBtn');
   if(p)p.onclick=function(){if(S.idx>0){S.idx--;markRead();renderList();renderReader();$('#reader').scrollTop=0;}};
   if(n)n.onclick=function(){if(S.idx<a.length-1){S.idx++;markRead();renderList();renderReader();$('#reader').scrollTop=0;}};
-  if(owner&&repoName)loadReadme({owner:owner,name:repoName,url:it.url});
   updateTools(it,'在 GitHub 打开 ↗',true);
   renderOutline(S.parentSections.length?S.parentSections:null,S.idx);
 }
-var readmeClientCache={};
-var readmeNavContext={owner:'',repo:'',branch:'',file:'',history:[]};
 var hnArticleCache={};
 var hnArticleRequestSeq=0;
 /* Whitelist used to re-sanitize article HTML coming from the backend. */
@@ -1234,9 +1190,8 @@ function isExcerptItem(it){
 }
 /* ---- Unified content plan: ONE deterministic decision for how an item's body is shown ----
    Order matters and is fixed (not user-configurable):
-     structured  : HelloGitHub 月刊（sections）→ 结构化卡片
-     readme      : GitHub 仓库 → 抓 README
-     hn          : Hacker News → 抓讨论里的原始文章
+      structured  : 带 sections 的结构化源 → 结构化卡片
+      hn          : Hacker News → 抓讨论里的原始文章
      feed-html   : feed 自带足够 HTML（正文文本≥RICH_MIN_TEXT）→ 白名单渲染原 HTML
      fetch-article: 摘要型 feed（含“查看全文”或正文过短）→ 抓原文全文
      text        : 仅摘要文本 → 纯文本分段
@@ -1336,7 +1291,6 @@ function loadHackerNewsArticle(it){
     show({text:'',message:'无法提取原文正文：'+String(error.message||error)});
   });
 }
-var currentReadmeText='';
 var translationOriginalText='';
 var translationResultText='';
 var translationCacheClient=new Map();
@@ -1380,7 +1334,7 @@ function markTranslationVariantPlainFallback(cacheKey){
   if(variant){variant.plainFallback=true;renderTranslationVariants(translationVariants,translationActiveCacheKey);}
 }
 async function getCurrentTranslationSource(current){
-  var source='',isReadme=false;
+  var source='';
   if(current&&isHackerNewsItem(current)){
     var storyUrl=String(current.storyUrl||current.url||'');
     var storyKey=String(current.storyId||storyUrl);
@@ -1398,14 +1352,6 @@ async function getCurrentTranslationSource(current){
     }
     /* Never fall through to title or URL as if it were article prose. */
     if(!source)return '';
-  }
-  /* README markdown embeds <a>/<img>/<table>; the translator protects those tokens and often
-     fails to restore them, which is why the panel showed raw markup. Send plain markdown text. */
-  var stripHtmlForTranslation=function(text){return String(text||'').replace(/<[^>]+>/g,' ').replace(/[ \t]{2,}/g,' ').trim();};
-  if(!source&&current&&current.owner&&current.name&&currentReadmeText){source=currentReadmeText;isReadme=true;}
-  if(!source&&current&&current.owner&&current.name){
-    try{var readme=await api('/api/readme?owner='+encodeURIComponent(current.owner)+'&repo='+encodeURIComponent(current.name));source=String(readme.text||'');currentReadmeText=source;isReadme=!!source;}
-    catch(e){source='';}
   }
   /* Prefer the fetched full article over the feed's short description: most RSS feeds only carry a
      one-line summary in `desc`, so translating that yielded a single sentence while the reader showed
@@ -1426,8 +1372,7 @@ async function getCurrentTranslationSource(current){
   }
   if(!source)source=current.content||current['content:encoded']||current.desc||current.description||current.summary||current.descEn||'';
   if(!source)source=current.title||current.name||'';
-  if(isReadme)source=stripHtmlForTranslation(source);
-  else{try{source=new DOMParser().parseFromString(String(source),'text/html').body.textContent||String(source);}catch(e){source=String(source);}}
+  try{source=new DOMParser().parseFromString(String(source),'text/html').body.textContent||String(source);}catch(e){source=String(source);}
   return String(source||'');
 }
 function showTranslationResult(current,source,text,provider,sourceLanguage,targetLanguage,cached,cacheKey){
@@ -1657,102 +1602,9 @@ function toggleTranslationSource(){
   button.textContent=translationShowingOriginal?'看译文':'看原文';
   button.setAttribute('aria-pressed',translationShowingOriginal?'true':'false');
 }
-/* ===== README 加载与渲染 ===== */
-function loadReadme(it){
-  currentReadmeText='';
-  var body=$('#readmeBody'), tag=$('#readmeTag');
-  if(!body||!it||!it.owner||!it.name)return;
-  var key=it.owner+'/'+it.name;
-  var cached=readmeClientCache[key];
-  if(cached){ renderReadme(cached,body,tag); return; }
-  body.innerHTML='<div class="empty">正在获取原始 README…</div>';
-  if(tag)tag.textContent='加载中…';
-  api('/api/readme?owner='+encodeURIComponent(it.owner)+'&repo='+encodeURIComponent(it.name))
-    .then(function(d){ readmeClientCache[key]=d; renderReadme(d,body,tag); })
-    .catch(function(e){
-      if(tag)tag.textContent='未找到';
-      body.innerHTML='<div class="empty"><b>该仓库没有可读取的 README</b>'+esc(e.message||'')+
-        '<br><a href="'+esc(it.url||'#')+'" target="_blank" rel="noopener">去 GitHub 查看 ↗</a></div>';
-    });
-}
-function loadReadmeFile(file){
-  var ctx=readmeNavContext;
-  if(!ctx.owner||!ctx.repo||!file){toast('无法打开该文件');return;}
-  var body=$('#readmeBody'),tag=$('#readmeTag');if(!body)return;
-  var key=ctx.owner+'/'+ctx.repo+'/'+file;
-  var cached=readmeClientCache[key];
-  var render=function(d){readmeClientCache[key]=d;renderReadme(d,body,tag);toast('已打开 '+file);};
-  if(cached){render(cached);return;}
-  body.innerHTML='<div class="empty">正在获取 '+esc(file)+' …</div>';
-  if(tag)tag.textContent='加载中…';
-  api('/api/readme?owner='+encodeURIComponent(ctx.owner)+'&repo='+encodeURIComponent(ctx.repo)+'&file='+encodeURIComponent(file))
-    .then(render)
-    .catch(function(e){if(tag)tag.textContent='未找到';body.innerHTML='<div class="empty"><b>无法加载 '+esc(file)+'</b><br>'+esc(e.message||'')+'</div>';});
-}
-function renderReadme(d,body,tag){
-  currentReadmeText=String(d.text||'');
-  if(tag)tag.textContent=d.file||'README';
-  var html=markdownToSafeHTML(d.text);
-  body.innerHTML=html;
-  // Relative paths in a README (./images/logo.png) must resolve against the
-  // repository, not against this page — otherwise every local image is broken.
-  var base='https://raw.githubusercontent.com/'+d.owner+'/'+d.repo+'/'+(d.branch||'HEAD')+'/';
-  $$('#readmeBody img').forEach(function(img){
-    var s=img.getAttribute('src')||'';
-    if(!/^https?:\/\//i.test(s))img.src=base+s.replace(/^\.?\//,'');
-  });
-  bindImageFallback(body);
-  // Relative Markdown links (e.g. README.zh-CN.md) load inside the reader so translated
-  // versions can be read/translated here; other links still open in a new tab.
-  readmeNavContext={owner:d.owner||'',repo:d.repo||'',branch:d.branch||'HEAD',file:d.file||'',history:readmeNavContext.history||[]};
-  // Also detect and bind relative links in plain-text (.txt/.rst) READMEs, where the
-  // entire content is wrapped in <pre> and no <a> tags exist yet.
-  if(!d.markdown){
-    var preEl=body.querySelector('pre.readme-pre');
-    if(preEl){
-      var text=preEl.textContent||'';
-      // Find relative markdown/rst/txt links: ./README.zh-CN.md, docs/README.md, etc.
-      var relLinkRe=/(?:^|\s|>)(\.\/)?((?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+\.(?:md|markdown|rst|txt))(?=\s|$|<)/gi;
-      var matches=[];
-      var m;
-      while((m=relLinkRe.exec(text))!==null){
-        var path=m[2];
-        if(/^[A-Za-z0-9._\/-]+$/.test(path)) matches.push({index:m.index,path:path});
-      }
-      // Replace found links with clickable anchors (only first occurrence of each path).
-      var seen={};
-      matches.forEach(function(mt){
-        if(seen[mt.path])return;
-        seen[mt.path]=true;
-        var re=new RegExp('((?:^|\\s|>)((?:\\.\\/)?'+mt.path.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')(?=\\s|$|<))','g');
-        text=text.replace(re,function(_,full,link){
-          var prefix=full.slice(0,full.length-link.length);
-          return prefix+'<a href="javascript:void(0)" data-readme-file="'+esc(link)+'" title="在阅读器内打开 '+esc(link)+'">'+esc(link)+'</a>';
-        });
-      });
-      if(Object.keys(seen).length){
-        preEl.innerHTML=text;
-      }
-    }
-  }
-  $$('#readmeBody a').forEach(function(a){
-    var h=(a.getAttribute('href')||'').trim();
-    if(/^(https?:|mailto:|#)/i.test(h)){a.target='_blank';a.rel='noopener';return;}
-    var clean=h.replace(/^\.?\//,'').split('#')[0].split('?')[0];
-    if(/\.(md|markdown|rst|txt)$/i.test(clean)&&/^[A-Za-z0-9._\/-]+$/.test(clean)){
-      a.href='javascript:void(0)';
-      a.setAttribute('data-readme-file',clean);
-      a.title='在阅读器内打开 '+clean;
-      a.onclick=function(e){e.preventDefault();loadReadmeFile(clean);};
-      return;
-    }
-    a.target='_blank';a.rel='noopener';
-    a.href='https://github.com/'+d.owner+'/'+d.repo+'/blob/'+(d.branch||'HEAD')+'/'+clean;
-  });
-}
-/* markdown→safe-HTML path. marked handles the GFM grammar (tables, fenced code,
-   nested lists, HTML blocks with GitHub's boundary rules); DOMPurify strips
-   anything dangerous. marked/DOMPurify are UMD globals from /static/vendor. */
+/* ===== 翻译正文 ===== */
+/* Render translated markdown to safe HTML. marked handles GFM; DOMPurify strips
+   anything dangerous. Both are UMD globals from /static/vendor. */
 function markdownToSafeHTML(src){
   var text=String(src==null?'':src);
   if(typeof window!=='undefined'&&window.marked&&typeof window.marked.parse==='function'){
@@ -1762,8 +1614,6 @@ function markdownToSafeHTML(src){
     }
     return raw;
   }
-  /* marked not loaded (vendor missing): escape the source so the pane shows the
-     raw text inertly instead of blanking or throwing. */
   return '<pre class="readme-pre">'+esc(text)+'</pre>';
 }
 async function translateCurrentArticle(){
@@ -1958,9 +1808,6 @@ function renderReader(){
   }else if(plan==='hn'){
     bodyHTML='<div class="section-h">文章正文 · Hacker News <span class="ver-tag" id="hnArticleTag">加载中…</span></div>'+
       '<div class="readme hn-article" id="hnArticleBody"><div class="empty">正在读取 HN 故事链接…</div></div>';
-  }else if(plan==='readme'){
-    bodyHTML='<div class="section-h" id="readmeHead">项目说明 · README <span class="ver-tag" id="readmeTag">加载中…</span></div>'+
-             '<div class="readme" id="readmeBody"><div class="empty">正在获取原始 README…</div></div>';
   }else if(plan==='fetch-article'){
     bodyHTML='<div class="section-h">文章正文 · 全文 <span class="ver-tag" id="fullArticleTag">加载中…</span></div>'+
              '<div class="readme article-body" id="fullArticleBody"><div class="empty">正在从原文抓取全文…</div></div>';
@@ -1978,7 +1825,6 @@ function renderReader(){
       '<button class="btn" id="nextBtn"'+(S.idx>=a.length-1?' disabled':'')+'><span class="sub">下一个 →</span>'+esc(S.idx<a.length-1?(a[S.idx+1].name||a[S.idx+1].title||''):'—')+'</button></div>';
   bindImageFallback(box);
   if(plan==='hn')loadHackerNewsArticle(it);
-  else if(plan==='readme')loadReadme(it);
   else if(plan==='fetch-article')loadFullArticle(it);
   layoutFlow();
   var fl=$('#projFlow');
@@ -2006,25 +1852,13 @@ function syncCurrentItem(it){
   if(!HAS_HOST_RUNTIME)return Promise.resolve(false);
   return api('/api/current-item',{method:'POST',body:JSON.stringify({item:it||null})}).then(function(){return true;}).catch(function(e){if(it)toast('同步当前文章到 AI 对话失败：'+e.message);return false;});
 }
-/* The feed's own text is often just one line: GitHub Trending carries a
-   repository's description, Hacker News only a link to its comments. Fetch the
-   richer material when the entry has none of its own. Sources that already
-   provide a body are left alone — no extra request — and a failed fetch is not
-   an error: the summary then runs on what the feed gave. */
+/* Hacker News entries only link to their comments, so fetch the referenced article
+   when the entry has no body of its own. A failed fetch is not an error: the summary
+   then runs on what the feed gave. */
 async function fetchSummaryMaterial(it){
-  var out={readmeText:'',articleText:''};
+  var out={articleText:''};
   var body=String(it&&(it.content||it['content:encoded']||it.contentSnippet)||'').trim();
   if(body)return out;
-  var owner=String(it&&it.owner||'').trim();
-  var repo=String(it&&it.name||'').trim();
-  /* GitHub repository: the README describes the project. */
-  if(owner&&repo){
-    try{
-      var r=await api('/api/readme?owner='+encodeURIComponent(owner)+'&repo='+encodeURIComponent(repo));
-      out.readmeText=String(r&&r.text||'').trim();
-    }catch(e){}
-    return out;
-  }
   /* Hacker News entry: the feed only links to the discussion. */
   var storyUrl=String(it&&(it.storyUrl||it.url)||'').trim();
   if(it&&it.storyId&&/^https?:\/\//i.test(storyUrl)){
@@ -2042,9 +1876,7 @@ function summaryPrompt(it,material){
   var body=String(raw||'');
   if(body){try{body=new DOMParser().parseFromString(body,'text/html').body.textContent||body;}catch(e){}}
   var desc=String(it&&(it.desc||it.description||itemDesc(it)||it.descEn)||'').trim();
-  var readme=String(material&&material.readmeText||'').trim();
   var articleText=String(material&&material.articleText||'').trim();
-  if(!body&&readme)body=readme;
   if(!body&&articleText)body=articleText;
   if(!body&&desc)body=desc;
   if(!body&&it&&Array.isArray(it.sections)){
@@ -2477,8 +2309,6 @@ async function loadCfg(){
     $('#cfgCache').value=c.cacheMinutes||5;
     if($('#cfgDirectDomestic'))$('#cfgDirectDomestic').checked=c.directDomestic!==false;
     if($('#cfgFallbackDirect'))$('#cfgFallbackDirect').checked=c.fallbackDirect!==false;
-    $('#cfgToken').value='';
-    $('#cfgToken').placeholder=c.hasToken?('已配置 '+c.tokenHint+'，留空表示不修改'):'留空表示不修改';
     var translationBase=String(c.translationApiBase||'').toLowerCase();
     /* The backend is the single source of truth for the engine; localStorage only mirrors it. */
     var provider=['openai','anthropic','baidu','deepl','google','generic'].indexOf(c.translationProvider)>=0?c.translationProvider:(translationBase.indexOf('baidubce.com')>=0?'baidu':'openai');
@@ -2519,7 +2349,7 @@ async function loadCfg(){
     var runMode=HAS_HOST_RUNTIME?'由 DSH 宿主提供':'本机端口 '+(c.port||'');
     var translationReady=provider==='baidu'?c.hasBaiduCredentials:provider==='deepl'?c.hasDeepLApiKey:provider==='google'?c.hasGoogleTranslateApiKey:provider==='anthropic'?(c.hasAnthropicApiKey&&c.anthropicModel&&c.anthropicApiBase):provider==='generic'?!!c.genericApiBase:(c.hasTranslationApiKey&&c.translationModel&&c.translationApiBase);
     var translationState=translationReady?'已配置（未测试）':(provider==='baidu'&&c.hasBaiduApiKey?'缺 Secret Key':'未配置');
-    $('#cfgStatus').innerHTML='<b>服务状态：</b>'+runMode+' · '+S.sources.length+' 个源 · GitHub token '+(c.hasToken?'<b>已配置</b>':'未配置（可留空）')+' · 翻译 API '+translationState+'<br>配置文件：'+esc(c.configPath||'');
+    $('#cfgStatus').innerHTML='<b>服务状态：</b>'+runMode+' · '+S.sources.length+' 个源 · 翻译 API '+translationState+'<br>配置文件：'+esc(c.configPath||'');
     $$('#themeSeg button').forEach(function(b){b.classList.toggle('active',b.dataset.theme===S.theme);});
   }catch(e){
     $('#cfgStatus').textContent='读取后端配置失败：'+e.message;
@@ -2531,8 +2361,6 @@ async function saveCfg(){
   body.fallbackDirect=!$('#cfgFallbackDirect')||$('#cfgFallbackDirect').checked;
   var upstreamProxy=$('#cfgUpstreamProxy').value.trim();
   if(upstreamProxy)body.upstreamProxy=upstreamProxy;
-  var tk=$('#cfgToken').value.trim();
-  if(tk)body.githubToken=tk;
   body.translationProvider=$('#cfgTranslationProvider').value;
   body.translationSourceLanguage=$('#cfgTranslationSourceLanguage').value;
   body.translationTargetLanguage=$('#cfgTranslationTargetLanguage').value;
@@ -2585,7 +2413,6 @@ async function saveCfg(){
     if(summaryKey&&$('#cfgSummaryKey'))$('#cfgSummaryKey').value=summaryKey;
     if(anthropicKey&&$('#cfgAnthropicKey'))$('#cfgAnthropicKey').value=anthropicKey;
     if(genericKey&&$('#cfgGenericKey'))$('#cfgGenericKey').value=genericKey;
-    $('#cfgToken').value='';
     if(saved){
       $('#cfgTranslationProvider').value=saved.translationProvider||body.translationProvider;
       $('#cfgTranslationSourceLanguage').value=saved.translationSourceLanguage||body.translationSourceLanguage;
@@ -2606,10 +2433,6 @@ async function saveCfg(){
     }
     toast(upstreamProxy?'后端配置已保存，代理地址已保留；抓取时将使用该代理':'后端配置已保存，缓存已清空；已输入的密钥仍保留在密码框中');
   }catch(e){toast('保存失败：'+e.message);}
-}
-async function clearToken(){
-  try{await api('/api/config',{method:'POST',body:JSON.stringify({clearToken:true})});loadCfg();toast('token 已清除');}
-  catch(e){toast('清除失败：'+e.message);}
 }
 async function testUpstreamProxy(){
   var button=$('#cfgTestProxy'),result=$('#cfgProxyResult'),proxy=$('#cfgUpstreamProxy').value.trim();
@@ -2640,9 +2463,6 @@ function syncType(){
   var t=$('#sType').value;
   var map={
     rss:['RSS / Atom 完整地址','https://example.com/feed.xml'],
-    github:['Trending 路径','/trending?since=daily'],
-    hellogithub:['期号（留空取最近 3 期）','128,127'],
-    'hellogithub-home':['页数（留空取 2 页）','2'],
     rsshub:['RSSHub 路由路径','/hckrnews/10']
   };
   var m=map[t]||map.rsshub;
@@ -2656,7 +2476,6 @@ async function submitSource(){
   if((type==='rss'&&!path)||(type==='rsshub'&&!path)){err.textContent='请填写有效的地址或路由';return;}
   var body={name:name,type:type,icon:name[0].toUpperCase()};
   if(type==='rss')body.url=path;
-  else if(type==='hellogithub-home'&&path){var pages=Number(path);if(!Number.isInteger(pages)||pages<1||pages>5){err.textContent='页数需为 1–5 的整数';return;}body.pages=pages;}
   else if(path)body.path=path;
   try{
     var r=await api('/api/sources',{method:'POST',body:JSON.stringify(body)});
@@ -2890,7 +2709,6 @@ function bind(){
   $('#sCancel').onclick=closeModal;$('#sCancel2').onclick=closeModal;
   $('#sSubmit').onclick=submitSource;
   if($('#cfgSave'))$('#cfgSave').onclick=saveCfg;
-  if($('#cfgClearToken'))$('#cfgClearToken').onclick=clearToken;
   if($('#cfgClearTranslationKey'))$('#cfgClearTranslationKey').onclick=clearTranslationKey;
   if($('#cfgClearSummaryKey'))$('#cfgClearSummaryKey').onclick=clearSummaryKey;
   if($('#cfgClearProxy'))$('#cfgClearProxy').onclick=clearUpstreamProxy;
@@ -3010,8 +2828,8 @@ async function boot(){
     if(HAS_HOST_RUNTIME&&!S.sharedPoll)S.sharedPoll=setInterval(function(){if(document.visibilityState==='visible')refreshSharedReadingState();},15000);
   }
   catch(e){
-    S.offline=true;S.items=FALLBACK;S.itemSource='离线快照';S.warning=e.message;
-    setHealth(false,'后端不可用 · 离线快照');renderAll();
+    S.offline=true;S.items=[];S.itemSource='';S.warning=e.message;
+    setHealth(false,'后端不可用 · 请检查服务');renderAll();
     toast('后端未连接：' + e.message);
   }
 }

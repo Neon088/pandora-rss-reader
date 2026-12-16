@@ -85,7 +85,6 @@ function bind(){
   $('#sCancel').onclick=closeModal;$('#sCancel2').onclick=closeModal;
   $('#sSubmit').onclick=submitSource;
   if($('#cfgSave'))$('#cfgSave').onclick=saveCfg;
-  if($('#cfgClearToken'))$('#cfgClearToken').onclick=clearToken;
   if($('#cfgClearTranslationKey'))$('#cfgClearTranslationKey').onclick=clearTranslationKey;
   if($('#cfgClearSummaryKey'))$('#cfgClearSummaryKey').onclick=clearSummaryKey;
   if($('#cfgClearProxy'))$('#cfgClearProxy').onclick=clearUpstreamProxy;
@@ -205,8 +204,8 @@ async function boot(){
     if(HAS_HOST_RUNTIME&&!S.sharedPoll)S.sharedPoll=setInterval(function(){if(document.visibilityState==='visible')refreshSharedReadingState();},15000);
   }
   catch(e){
-    S.offline=true;S.items=FALLBACK;S.itemSource='离线快照';S.warning=e.message;
-    setHealth(false,'后端不可用 · 离线快照');renderAll();
+    S.offline=true;S.items=[];S.itemSource='';S.warning=e.message;
+    setHealth(false,'后端不可用 · 请检查服务');renderAll();
     toast('后端未连接：' + e.message);
   }
 }

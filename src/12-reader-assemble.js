@@ -65,9 +65,6 @@ function renderReader(){
   }else if(plan==='hn'){
     bodyHTML='<div class="section-h">文章正文 · Hacker News <span class="ver-tag" id="hnArticleTag">加载中…</span></div>'+
       '<div class="readme hn-article" id="hnArticleBody"><div class="empty">正在读取 HN 故事链接…</div></div>';
-  }else if(plan==='readme'){
-    bodyHTML='<div class="section-h" id="readmeHead">项目说明 · README <span class="ver-tag" id="readmeTag">加载中…</span></div>'+
-             '<div class="readme" id="readmeBody"><div class="empty">正在获取原始 README…</div></div>';
   }else if(plan==='fetch-article'){
     bodyHTML='<div class="section-h">文章正文 · 全文 <span class="ver-tag" id="fullArticleTag">加载中…</span></div>'+
              '<div class="readme article-body" id="fullArticleBody"><div class="empty">正在从原文抓取全文…</div></div>';
@@ -85,7 +82,6 @@ function renderReader(){
       '<button class="btn" id="nextBtn"'+(S.idx>=a.length-1?' disabled':'')+'><span class="sub">下一个 →</span>'+esc(S.idx<a.length-1?(a[S.idx+1].name||a[S.idx+1].title||''):'—')+'</button></div>';
   bindImageFallback(box);
   if(plan==='hn')loadHackerNewsArticle(it);
-  else if(plan==='readme')loadReadme(it);
   else if(plan==='fetch-article')loadFullArticle(it);
   layoutFlow();
   var fl=$('#projFlow');

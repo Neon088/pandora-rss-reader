@@ -1,99 +1,6 @@
-/* ===== README 加载与渲染 ===== */
-function loadReadme(it){
-  currentReadmeText='';
-  var body=$('#readmeBody'), tag=$('#readmeTag');
-  if(!body||!it||!it.owner||!it.name)return;
-  var key=it.owner+'/'+it.name;
-  var cached=readmeClientCache[key];
-  if(cached){ renderReadme(cached,body,tag); return; }
-  body.innerHTML='<div class="empty">正在获取原始 README…</div>';
-  if(tag)tag.textContent='加载中…';
-  api('/api/readme?owner='+encodeURIComponent(it.owner)+'&repo='+encodeURIComponent(it.name))
-    .then(function(d){ readmeClientCache[key]=d; renderReadme(d,body,tag); })
-    .catch(function(e){
-      if(tag)tag.textContent='未找到';
-      body.innerHTML='<div class="empty"><b>该仓库没有可读取的 README</b>'+esc(e.message||'')+
-        '<br><a href="'+esc(it.url||'#')+'" target="_blank" rel="noopener">去 GitHub 查看 ↗</a></div>';
-    });
-}
-function loadReadmeFile(file){
-  var ctx=readmeNavContext;
-  if(!ctx.owner||!ctx.repo||!file){toast('无法打开该文件');return;}
-  var body=$('#readmeBody'),tag=$('#readmeTag');if(!body)return;
-  var key=ctx.owner+'/'+ctx.repo+'/'+file;
-  var cached=readmeClientCache[key];
-  var render=function(d){readmeClientCache[key]=d;renderReadme(d,body,tag);toast('已打开 '+file);};
-  if(cached){render(cached);return;}
-  body.innerHTML='<div class="empty">正在获取 '+esc(file)+' …</div>';
-  if(tag)tag.textContent='加载中…';
-  api('/api/readme?owner='+encodeURIComponent(ctx.owner)+'&repo='+encodeURIComponent(ctx.repo)+'&file='+encodeURIComponent(file))
-    .then(render)
-    .catch(function(e){if(tag)tag.textContent='未找到';body.innerHTML='<div class="empty"><b>无法加载 '+esc(file)+'</b><br>'+esc(e.message||'')+'</div>';});
-}
-function renderReadme(d,body,tag){
-  currentReadmeText=String(d.text||'');
-  if(tag)tag.textContent=d.file||'README';
-  var html=markdownToSafeHTML(d.text);
-  body.innerHTML=html;
-  // Relative paths in a README (./images/logo.png) must resolve against the
-  // repository, not against this page — otherwise every local image is broken.
-  var base='https://raw.githubusercontent.com/'+d.owner+'/'+d.repo+'/'+(d.branch||'HEAD')+'/';
-  $$('#readmeBody img').forEach(function(img){
-    var s=img.getAttribute('src')||'';
-    if(!/^https?:\/\//i.test(s))img.src=base+s.replace(/^\.?\//,'');
-  });
-  bindImageFallback(body);
-  // Relative Markdown links (e.g. README.zh-CN.md) load inside the reader so translated
-  // versions can be read/translated here; other links still open in a new tab.
-  readmeNavContext={owner:d.owner||'',repo:d.repo||'',branch:d.branch||'HEAD',file:d.file||'',history:readmeNavContext.history||[]};
-  // Also detect and bind relative links in plain-text (.txt/.rst) READMEs, where the
-  // entire content is wrapped in <pre> and no <a> tags exist yet.
-  if(!d.markdown){
-    var preEl=body.querySelector('pre.readme-pre');
-    if(preEl){
-      var text=preEl.textContent||'';
-      // Find relative markdown/rst/txt links: ./README.zh-CN.md, docs/README.md, etc.
-      var relLinkRe=/(?:^|\s|>)(\.\/)?((?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+\.(?:md|markdown|rst|txt))(?=\s|$|<)/gi;
-      var matches=[];
-      var m;
-      while((m=relLinkRe.exec(text))!==null){
-        var path=m[2];
-        if(/^[A-Za-z0-9._\/-]+$/.test(path)) matches.push({index:m.index,path:path});
-      }
-      // Replace found links with clickable anchors (only first occurrence of each path).
-      var seen={};
-      matches.forEach(function(mt){
-        if(seen[mt.path])return;
-        seen[mt.path]=true;
-        var re=new RegExp('((?:^|\\s|>)((?:\\.\\/)?'+mt.path.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')(?=\\s|$|<))','g');
-        text=text.replace(re,function(_,full,link){
-          var prefix=full.slice(0,full.length-link.length);
-          return prefix+'<a href="javascript:void(0)" data-readme-file="'+esc(link)+'" title="在阅读器内打开 '+esc(link)+'">'+esc(link)+'</a>';
-        });
-      });
-      if(Object.keys(seen).length){
-        preEl.innerHTML=text;
-      }
-    }
-  }
-  $$('#readmeBody a').forEach(function(a){
-    var h=(a.getAttribute('href')||'').trim();
-    if(/^(https?:|mailto:|#)/i.test(h)){a.target='_blank';a.rel='noopener';return;}
-    var clean=h.replace(/^\.?\//,'').split('#')[0].split('?')[0];
-    if(/\.(md|markdown|rst|txt)$/i.test(clean)&&/^[A-Za-z0-9._\/-]+$/.test(clean)){
-      a.href='javascript:void(0)';
-      a.setAttribute('data-readme-file',clean);
-      a.title='在阅读器内打开 '+clean;
-      a.onclick=function(e){e.preventDefault();loadReadmeFile(clean);};
-      return;
-    }
-    a.target='_blank';a.rel='noopener';
-    a.href='https://github.com/'+d.owner+'/'+d.repo+'/blob/'+(d.branch||'HEAD')+'/'+clean;
-  });
-}
-/* markdown→safe-HTML path. marked handles the GFM grammar (tables, fenced code,
-   nested lists, HTML blocks with GitHub's boundary rules); DOMPurify strips
-   anything dangerous. marked/DOMPurify are UMD globals from /static/vendor. */
+/* ===== 翻译正文 ===== */
+/* Render translated markdown to safe HTML. marked handles GFM; DOMPurify strips
+   anything dangerous. Both are UMD globals from /static/vendor. */
 function markdownToSafeHTML(src){
   var text=String(src==null?'':src);
   if(typeof window!=='undefined'&&window.marked&&typeof window.marked.parse==='function'){
@@ -103,8 +10,6 @@ function markdownToSafeHTML(src){
     }
     return raw;
   }
-  /* marked not loaded (vendor missing): escape the source so the pane shows the
-     raw text inertly instead of blanking or throwing. */
   return '<pre class="readme-pre">'+esc(text)+'</pre>';
 }
 async function translateCurrentArticle(){

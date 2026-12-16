@@ -314,8 +314,6 @@ async function loadCfg(){
     $('#cfgCache').value=c.cacheMinutes||5;
     if($('#cfgDirectDomestic'))$('#cfgDirectDomestic').checked=c.directDomestic!==false;
     if($('#cfgFallbackDirect'))$('#cfgFallbackDirect').checked=c.fallbackDirect!==false;
-    $('#cfgToken').value='';
-    $('#cfgToken').placeholder=c.hasToken?('已配置 '+c.tokenHint+'，留空表示不修改'):'留空表示不修改';
     var translationBase=String(c.translationApiBase||'').toLowerCase();
     /* The backend is the single source of truth for the engine; localStorage only mirrors it. */
     var provider=['openai','anthropic','baidu','deepl','google','generic'].indexOf(c.translationProvider)>=0?c.translationProvider:(translationBase.indexOf('baidubce.com')>=0?'baidu':'openai');
@@ -356,7 +354,7 @@ async function loadCfg(){
     var runMode=HAS_HOST_RUNTIME?'由 DSH 宿主提供':'本机端口 '+(c.port||'');
     var translationReady=provider==='baidu'?c.hasBaiduCredentials:provider==='deepl'?c.hasDeepLApiKey:provider==='google'?c.hasGoogleTranslateApiKey:provider==='anthropic'?(c.hasAnthropicApiKey&&c.anthropicModel&&c.anthropicApiBase):provider==='generic'?!!c.genericApiBase:(c.hasTranslationApiKey&&c.translationModel&&c.translationApiBase);
     var translationState=translationReady?'已配置（未测试）':(provider==='baidu'&&c.hasBaiduApiKey?'缺 Secret Key':'未配置');
-    $('#cfgStatus').innerHTML='<b>服务状态：</b>'+runMode+' · '+S.sources.length+' 个源 · GitHub token '+(c.hasToken?'<b>已配置</b>':'未配置（可留空）')+' · 翻译 API '+translationState+'<br>配置文件：'+esc(c.configPath||'');
+    $('#cfgStatus').innerHTML='<b>服务状态：</b>'+runMode+' · '+S.sources.length+' 个源 · 翻译 API '+translationState+'<br>配置文件：'+esc(c.configPath||'');
     $$('#themeSeg button').forEach(function(b){b.classList.toggle('active',b.dataset.theme===S.theme);});
   }catch(e){
     $('#cfgStatus').textContent='读取后端配置失败：'+e.message;
@@ -368,8 +366,6 @@ async function saveCfg(){
   body.fallbackDirect=!$('#cfgFallbackDirect')||$('#cfgFallbackDirect').checked;
   var upstreamProxy=$('#cfgUpstreamProxy').value.trim();
   if(upstreamProxy)body.upstreamProxy=upstreamProxy;
-  var tk=$('#cfgToken').value.trim();
-  if(tk)body.githubToken=tk;
   body.translationProvider=$('#cfgTranslationProvider').value;
   body.translationSourceLanguage=$('#cfgTranslationSourceLanguage').value;
   body.translationTargetLanguage=$('#cfgTranslationTargetLanguage').value;
@@ -422,7 +418,6 @@ async function saveCfg(){
     if(summaryKey&&$('#cfgSummaryKey'))$('#cfgSummaryKey').value=summaryKey;
     if(anthropicKey&&$('#cfgAnthropicKey'))$('#cfgAnthropicKey').value=anthropicKey;
     if(genericKey&&$('#cfgGenericKey'))$('#cfgGenericKey').value=genericKey;
-    $('#cfgToken').value='';
     if(saved){
       $('#cfgTranslationProvider').value=saved.translationProvider||body.translationProvider;
       $('#cfgTranslationSourceLanguage').value=saved.translationSourceLanguage||body.translationSourceLanguage;
@@ -443,10 +438,6 @@ async function saveCfg(){
     }
     toast(upstreamProxy?'后端配置已保存，代理地址已保留；抓取时将使用该代理':'后端配置已保存，缓存已清空；已输入的密钥仍保留在密码框中');
   }catch(e){toast('保存失败：'+e.message);}
-}
-async function clearToken(){
-  try{await api('/api/config',{method:'POST',body:JSON.stringify({clearToken:true})});loadCfg();toast('token 已清除');}
-  catch(e){toast('清除失败：'+e.message);}
 }
 async function testUpstreamProxy(){
   var button=$('#cfgTestProxy'),result=$('#cfgProxyResult'),proxy=$('#cfgUpstreamProxy').value.trim();
@@ -477,9 +468,6 @@ function syncType(){
   var t=$('#sType').value;
   var map={
     rss:['RSS / Atom 完整地址','https://example.com/feed.xml'],
-    github:['Trending 路径','/trending?since=daily'],
-    hellogithub:['期号（留空取最近 3 期）','128,127'],
-    'hellogithub-home':['页数（留空取 2 页）','2'],
     rsshub:['RSSHub 路由路径','/hckrnews/10']
   };
   var m=map[t]||map.rsshub;
@@ -493,7 +481,6 @@ async function submitSource(){
   if((type==='rss'&&!path)||(type==='rsshub'&&!path)){err.textContent='请填写有效的地址或路由';return;}
   var body={name:name,type:type,icon:name[0].toUpperCase()};
   if(type==='rss')body.url=path;
-  else if(type==='hellogithub-home'&&path){var pages=Number(path);if(!Number.isInteger(pages)||pages<1||pages>5){err.textContent='页数需为 1–5 的整数';return;}body.pages=pages;}
   else if(path)body.path=path;
   try{
     var r=await api('/api/sources',{method:'POST',body:JSON.stringify(body)});

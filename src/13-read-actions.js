@@ -3,25 +3,13 @@ function syncCurrentItem(it){
   if(!HAS_HOST_RUNTIME)return Promise.resolve(false);
   return api('/api/current-item',{method:'POST',body:JSON.stringify({item:it||null})}).then(function(){return true;}).catch(function(e){if(it)toast('同步当前文章到 AI 对话失败：'+e.message);return false;});
 }
-/* The feed's own text is often just one line: GitHub Trending carries a
-   repository's description, Hacker News only a link to its comments. Fetch the
-   richer material when the entry has none of its own. Sources that already
-   provide a body are left alone — no extra request — and a failed fetch is not
-   an error: the summary then runs on what the feed gave. */
+/* Hacker News entries only link to their comments, so fetch the referenced article
+   when the entry has no body of its own. A failed fetch is not an error: the summary
+   then runs on what the feed gave. */
 async function fetchSummaryMaterial(it){
-  var out={readmeText:'',articleText:''};
+  var out={articleText:''};
   var body=String(it&&(it.content||it['content:encoded']||it.contentSnippet)||'').trim();
   if(body)return out;
-  var owner=String(it&&it.owner||'').trim();
-  var repo=String(it&&it.name||'').trim();
-  /* GitHub repository: the README describes the project. */
-  if(owner&&repo){
-    try{
-      var r=await api('/api/readme?owner='+encodeURIComponent(owner)+'&repo='+encodeURIComponent(repo));
-      out.readmeText=String(r&&r.text||'').trim();
-    }catch(e){}
-    return out;
-  }
   /* Hacker News entry: the feed only links to the discussion. */
   var storyUrl=String(it&&(it.storyUrl||it.url)||'').trim();
   if(it&&it.storyId&&/^https?:\/\//i.test(storyUrl)){
@@ -39,9 +27,7 @@ function summaryPrompt(it,material){
   var body=String(raw||'');
   if(body){try{body=new DOMParser().parseFromString(body,'text/html').body.textContent||body;}catch(e){}}
   var desc=String(it&&(it.desc||it.description||itemDesc(it)||it.descEn)||'').trim();
-  var readme=String(material&&material.readmeText||'').trim();
   var articleText=String(material&&material.articleText||'').trim();
-  if(!body&&readme)body=readme;
   if(!body&&articleText)body=articleText;
   if(!body&&desc)body=desc;
   if(!body&&it&&Array.isArray(it.sections)){

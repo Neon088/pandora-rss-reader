@@ -12,8 +12,6 @@
     "atom",
     "rsshub",
     "reader",
-    "github-trending",
-    "hellogithub",
     "markdown",
     "translation"
   ],
@@ -37,9 +35,6 @@
     "public/**",
     "sources.default.json",
     "config.example.json",
-    "glossary.default.json",
-    "fallback-github.json",
-    "fallback-hellogithub.json",
     "feed-catalog.json",
     "cn-ip-ranges.json",
     "CATALOG-ATTRIBUTION.md",

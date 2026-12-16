@@ -70,14 +70,12 @@ try {
   const notObject = await call('/api/reading-state/item', { method: 'POST', headers: H, body: '[]' })
   assert.strictEqual(notObject.status, 400, 'non-object JSON must be 400 in plugin mode')
 
-  const glossary = await call('/api/glossary', { headers: H })
-  assert.strictEqual(glossary.status, 200, 'glossary route is shared with standalone mode')
+  const presets = await call('/api/presets', { headers: H })
+  assert.strictEqual(presets.status, 200, 'presets route is shared with standalone mode')
   const unknown = await call('/api/nope', { headers: H })
   assert.strictEqual(unknown.status, 404)
   const wrongMethod = await call('/api/state', { method: 'DELETE', headers: H })
   assert.strictEqual(wrongMethod.status, 405)
-  const badReadme = await call('/api/readme?owner=bad%2Fowner&repo=x', { headers: H })
-  assert.strictEqual(badReadme.status, 400)
 
   const ui = await call('/ui')
   assert.strictEqual(ui.status, 200)

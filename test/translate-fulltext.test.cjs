@@ -22,7 +22,6 @@ function makeCtx({ item, cachedArticle, fetchImpl }) {
     isHackerNewsItem: () => false,
     hnArticleCache: {},
     fullArticleCache: cachedArticle ? { [item.url]: cachedArticle } : {},
-    currentReadmeText: '',
     api: fetchImpl || (async () => ({ text: '', html: '' })),
     esc: (s) => String(s),
     itemDesc: () => ''
@@ -61,11 +60,4 @@ test('falls back to description when no full article is available', async () => 
   const ctx = makeCtx({ item, cachedArticle: null });
   const source = await ctx.getCurrentTranslationSource(item);
   assert.equal(source, 'the only summary we have');
-});
-
-test('GitHub README items still translate the README, not a fetched article', async () => {
-  const item = { owner: 'torvalds', name: 'linux', title: 'repo', desc: 'summary' };
-  const ctx = makeCtx({ item, cachedArticle: null, fetchImpl: async () => ({ text: '# Linux kernel README\nlong readme content here' }) });
-  const source = await ctx.getCurrentTranslationSource(item);
-  assert.ok(/Linux kernel README/.test(source), 'README text should win for repo items');
 });

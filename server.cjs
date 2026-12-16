@@ -17,12 +17,10 @@
  *   net/request     outbound HTTP client (limits, redirects, retries, proxies, pinning)
  *   net/proxy-test  "测试代理"
  *   feed-parse      RSS/Atom parsing (xml2js with a regex fallback)
- *   fetchers        GitHub Trending, HelloGitHub, Hacker News enrichment
+ *   fetchers        Hacker News feed enrichment
  *   article         article body extraction
  *   cache           per-source feed cache (memory + disk)
  *   sources         subscription list and source loading
- *   glossary        repository description glossary
- *   readme          GitHub README lookup
  *   reading-state   read / starred state and the current item
  *   translate       translation providers and translation cache
  *   routes          API route table shared with plugin mode
@@ -36,8 +34,6 @@ const { addressesForLookup, pinPublicLookup } = require('./lib/net/ssrf.cjs');
 const { createFeedCache } = require('./lib/cache.cjs');
 const { createFetchers, normalizeHackerNewsItem } = require('./lib/fetchers.cjs');
 const { createArticleFetcher, extractArticleText, extractArticleHtml } = require('./lib/article.cjs');
-const { createGlossary } = require('./lib/glossary.cjs');
-const { createReadmeService } = require('./lib/readme.cjs');
 const { createReadingState } = require('./lib/reading-state.cjs');
 const { createSourceManager } = require('./lib/sources.cjs');
 const { createTranslator } = require('./lib/translate.cjs');
@@ -58,35 +54,26 @@ const presets = createPresetService(paths.CATALOG_FILE);
    clears caches owned by modules created after it. */
 let sourceManager = null;
 let feedCache = null;
-let readme = null;
 
 const configStore = createConfigStore({
   CONFIG_FILE: paths.CONFIG_FILE,
   DEFAULT_CONFIG_FILE: paths.DEFAULT_CONFIG_FILE,
   getStats: () => ({ cacheFiles: feedCache.cacheFileCount(), sourceCount: sourceManager.getSourceCount() }),
-  onSaved: () => { feedCache.clearAllCache(); readme.clear(); }
+  onSaved: () => { feedCache.clearAllCache(); }
 });
 const { config } = configStore;
 
 const httpClient = createHttpClient(config);
 feedCache = createFeedCache(paths.CACHE_DIR);
 const readingState = createReadingState(paths.READING_STATE_FILE);
-const glossary = createGlossary({
-  GLOSSARY_FILE: paths.GLOSSARY_FILE,
-  DEFAULT_GLOSSARY_FILE: paths.DEFAULT_GLOSSARY_FILE,
-  // Stale cached feeds predate new glossary entries: drop the in-memory copies.
-  onChange: () => feedCache.cache.clear()
-});
 sourceManager = createSourceManager({
   paths,
   config,
   feedCache,
   fetchers: createFetchers({ request: httpClient.request, requestPublic: httpClient.requestPublic }),
   requestPublic: httpClient.requestPublic,
-  applyGlossary: glossary.applyGlossary,
   readingState
 });
-readme = createReadmeService({ config, requestOnce: httpClient.requestOnce });
 const translator = createTranslator({
   config,
   getTranslationProvider: configStore.getTranslationProvider,
@@ -151,14 +138,11 @@ module.exports = {
   reorderFolders: sourceManager.reorderFolders,
   moveSourceToFolder: sourceManager.moveSourceToFolder,
   loadFeed: sourceManager.loadReaderFeed,
-  getReadme: readme.loadReaderReadme,
   searchCatalog: catalog.search,
   getCatalogCategories: catalog.categories,
   getCatalogStats: catalog.stats,
   listPresets: presets.listPresets,
   getPresetFeeds: presets.feedsForPreset,
-  getGlossary: glossary.getGlossary,
-  mergeGlossary: glossary.mergeGlossary,
   getArticle: fetchArticleText,
   normalizeHackerNewsItem,
   extractArticleText,
@@ -170,6 +154,6 @@ if (require.main === module) {
   const PORT = Number(process.env.PORT || config.port || 8790);
   server.listen(PORT, '127.0.0.1', () => {
     console.log('Pandora RSS Reader -> http://127.0.0.1:' + PORT + '/');
-    console.log('sources:', sourceManager.getSourceCount(), '| rsshub:', config.rsshubBase, '| token:', config.githubToken ? 'set' : 'not set', '| data:', paths.DATA_ROOT);
+    console.log('sources:', sourceManager.getSourceCount(), '| rsshub:', config.rsshubBase, '| data:', paths.DATA_ROOT);
   });
 }

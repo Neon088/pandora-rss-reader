@@ -16,7 +16,7 @@ function migrateLegacyKeys(items){
   for(var j=0;j<stars.length;j+=1000)persistSharedItems('starred',stars.slice(j,j+1000),true);
   if(reads.length||stars.length)save();
 }
-function zhOf(it){return it.descZh||ZH[it.name]||'';}
+function zhOf(it){return it.descZh||'';}
 /* Some feeds (Hacker News in particular) put only a "Comments" link in description.
    Treat it as "no summary" here too, so stale server payloads render correctly. */
 function itemDesc(it){
@@ -49,7 +49,7 @@ function descParagraphs(text){
 function isUntranslated(it){return !zhOf(it)&&!!itemDesc(it);}
 function brandColor(value){var c=String(value||'').trim();return !c||c.toLowerCase()==='#5566e8'?'#CC785C':c;}
 function sourceColor(value){var c=brandColor(value);return c.toLowerCase()==='#cc785c'?'#A9583E':c;}
-function colorOf(it){return brandColor(it.color||LC[it.lang]||'#CC785C');}
+function colorOf(it){return brandColor(it.color||'#CC785C');}
 function dateOf(it){
   if(!it.date)return '';
   var d=new Date(it.date); if(isNaN(d.getTime()))return String(it.date);

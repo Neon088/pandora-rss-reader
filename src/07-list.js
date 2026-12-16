@@ -34,13 +34,12 @@ function visible(){
     else if(S.sort==='new')a.sort(function(x,y){return (y.date||'').localeCompare(x.date||'')||((x.rank||0)-(y.rank||0));});
     else a.sort(function(x,y){return (y.stars||0)-(x.stars||0)||((x.rank||0)-(y.rank||0));});
   } else if(S.sort==='new'){
-    /* Newest by publish date; undated lists (e.g. GitHub Trending) fall back to the source's own order. */
+    /* Newest by publish date; undated lists fall back to the source's own order. */
     a.sort(function(x,y){var dx=x.date||'',dy=y.date||'';if(dx&&dy)return dy.localeCompare(dx);if(dx)return -1;if(dy)return 1;return (x.rank||0)-(y.rank||0);});
   } else if(S.sort==='title'){
     a.sort(function(x,y){return (x.title||'').localeCompare(y.title||'');});
   } else {
-    /* Heat = overall popularity (stars / clicks). For GitHub Trending the source's own order already equals
-       period growth, so ordering by total heat gives a genuinely different, meaningful result. */
+    /* Heat = overall popularity (stars / clicks), independent of the source's own order. */
     a.sort(function(x,y){var hx=Number(x.stars)||Number(x.clicks)||0,hy=Number(y.stars)||Number(y.clicks)||0;return (hy-hx)||((y.today||0)-(x.today||0))||((x.rank||0)-(y.rank||0));});
   }
   return a;
@@ -54,7 +53,7 @@ function expandedFrom(it){
         owner:repo.owner,name2:repo.repo,repo:repo.repo,
         group:s.title,lang:String(s.title||'').replace(/\s*项目$/,''),
         stars:p.stars||0,forks:p.forks||0,watch:p.watch||0,today:0,
-        color:LC[String(s.title||'').replace(/\s*项目$/,'')]||'#CC785C',
+        color:'#CC785C',
         date:'',author:repo.owner||'',rank:out.length+1});
     });
   });
@@ -71,9 +70,9 @@ function parseGithubRepo(url){
     return {owner:parts[0],repo:parts[1]};
   }catch(e){return {owner:'',repo:''};}
 }
-/* Open a project of a HelloGitHub issue inside the reader: the list column turns
+/* Open a project of a structured issue inside the reader: the list column turns
    into the issue's project directory and the reader shows the project itself,
-   with a back button to the issue. Ctrl/Cmd/middle click still opens GitHub. */
+   with a back button to the issue. Ctrl/Cmd/middle click still opens the source URL. */
 function openFlowProject(issue,project){
   if(!issue||!issue.sections||!issue.sections.length||!project)return;
   setExpanded(true,issue);

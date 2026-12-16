@@ -200,7 +200,7 @@
 .seg-line{display:flex;gap:6px}
 .seg-line button{border:1px solid var(--border);background:var(--chip);color:var(--text);font-size:12px;padding:5px 12px;border-radius:6px;cursor:pointer}
 .seg-line button.active{background:var(--accent-soft);color:var(--accent-text);border-color:var(--accent);font-weight:600}
-/* ---- structured article (HelloGitHub-style project cards) ---- */
+/* ---- structured article (project cards) ---- */
 .proj-section{margin:22px 0 10px;font-size:15px;font-weight:700;color:var(--text);padding-bottom:8px;border-bottom:1px solid var(--border)}
 .proj-section .cnt{font-size:11px;font-weight:400;color:var(--faint);margin-left:8px}
 .proj-grid{display:grid;grid-template-columns:repeat(auto-fill,230px);gap:10px;justify-content:center}
@@ -636,19 +636,12 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
         <div class="cfg-note" id="discoverResult" style="margin:2px 0 8px">「抓卡片」尝试读取网页里的 JSON-LD 结构化数据，把没有 RSS 的网站也变成可看的信息流。</div>
         <div class="cfg-list" id="cfgSrcList"></div>
         <h4 style="margin:18px 0 8px;font-size:13px">添加订阅源</h4>
-        <div class="cfg-row"><label>名称</label><input id="sName" placeholder="例如：HelloGitHub 月刊"></div>
+        <div class="cfg-row"><label>名称</label><input id="sName" placeholder="例如：我的订阅"></div>
         <div class="cfg-row"><label>类型</label><select id="sType">
-          <optgroup label="通用源">
-            <option value="rss">任意 RSS / Atom 地址</option>
-            <option value="rsshub">RSSHub 路由（本机实例）</option>
-          </optgroup>
-          <optgroup label="本项目自带的特色源">
-            <option value="github">GitHub Trending（内置抓取，无需 token）</option>
-            <option value="hellogithub">HelloGitHub 月刊（直连官网）</option>
-            <option value="hellogithub-home">HelloGitHub 开源精选（官方 API）</option>
-          </optgroup>
+          <option value="rss">任意 RSS / Atom 地址</option>
+          <option value="rsshub">RSSHub 路由（本机实例）</option>
         </select></div>
-        <div class="cfg-row"><label id="sPathLabel">路由路径</label><input id="sPath" placeholder="/hellogithub/volume"></div>
+        <div class="cfg-row"><label id="sPathLabel">路由路径</label><input id="sPath" placeholder="https://example.com/feed.xml"></div>
         <div class="err" id="sErr"></div>
         <div class="cfg-actions">
           <button class="btn" id="sCancel">关闭</button>
@@ -746,12 +739,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
           <div class="cfg-note protocol-note" id="cfgSummaryProtocolNote"><b>接口格式：</b>OpenAI Chat Completions（后端请求 <code>/chat/completions</code>，Bearer Key）。任何 OpenAI 兼容端点都可以，包括本机的 Ollama / vLLM。Key 保存在本机后端配置中；文章正文会发送给该服务商。</div>
           <div class="cfg-links" id="cfgSummaryLinks"><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">申请 OpenAI API Key↗</a> · <a href="https://api.openai.com/v1" target="_blank" rel="noopener">OpenAI 兼容端点示例地址↗</a> · <a href="https://ollama.com/library" target="_blank" rel="noopener">本地模型（Ollama）↗</a></div>
           <div class="cfg-actions cfg-section-actions"><button class="btn" id="cfgClearSummaryKey" type="button">清除当前服务凭证</button></div>
-        </section>
-        <section class="cfg-section" aria-labelledby="cfgGithubTitle">
-          <div class="cfg-section-head"><div><h4 id="cfgGithubTitle">GitHub 访问</h4><p>仅用于 GitHub 趋势抓取；留空仍可访问公开趋势页面。</p></div><span class="cfg-section-mark">可选</span></div>
-          <div class="cfg-row"><label>GitHub token</label><input id="cfgToken" type="password" placeholder="留空表示不修改" autocomplete="off"></div>
-          <div class="cfg-note"><b>权限建议：</b>使用 fine-grained token 时只给 Public Repositories 只读。RSSHub 的 GitHub 路由还需在 RSSHub 自身配置 <code>GITHUB_ACCESS_TOKEN</code>。</div>
-          <div class="cfg-actions cfg-section-actions"><button class="btn" id="cfgClearToken">清除 GitHub token</button></div>
         </section>
         <div class="cfg-actions cfg-global-actions">
           <button class="btn" id="sCancel2">关闭</button>
