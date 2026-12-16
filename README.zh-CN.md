@@ -34,7 +34,6 @@ node server.cjs
 ## 订阅源
 
 - 普通 RSS 2.0 / Atom 地址；本机装了 RSSHub 也可以加 RSSHub 路由
-- 项目自带的三类源：GitHub Trending（直接解析趋势页，不用 token）、HelloGitHub 月刊、HelloGitHub 开源精选。这几类由项目自己抓取，不依赖 RSSHub
 - 内置约 3.9 万条公开订阅源目录，62 个分类，其中中文源约 2500 条；本地搜索，支持错字
 - 8 套场景预设，按主题一键批量订阅
 - OPML 导入导出；输入网址自动探测 RSS
@@ -48,11 +47,10 @@ node server.cjs
 - 深浅主题、字号、行距、版心可调，专注模式全屏阅读
 - 收藏、已读、未读状态写到后端，重启后仍在，也能和 agent 共用
 - 「为你推荐」在浏览器本地按阅读习惯排序，不上传阅读记录
-- GitHub 条目直接显示项目 README，含图片、表格和代码块
 
 ## 翻译
 
-支持 OpenAI 兼容接口、Anthropic、百度、DeepL、Google Cloud Translation。译本按文章和引擎缓存在本地，切换引擎会保留不同译本。中文译文优先用内置术语表，没有译文时显示原文。
+支持 OpenAI 兼容接口、Anthropic、百度、DeepL、Google Cloud Translation。译本按文章和引擎缓存在本地，切换引擎会保留不同译本。没有译文时显示原文。
 
 ## 手机
 
@@ -84,7 +82,7 @@ Chrome / Firefox 扩展可以在当前网页一键订阅；阅读器也能作为
 
 设置页有「订阅源」和「后端」两个标签。后端可以设置 RSSHub 地址、上游代理、缓存时长、GitHub token 和翻译服务。
 
-GitHub token 是可选的：不填也能看 GitHub Trending，因为那类源直接解析网页。要填的话在设置页粘贴一个 Fine-grained token，给 Public Repositories 只读权限即可。token 只保存在本机，不要贴到公开地方。
+GitHub token 是可选的：要填的话在设置页粘贴一个 Fine-grained token，给 Public Repositories 只读权限即可。token 只保存在本机，不要贴到公开地方。
 
 代理支持 HTTP 和 SOCKS5 两种格式：
 
@@ -95,7 +93,7 @@ GitHub token 是可选的：不填也能看 GitHub Trending，因为那类源直
 
 ## 缓存
 
-订阅内容会缓存在浏览器、磁盘和内存三层。默认 5 分钟过期，可以在设置页改。抓取失败时会用旧内容先显示并标注为过期，然后在后台重试。后端没启动时，页面会从浏览器缓存渲染；连缓存也没有时会显示内置的 GitHub Trending 快照。
+订阅内容会缓存在浏览器、磁盘和内存三层。默认 5 分钟过期，可以在设置页改。抓取失败时会用旧内容先显示并标注为过期，然后在后台重试。后端没启动时，页面会从浏览器缓存渲染；连缓存也没有时会显示内置快照。
 
 ## 许可
 

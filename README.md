@@ -34,7 +34,6 @@ State is stored as JSON files under `~/.pandora-rss-reader/`, or under `data/` w
 ## Sources
 
 - Regular RSS 2.0 / Atom feeds; RSSHub routes too if you run RSSHub locally
-- Built-in sources: GitHub Trending (parsed directly, no token needed), HelloGitHub monthly issues, and HelloGitHub open-source picks. These are scraped by the project itself and do not depend on RSSHub
 - A built-in directory of about 39,000 public feeds across 62 categories (about 2,500 in Chinese), searchable locally with typo tolerance
 - 8 scene presets for one-click themed subscriptions
 - OPML import/export and feed discovery from a site URL
@@ -48,11 +47,10 @@ Add sources in the settings page, or edit `sources.json` in the data directory d
 - Light and dark themes, adjustable font size / line height / measure, and a fullscreen focus mode
 - Starred, read and unread state is written to the backend, survives restarts, and is shared with the agent
 - "For you" reorders articles locally in the browser based on your reading history; nothing is uploaded
-- GitHub entries show the project README directly, with images, tables and code blocks
 
 ## Translation
 
-Supports OpenAI-compatible endpoints, Anthropic, Baidu, DeepL and Google Cloud Translation. Translations are cached locally per article and engine, so switching engines keeps separate versions. Chinese descriptions prefer the built-in glossary; items without a translation show the original text.
+Supports OpenAI-compatible endpoints, Anthropic, Baidu, DeepL and Google Cloud Translation. Translations are cached locally per article and engine, so switching engines keeps separate versions. Items without a translation show the original text.
 
 ## Phone
 
@@ -84,7 +82,7 @@ Then enable `pandora-rss-reader` in the plugin list. Restart DSH after changing 
 
 The settings page has two tabs, "Sources" and "Backend". The backend tab covers the RSSHub address, upstream proxy, cache duration, GitHub token and translation service.
 
-The GitHub token is optional: trending still works without it because that source parses the web page. To use one, paste a fine-grained token in the settings page with read-only access to public repositories. The token stays on your machine; do not share it publicly.
+The GitHub token is optional: paste a fine-grained token in the settings page with read-only access to public repositories. The token stays on your machine; do not share it publicly.
 
 The proxy supports HTTP and SOCKS5:
 
@@ -95,7 +93,7 @@ Localhost addresses always connect directly. "Domestic sources direct" and "fall
 
 ## Caching
 
-Feed content is cached in the browser, on disk and in memory. It expires after 5 minutes by default, configurable in the settings. On a fetch failure, stale content is shown and marked as such while a background retry runs. If the backend is down, the page renders from the browser cache; with no cache at all, it falls back to a bundled GitHub Trending snapshot.
+Feed content is cached in the browser, on disk and in memory. It expires after 5 minutes by default, configurable in the settings. On a fetch failure, stale content is shown and marked as such while a background retry runs. If the backend is down, the page renders from the browser cache; with no cache at all, it falls back to a bundled snapshot.
 
 ## License
 
