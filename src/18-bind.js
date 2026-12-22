@@ -101,6 +101,7 @@ function bind(){
   if($('#cfgSave'))$('#cfgSave').onclick=saveCfg;
   if($('#cfgClearTranslationKey'))$('#cfgClearTranslationKey').onclick=clearTranslationKey;
   if($('#cfgClearSummaryKey'))$('#cfgClearSummaryKey').onclick=clearSummaryKey;
+  if($('#cfgClearOcrKey'))$('#cfgClearOcrKey').onclick=clearOcrKey;
   if($('#cfgClearProxy'))$('#cfgClearProxy').onclick=clearUpstreamProxy;
   if($('#cfgTestProxy'))$('#cfgTestProxy').onclick=testUpstreamProxy;
   if($('#opmlExportBtn'))$('#opmlExportBtn').onclick=exportOpmlFile;
@@ -111,6 +112,7 @@ function bind(){
   if($('#discoverUrl'))$('#discoverUrl').onkeydown=function(e){if(e.key==='Enter')runDiscover();};
   $('#cfgTranslationProvider').onchange=syncTranslationProvider;
   if($('#cfgSummaryProtocol'))$('#cfgSummaryProtocol').onchange=syncSummaryProtocol;
+  if($('#cfgOcrProtocol'))$('#cfgOcrProtocol').onchange=syncOcrProtocol;
   $('#cfgTranslationSourceLanguage').onchange=function(){store.setItem('rr_translation_source',this.value);};
   $('#cfgTranslationTargetLanguage').onchange=function(){
     store.setItem('rr_translation_target',this.value);

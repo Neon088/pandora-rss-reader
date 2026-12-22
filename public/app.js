@@ -2303,6 +2303,15 @@ function syncSummaryProtocol(){
   if(base)base.placeholder=proto==='anthropic'?'https://api.anthropic.com':'https://api.example.com/v1';
   if(model)model.placeholder=proto==='anthropic'?'例如：claude-sonnet-4-5':'例如：gpt-4o-mini';
 }
+/* OCR 的协议说明跟随所选协议切换（图片传入方式不同）。 */
+function syncOcrProtocol(){
+  var proto=$('#cfgOcrProtocol')?$('#cfgOcrProtocol').value:'openai';
+  var note=$('#cfgOcrNote');
+  if(!note)return;
+  note.innerHTML=proto==='anthropic'
+    ?'<b>接口格式：</b>Anthropic Messages（图片以 base64 <code>source</code> block 传入，<code>x-api-key</code> 请求头）。地址可填到 <code>/v1</code> 为止。识别结果按段落切块写回文献，清除「待 OCR」标记。'
+    :'<b>接口格式：</b>OpenAI Chat Completions（图片以 <code>image_url</code> data URL 传入，Bearer Key）。任何支持看图的 OpenAI 兼容端点都可以。识别结果按段落切块写回文献，清除「待 OCR」标记。';
+}
 async function loadCfg(){
   try{
     var c=await api('/api/config');
@@ -2349,6 +2358,14 @@ async function loadCfg(){
     if($('#cfgSummaryModel'))$('#cfgSummaryModel').value=c.summaryModel||'';
     if($('#cfgSummaryPrompt'))$('#cfgSummaryPrompt').value=c.summaryPrompt||'';
     syncSummaryProtocol();
+    /* OCR 配置（扫描版 PDF 识别，走视觉模型） */
+    if($('#cfgOcrProtocol'))$('#cfgOcrProtocol').value=c.ocrProtocol||'openai';
+    if($('#cfgOcrBase'))$('#cfgOcrBase').value=c.ocrApiBase||'';
+    if($('#cfgOcrModel'))$('#cfgOcrModel').value=c.ocrModel||'';
+    if($('#cfgOcrKey'))$('#cfgOcrKey').value='';
+    if($('#cfgOcrKey'))$('#cfgOcrKey').placeholder=c.hasOcrApiKey?('已配置 '+c.ocrKeyHint+'，留空表示不修改'):(c.hasSummaryApiKey?'留空将复用 AI 总结的 Key':'填写视觉模型 API Key');
+    if($('#cfgOcrMaxPages'))$('#cfgOcrMaxPages').value=c.ocrMaxPages||60;
+    syncOcrProtocol();
     var runMode=HAS_HOST_RUNTIME?'由 DSH 宿主提供':'本机端口 '+(c.port||'');
     var translationReady=provider==='baidu'?c.hasBaiduCredentials:provider==='deepl'?c.hasDeepLApiKey:provider==='google'?c.hasGoogleTranslateApiKey:provider==='anthropic'?(c.hasAnthropicApiKey&&c.anthropicModel&&c.anthropicApiBase):provider==='generic'?!!c.genericApiBase:(c.hasTranslationApiKey&&c.translationModel&&c.translationApiBase);
     var translationState=translationReady?'已配置（未测试）':(provider==='baidu'&&c.hasBaiduApiKey?'缺 Secret Key':'未配置');
@@ -2387,6 +2404,13 @@ async function saveCfg(){
   if($('#cfgSummaryPrompt'))body.summaryPrompt=$('#cfgSummaryPrompt').value;
   if(summaryKey)body.summaryApiKey=summaryKey;
   if($('#cfgSummaryProtocol'))body.summaryProtocol=$('#cfgSummaryProtocol').value;
+  /* OCR（扫描版 PDF 识别） */
+  var ocrKey=$('#cfgOcrKey')?$('#cfgOcrKey').value.trim():'';
+  if($('#cfgOcrBase'))body.ocrApiBase=$('#cfgOcrBase').value.trim();
+  if($('#cfgOcrModel'))body.ocrModel=$('#cfgOcrModel').value.trim();
+  if(ocrKey)body.ocrApiKey=ocrKey;
+  if($('#cfgOcrProtocol'))body.ocrProtocol=$('#cfgOcrProtocol').value;
+  if($('#cfgOcrMaxPages'))body.ocrMaxPages=Number($('#cfgOcrMaxPages').value)||60;
   /* Anthropic 兼容翻译（有自己的一组地址/模型/Key，与 OpenAI 那组并存） */
   var anthropicKey=$('#cfgAnthropicKey')?$('#cfgAnthropicKey').value.trim():'';
   if($('#cfgAnthropicBase'))body.anthropicApiBase=$('#cfgAnthropicBase').value.trim();
@@ -2416,6 +2440,7 @@ async function saveCfg(){
     if(summaryKey&&$('#cfgSummaryKey'))$('#cfgSummaryKey').value=summaryKey;
     if(anthropicKey&&$('#cfgAnthropicKey'))$('#cfgAnthropicKey').value=anthropicKey;
     if(genericKey&&$('#cfgGenericKey'))$('#cfgGenericKey').value=genericKey;
+    if(ocrKey&&$('#cfgOcrKey'))$('#cfgOcrKey').value=ocrKey;
     if(saved){
       $('#cfgTranslationProvider').value=saved.translationProvider||body.translationProvider;
       $('#cfgTranslationSourceLanguage').value=saved.translationSourceLanguage||body.translationSourceLanguage;
@@ -2460,6 +2485,10 @@ async function clearTranslationKey(){
 }
 async function clearSummaryKey(){
   try{await api('/api/config',{method:'POST',body:JSON.stringify({clearSummaryApiKey:true})});loadCfg();toast('AI 总结 API Key 已清除');}
+  catch(e){toast('清除失败：'+e.message);}
+}
+async function clearOcrKey(){
+  try{await api('/api/config',{method:'POST',body:JSON.stringify({clearOcrApiKey:true})});loadCfg();toast('OCR API Key 已清除');}
   catch(e){toast('清除失败：'+e.message);}
 }
 function syncType(){
@@ -2728,6 +2757,7 @@ function bind(){
   if($('#cfgSave'))$('#cfgSave').onclick=saveCfg;
   if($('#cfgClearTranslationKey'))$('#cfgClearTranslationKey').onclick=clearTranslationKey;
   if($('#cfgClearSummaryKey'))$('#cfgClearSummaryKey').onclick=clearSummaryKey;
+  if($('#cfgClearOcrKey'))$('#cfgClearOcrKey').onclick=clearOcrKey;
   if($('#cfgClearProxy'))$('#cfgClearProxy').onclick=clearUpstreamProxy;
   if($('#cfgTestProxy'))$('#cfgTestProxy').onclick=testUpstreamProxy;
   if($('#opmlExportBtn'))$('#opmlExportBtn').onclick=exportOpmlFile;
@@ -2738,6 +2768,7 @@ function bind(){
   if($('#discoverUrl'))$('#discoverUrl').onkeydown=function(e){if(e.key==='Enter')runDiscover();};
   $('#cfgTranslationProvider').onchange=syncTranslationProvider;
   if($('#cfgSummaryProtocol'))$('#cfgSummaryProtocol').onchange=syncSummaryProtocol;
+  if($('#cfgOcrProtocol'))$('#cfgOcrProtocol').onchange=syncOcrProtocol;
   $('#cfgTranslationSourceLanguage').onchange=function(){store.setItem('rr_translation_source',this.value);};
   $('#cfgTranslationTargetLanguage').onchange=function(){
     store.setItem('rr_translation_target',this.value);
@@ -3098,6 +3129,81 @@ function renderLibraryReader(){
   var metaEl=$('#libDocMeta');
   if(metaEl)metaEl.textContent=(doc.blocks||[]).length+' 段';
   renderLibBlocks();
+  syncLibOcrButton();
+}
+/* 待 OCR 的文献在阅读页顶部显示一个 OCR 按钮；已配置视觉模型时才可用。 */
+function syncLibOcrButton(){
+  var doc=S.libraryDoc;
+  var bar=$('#libToolbar');
+  if(!bar)return;
+  var existing=$('#libOcrBtn');
+  if(existing)existing.remove();
+  if(!doc||!doc.needsOcr)return;
+  var btn=document.createElement('button');
+  btn.className='btn';btn.id='libOcrBtn';btn.type='button';
+  btn.textContent='OCR 识别文字';
+  btn.title='扫描版 PDF：逐页渲染成图片，交给视觉模型识别文字后写回文献';
+  btn.onclick=runLibOcr;
+  var back=$('#libBackBtn');
+  if(back&&back.nextSibling)bar.insertBefore(btn,back.nextSibling);
+  else bar.appendChild(btn);
+}
+/* 用 pdf.js 把当前文献的 PDF 原件逐页渲染成 PNG，传给后端 OCR。
+   页数受设置里的 ocrMaxPages 限制；超出会提示分批。 */
+async function runLibOcr(){
+  var doc=S.libraryDoc;
+  if(!doc||!doc.needsOcr){toast('当前文献不需要 OCR');return;}
+  var btn=$('#libOcrBtn');
+  if(btn){btn.disabled=true;btn.textContent='准备中…';}
+  try{
+    /* 取原件 PDF 字节。后端 /api/library/doc 不返回文件本身，单独加一个取文件的入口。 */
+    var runtime=window.__RSS_READER__||{};
+    var base=runtime.base||'';
+    var headers={};
+    if(runtime.token)headers['x-pandora-rss-reader-token']=runtime.token;
+    var r=await fetch(base+'/api/library/file?id='+encodeURIComponent(doc.id),{headers:headers});
+    if(!r.ok){
+      var j=await r.json().catch(function(){return {};});
+      throw new Error(j.error||('HTTP '+r.status));
+    }
+    var buffer=await r.arrayBuffer();
+    if(btn)btn.textContent='渲染页面…';
+    var pdfjs=await libLoadPdfJs();
+    var pdf=await pdfjs.getDocument({data:new Uint8Array(buffer)}).promise;
+    var maxPages=60;
+    try{
+      var cfg=await api('/api/config');
+      maxPages=Number(cfg.ocrMaxPages)||60;
+    }catch(e){}
+    var count=Math.min(pdf.numPages,maxPages);
+    var pages=[];
+    for(var p=1;p<=count;p++){
+      if(btn)btn.textContent='渲染 '+p+'/'+count+'…';
+      var page=await pdf.getPage(p);
+      var viewport=page.getViewport({scale:2});
+      var canvas=document.createElement('canvas');
+      canvas.width=Math.round(viewport.width);
+      canvas.height=Math.round(viewport.height);
+      var ctx=canvas.getContext('2d');
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+      await page.render({canvasContext:ctx,viewport:viewport}).promise;
+      var dataUrl=canvas.toDataURL('image/png');
+      pages.push({page:p,imageBase64:String(dataUrl||'').split(',')[1]||''});
+    }
+    try{await pdf.destroy();}catch(e){}
+    if(pdf.numPages>maxPages)toast('只处理前 '+maxPages+' 页（共 '+pdf.numPages+' 页），其余请调高设置里的 OCR 页数上限');
+    if(btn)btn.textContent='识别中 0/'+pages.length+'…';
+    var result=await api('/api/library/ocr',{method:'POST',body:JSON.stringify({docId:doc.id,pages:pages}),timeout:600000});
+    toast('OCR 完成：识别出 '+result.blocks+' 个段落');
+    if(result.errors&&result.errors.length)toast('部分页失败：'+result.errors.join('；'));
+    /* 重新拉取文献，刷新阅读页。 */
+    await openLibraryDoc(doc.id);
+  }catch(e){
+    toast('OCR 失败：'+e.message);
+  }finally{
+    var b=$('#libOcrBtn');
+    if(b){b.disabled=false;b.textContent='OCR 识别文字';}
+  }
 }
 function renderLibBlocks(){
   var box=$('#libBlocks');if(!box)return;

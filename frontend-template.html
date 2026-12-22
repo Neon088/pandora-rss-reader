@@ -759,6 +759,16 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
           <div class="cfg-links" id="cfgSummaryLinks"><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">申请 OpenAI API Key↗</a> · <a href="https://api.openai.com/v1" target="_blank" rel="noopener">OpenAI 兼容端点示例地址↗</a> · <a href="https://ollama.com/library" target="_blank" rel="noopener">本地模型（Ollama）↗</a></div>
           <div class="cfg-actions cfg-section-actions"><button class="btn" id="cfgClearSummaryKey" type="button">清除当前服务凭证</button></div>
         </section>
+        <section class="cfg-section" aria-labelledby="cfgOcrTitle">
+          <div class="cfg-section-head"><div><h4 id="cfgOcrTitle">OCR（扫描版 PDF 识别）</h4><p>扫描版 PDF 没有文字层，导入时会标记「待 OCR」。这里配置一个<b>能看图</b>的视觉模型，逐页把 PDF 渲染成图片交给它识别文字。留空则复用上面「AI 总结」那组配置（前提是该模型支持看图）。</p></div><span class="cfg-section-mark">可选接口</span></div>
+          <div class="cfg-row"><label>接口协议</label><select id="cfgOcrProtocol"><option value="openai">OpenAI 兼容</option><option value="anthropic">Anthropic 兼容</option></select></div>
+          <div class="cfg-row"><label>API 根地址</label><input id="cfgOcrBase" placeholder="留空复用 AI 总结的地址"></div>
+          <div class="cfg-row"><label>模型名称</label><input id="cfgOcrModel" placeholder="需支持看图，例如：gpt-4o、qwen-vl-max、claude-sonnet-4-5"></div>
+          <div class="cfg-row"><label>API Key</label><input id="cfgOcrKey" type="password" placeholder="留空表示不修改；留空且无 AI 总结 Key 则 OCR 不可用" autocomplete="new-password"></div>
+          <div class="cfg-row"><label>单次最多页数</label><input id="cfgOcrMaxPages" type="number" min="1" max="500" placeholder="默认 60"><span class="cfg-note" style="margin-left:8px">每页一次模型调用，页数越多消耗越大</span></div>
+          <div class="cfg-note protocol-note" id="cfgOcrNote"><b>接口格式：</b>OpenAI Chat Completions（图片以 <code>image_url</code> data URL 传入）或 Anthropic Messages（图片以 base64 source block 传入）。识别结果按段落切块写回文献，清除「待 OCR」标记。</div>
+          <div class="cfg-actions cfg-section-actions"><button class="btn" id="cfgClearOcrKey" type="button">清除 OCR 凭证</button></div>
+        </section>
         <div class="cfg-actions cfg-global-actions">
           <button class="btn" id="sCancel2">关闭</button>
           <button class="btn primary" id="cfgSave">保存后端设置</button>

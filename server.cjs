@@ -44,6 +44,7 @@ const { createStandaloneServer } = require('./lib/standalone-server.cjs');
 const { createLibrary } = require('./lib/library.cjs');
 const { createLibrarySearch } = require('./lib/library-search.cjs');
 const { createLibraryChat } = require('./lib/library-chat.cjs');
+const { createOcr } = require('./lib/ocr.cjs');
 
 const paths = resolvePaths(__dirname, process.env);
 migrateLegacyStandaloneData(paths);
@@ -93,6 +94,7 @@ const summarizer = createSummarizer({ config });
 const library = createLibrary({ paths, requestPublic: httpClient.requestPublic });
 const librarySearch = createLibrarySearch({ library });
 const libraryChat = createLibraryChat({ config, library, search: librarySearch });
+const ocr = createOcr({ config, library });
 
 function getReaderState() {
   return { sources: sourceManager.listSources(), health: sourceManager.health(), readingState: readingState.getReadingState() };
@@ -161,12 +163,14 @@ module.exports = {
   libraryGet: library.getDoc,
   libraryImport: library.importDocument,
   libraryRemove: library.removeDoc,
+  libraryFile: library.originalFile,
   libraryAddHighlight: library.addHighlight,
   libraryRemoveHighlight: library.removeHighlight,
   libraryAddNote: library.addNote,
   libraryRemoveNote: library.removeNote,
   libraryAsk: libraryChat.askLibrary,
   libraryChatDoc: libraryChat.askDocument,
+  libraryOcr: ocr.runOcr,
   librarySearch: (query, limit) => { librarySearch.invalidate(); return librarySearch.rank(query, { limit }); }
 };
 
