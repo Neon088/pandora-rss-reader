@@ -2303,12 +2303,13 @@ function syncSummaryProtocol(){
   if(base)base.placeholder=proto==='anthropic'?'https://api.anthropic.com':'https://api.example.com/v1';
   if(model)model.placeholder=proto==='anthropic'?'例如：claude-sonnet-4-5':'例如：gpt-4o-mini';
 }
-/* OCR 的协议说明跟随所选协议切换（图片传入方式不同）。 */
+/* OCR 的协议说明跟随所选协议切换（图片传入方式不同）。协议留空=跟随 AI 模型。 */
 function syncOcrProtocol(){
-  var proto=$('#cfgOcrProtocol')?$('#cfgOcrProtocol').value:'openai';
+  var proto=$('#cfgOcrProtocol')?$('#cfgOcrProtocol').value:'';
   var note=$('#cfgOcrNote');
   if(!note)return;
-  note.innerHTML=proto==='anthropic'
+  var effective=proto||( $('#cfgSummaryProtocol')?$('#cfgSummaryProtocol').value:'openai');
+  note.innerHTML=effective==='anthropic'
     ?'<b>接口格式：</b>Anthropic Messages（图片以 base64 <code>source</code> block 传入，<code>x-api-key</code> 请求头）。地址可填到 <code>/v1</code> 为止。识别结果按段落切块写回文献，清除「待 OCR」标记。'
     :'<b>接口格式：</b>OpenAI Chat Completions（图片以 <code>image_url</code> data URL 传入，Bearer Key）。任何支持看图的 OpenAI 兼容端点都可以。识别结果按段落切块写回文献，清除「待 OCR」标记。';
 }
@@ -2358,12 +2359,15 @@ async function loadCfg(){
     if($('#cfgSummaryModel'))$('#cfgSummaryModel').value=c.summaryModel||'';
     if($('#cfgSummaryPrompt'))$('#cfgSummaryPrompt').value=c.summaryPrompt||'';
     syncSummaryProtocol();
-    /* OCR 配置（扫描版 PDF 识别，走视觉模型） */
-    if($('#cfgOcrProtocol'))$('#cfgOcrProtocol').value=c.ocrProtocol||'openai';
+    /* OCR 配置：默认复用 AI 模型，只有勾了「单独配置」才显示/使用独立字段。 */
+    var ocrOverride=!!c.ocrFollowsAiModel?false:true;
+    if($('#cfgOcrOverride'))$('#cfgOcrOverride').checked=ocrOverride;
+    if($('#cfgOcrOverrideBox'))$('#cfgOcrOverrideBox').hidden=!ocrOverride;
+    if($('#cfgOcrProtocol'))$('#cfgOcrProtocol').value=c.ocrProtocol||'';
     if($('#cfgOcrBase'))$('#cfgOcrBase').value=c.ocrApiBase||'';
     if($('#cfgOcrModel'))$('#cfgOcrModel').value=c.ocrModel||'';
     if($('#cfgOcrKey'))$('#cfgOcrKey').value='';
-    if($('#cfgOcrKey'))$('#cfgOcrKey').placeholder=c.hasOcrApiKey?('已配置 '+c.ocrKeyHint+'，留空表示不修改'):(c.hasSummaryApiKey?'留空将复用 AI 总结的 Key':'填写视觉模型 API Key');
+    if($('#cfgOcrKey'))$('#cfgOcrKey').placeholder=c.hasOcrApiKey?('已配置 '+c.ocrKeyHint+'，留空表示不修改'):'留空表示不修改';
     if($('#cfgOcrMaxPages'))$('#cfgOcrMaxPages').value=c.ocrMaxPages||60;
     syncOcrProtocol();
     var runMode=HAS_HOST_RUNTIME?'由 DSH 宿主提供':'本机端口 '+(c.port||'');
@@ -2404,12 +2408,17 @@ async function saveCfg(){
   if($('#cfgSummaryPrompt'))body.summaryPrompt=$('#cfgSummaryPrompt').value;
   if(summaryKey)body.summaryApiKey=summaryKey;
   if($('#cfgSummaryProtocol'))body.summaryProtocol=$('#cfgSummaryProtocol').value;
-  /* OCR（扫描版 PDF 识别） */
+  /* OCR：未勾「单独配置」时清空独立字段（回退到复用 AI 模型）；勾了才保存。 */
+  var ocrOverrideOn=$('#cfgOcrOverride')?$('#cfgOcrOverride').checked:false;
   var ocrKey=$('#cfgOcrKey')?$('#cfgOcrKey').value.trim():'';
-  if($('#cfgOcrBase'))body.ocrApiBase=$('#cfgOcrBase').value.trim();
-  if($('#cfgOcrModel'))body.ocrModel=$('#cfgOcrModel').value.trim();
-  if(ocrKey)body.ocrApiKey=ocrKey;
-  if($('#cfgOcrProtocol'))body.ocrProtocol=$('#cfgOcrProtocol').value;
+  if(ocrOverrideOn){
+    if($('#cfgOcrBase'))body.ocrApiBase=$('#cfgOcrBase').value.trim();
+    if($('#cfgOcrModel'))body.ocrModel=$('#cfgOcrModel').value.trim();
+    if(ocrKey)body.ocrApiKey=ocrKey;
+    if($('#cfgOcrProtocol'))body.ocrProtocol=$('#cfgOcrProtocol').value;
+  }else{
+    body.ocrApiBase='';body.ocrModel='';body.ocrProtocol='';
+  }
   if($('#cfgOcrMaxPages'))body.ocrMaxPages=Number($('#cfgOcrMaxPages').value)||60;
   /* Anthropic 兼容翻译（有自己的一组地址/模型/Key，与 OpenAI 那组并存） */
   var anthropicKey=$('#cfgAnthropicKey')?$('#cfgAnthropicKey').value.trim():'';
@@ -2769,6 +2778,10 @@ function bind(){
   $('#cfgTranslationProvider').onchange=syncTranslationProvider;
   if($('#cfgSummaryProtocol'))$('#cfgSummaryProtocol').onchange=syncSummaryProtocol;
   if($('#cfgOcrProtocol'))$('#cfgOcrProtocol').onchange=syncOcrProtocol;
+  if($('#cfgOcrOverride'))$('#cfgOcrOverride').onchange=function(){
+    var box=$('#cfgOcrOverrideBox');
+    if(box)box.hidden=!this.checked;
+  };
   $('#cfgTranslationSourceLanguage').onchange=function(){store.setItem('rr_translation_source',this.value);};
   $('#cfgTranslationTargetLanguage').onchange=function(){
     store.setItem('rr_translation_target',this.value);

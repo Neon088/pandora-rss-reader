@@ -113,6 +113,10 @@ function bind(){
   $('#cfgTranslationProvider').onchange=syncTranslationProvider;
   if($('#cfgSummaryProtocol'))$('#cfgSummaryProtocol').onchange=syncSummaryProtocol;
   if($('#cfgOcrProtocol'))$('#cfgOcrProtocol').onchange=syncOcrProtocol;
+  if($('#cfgOcrOverride'))$('#cfgOcrOverride').onchange=function(){
+    var box=$('#cfgOcrOverrideBox');
+    if(box)box.hidden=!this.checked;
+  };
   $('#cfgTranslationSourceLanguage').onchange=function(){store.setItem('rr_translation_source',this.value);};
   $('#cfgTranslationTargetLanguage').onchange=function(){
     store.setItem('rr_translation_target',this.value);
