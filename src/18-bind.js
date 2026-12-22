@@ -17,6 +17,20 @@ function bind(){
   $$('#sidebar .side-item[data-feed]').forEach(function(el){el.onclick=function(){
     var feed=el.dataset.feed;
     if(feed===S.feed)return;
+    /* 文献库是独立视图：打开它时收起 RSS 阅读列，回到其他视图时恢复。 */
+    if(feed==='library'){
+      closeLibraryDoc();
+      S.feed='library';S.idx=0;S.query='';
+      var seLib=$('#search');if(seLib)seLib.value='';
+      renderNav();
+      setChannelName('文献库');
+      setHealth(true,'正在加载文献库…');
+      var boxLib=$('#list');if(boxLib)boxLib.innerHTML='<div class="empty"><b>正在加载…</b>请稍候</div>';
+      loadLibrary(false);
+      return;
+    }
+    /* 从文献库切回 RSS 视图：恢复阅读列显示。 */
+    if(S.feed==='library')closeLibraryDoc();
     S.feed=feed;S.idx=0;S.recoCache=null;S.recoCacheFor=null;
     renderNav();
     setChannelName(feed==='all'?(curSrc()?curSrc().name:'全部订阅'):(feed==='starred'?'全部订阅 · 收藏':feed==='unread'?'全部订阅 · 未读':feed==='recommended'?'为你推荐':'全部订阅'));
@@ -177,6 +191,8 @@ async function boot(){
   $('#lh').value=S.lh;$('#lhv').textContent=S.lh.toFixed(2);
   $('#mw').value=S.mw;$('#mwv').textContent=S.mw;
   bind();
+  bindLibrary();
+  bindTranslationScrollSync();
   makeResizer('sideResizer','sidebar',{min:224,max:2400,varName:'--side-w',key:'rr_side_w',onResize:function(){syncSearchLead();}});
   makeResizer('resizer','listcol',{min:220,max:2400,varName:'--list-w',key:'rr_list_w'});
   makeResizer('outlineResizer','outline',{min:170,max:2400,varName:'--outline-w',key:'rr_outline_w',invert:true});
@@ -201,6 +217,8 @@ async function boot(){
     await loadState();await refreshTranslatedState();var src=curSrc();setChannelName(src?src.name:'订阅源');
     S.openFresh=true;   /* 每次打开面板都绕过缓存，直接抓最新 */
     await loadFeed(false);
+    /* 文献库列表独立加载（失败不影响 RSS 主视图）。 */
+    loadLibrary(false).catch(function(){});
     if(HAS_HOST_RUNTIME&&!S.sharedPoll)S.sharedPoll=setInterval(function(){if(document.visibilityState==='visible')refreshSharedReadingState();},15000);
   }
   catch(e){

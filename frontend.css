@@ -116,6 +116,15 @@
   /* ---------- Body ---------- */
   .body{flex:1;display:flex;min-height:0;position:relative}
 
+  /* 文献库阅读区：占据阅读器列的位置，打开文献时隐藏 RSS 阅读列与译文栏。 */
+  .lib-reader{flex:1;min-width:0;background:var(--panel);overflow-y:auto;position:relative}
+  .lib-reader[hidden]{display:none}
+  .body.library-open .reader,
+  .body.library-open .listcol,
+  .body.library-open #resizer,
+  .body.library-open .translation-panel,
+  .body.library-open .translation-resizer{display:none}
+
   /* sidebar */
   .sidebar{
     width:var(--side-w,186px);flex:0 0 var(--side-w,186px);background:var(--sidebar);border-right:1px solid var(--border);
@@ -293,6 +302,83 @@
   .stat .l-en{display:block;font-size:.85em;color:var(--faint)}
   .ver-tag{font-size:11px;color:var(--faint);font-weight:500;margin-left:6px;text-transform:none;letter-spacing:0}
   .crumb-en{font-size:11px;color:var(--faint);margin-left:8px}
+
+  /* ---------- 文献库（Library） ---------- */
+  .lib-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 0 10px}
+  .lib-toolbar .btn{flex:0 0 auto}
+  .lib-doc{
+    display:flex;align-items:center;gap:10px;padding:11px 12px;margin-bottom:8px;cursor:pointer;
+    border:1px solid var(--border-soft);border-radius:9px;background:var(--panel);transition:border-color .15s,box-shadow .15s;
+  }
+  .lib-doc:hover{border-color:var(--accent);box-shadow:0 2px 10px var(--accent-shadow)}
+  .lib-doc.active{border-color:var(--accent);background:var(--accent-soft)}
+  .lib-doc .ic{width:30px;height:30px;flex:0 0 30px;display:flex;align-items:center;justify-content:center;border-radius:7px;background:var(--chip);font-size:15px}
+  .lib-doc .main{flex:1;min-width:0}
+  .lib-doc .t{font-size:13.5px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lib-doc .m{margin-top:3px;font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lib-doc .acts{display:flex;gap:5px;flex:0 0 auto}
+  .lib-doc .acts .btn{padding:4px 8px;font-size:11px}
+  .lib-tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:9999px;background:var(--chip);color:var(--chip-text);font-size:10.5px;margin-right:5px}
+  .lib-tag.ocr{background:var(--warning-soft);color:var(--warning)}
+  .lib-empty{padding:26px 14px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.8}
+
+  /* Bilingual (中英对照) reader: one row per paragraph, source on top, translation below. */
+  .lib-reader{max-width:var(--measure);margin:0 auto;padding:32px 40px 110px}
+  .lib-head{margin-bottom:22px;padding-bottom:16px;border-bottom:1px solid var(--border-soft)}
+  .lib-head h2{font-size:20px;line-height:1.45;margin:0 0 8px;color:var(--text)}
+  .lib-head .meta{font-size:12px;color:var(--muted);line-height:1.7}
+  .lib-block{position:relative;margin:0 0 16px;padding:8px 10px 8px 12px;border-radius:8px;border-left:3px solid transparent}
+  .lib-block:hover{background:var(--accent-soft)}
+  .lib-block.hl-active{border-left-color:var(--accent)}
+  .lib-block h3,.lib-block h4,.lib-block h5{margin:14px 0 8px;font-size:15px;color:var(--text);line-height:1.5}
+  .lib-block .src-text{font-size:calc(var(--font-size,16px) * var(--reader-scale,1));line-height:var(--line-height,1.75);color:var(--body);white-space:pre-wrap;overflow-wrap:anywhere}
+  .lib-block .zh-text{margin-top:7px;font-size:calc(var(--font-size,16px) * var(--reader-scale,1) * .94);line-height:var(--line-height,1.75);color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+  .lib-block .zh-text.pending{color:var(--faint);font-style:italic}
+  .lib-block .zh-text.empty::after{content:'未翻译';color:var(--faint);font-size:11px;font-style:normal}
+  .lib-block .blk-id{position:absolute;left:-4px;top:8px;font-size:10px;color:var(--faint);opacity:0;transition:opacity .15s}
+  .lib-block:hover .blk-id{opacity:1}
+  .lib-block .page-tag{display:inline-block;margin-right:6px;font-size:10.5px;color:var(--faint)}
+  mark.lib-hl{background:rgba(255,214,102,.42);border-radius:3px;padding:0 1px;cursor:pointer}
+  mark.lib-hl.green{background:rgba(126,211,152,.42)}
+  mark.lib-hl.blue{background:rgba(126,180,255,.42)}
+  mark.lib-hl.pink{background:rgba(255,150,170,.42)}
+  mark.lib-hl:hover{filter:brightness(.94)}
+  .lib-note-card{margin-top:7px;padding:8px 10px;border-left:2px solid var(--accent);background:var(--accent-soft);border-radius:0 7px 7px 0;font-size:12.5px;color:var(--body);line-height:1.7;white-space:pre-wrap}
+  .lib-note-card .del{margin-left:8px;color:var(--faint);cursor:pointer;font-size:11px}
+  .lib-note-card .del:hover{color:var(--danger)}
+
+  /* Selection toolbar: floats above the highlighted text. */
+  .lib-select-bar{
+    position:fixed;z-index:70;display:none;align-items:center;gap:4px;padding:5px 7px;
+    background:var(--panel);border:1px solid var(--border);border-radius:9px;box-shadow:var(--shadow);
+  }
+  .lib-select-bar.show{display:flex}
+  .lib-select-bar .swatch{width:19px;height:19px;border-radius:50%;border:1px solid var(--border);cursor:pointer;padding:0}
+  .lib-select-bar .swatch[data-color="yellow"]{background:rgba(255,214,102,.75)}
+  .lib-select-bar .swatch[data-color="green"]{background:rgba(126,211,152,.75)}
+  .lib-select-bar .swatch[data-color="blue"]{background:rgba(126,180,255,.75)}
+  .lib-select-bar .swatch[data-color="pink"]{background:rgba(255,150,170,.75)}
+  .lib-select-bar .swatch:hover{transform:scale(1.12)}
+  .lib-select-bar .btn{padding:4px 9px;font-size:11.5px}
+
+  /* Library AI Q&A panel (reuses the summary panel shell). */
+  .lib-qa-msg{margin-bottom:14px}
+  .lib-qa-q{font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px}
+  .lib-qa-a{font-size:13px;line-height:1.8;color:var(--body);white-space:pre-wrap;overflow-wrap:anywhere}
+  .lib-qa-src{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+  .lib-qa-src a{
+    display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border:1px solid var(--border);border-radius:9999px;
+    background:var(--chip);color:var(--chip-text);font-size:11px;text-decoration:none;cursor:pointer;
+  }
+  .lib-qa-src a:hover{border-color:var(--accent);color:var(--accent-text)}
+  .lib-cite{color:var(--accent-text);font-weight:600;cursor:pointer;font-size:.92em}
+  .lib-cite:hover{text-decoration:underline}
+  .lib-qa-form{display:flex;gap:7px;margin-top:10px}
+  .lib-qa-form input{flex:1;min-width:0}
+
+  /* 左右滚动同步（译文栏跟随正文滚动）：开关在译文栏头部。 */
+  .translation-scroll-sync{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);cursor:pointer;user-select:none;white-space:nowrap}
+  .translation-scroll-sync input{margin:0;width:auto}
 
   /* toast */
   .toast{

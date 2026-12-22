@@ -43,7 +43,10 @@ var S = {
   focus:false, outline:false, fs:15, lfs:13, lh:1.75, mw:1000,
   theme:store.getItem('rr_theme')||'auto', offline:false, warning:'',
   expanded:false, expandedItems:[], parentTitle:'', parentSections:[], tools:null, flowItems:[], mobileReading:false,
-  fetchedAt:{}, openFresh:false
+  fetchedAt:{}, openFresh:false,
+  /* 文献库（Library）视图状态：docs 列表、当前打开的文献、译本缓存、划线/笔记、问答历史。 */
+  libraryDocs:[], libraryDocId:'', libraryDoc:null, libraryLoading:false,
+  libraryTranslations:{}, libraryHighlights:[], libraryNotes:[], libraryQaHistory:[]
 };
 S.fs=Number(store.getItem('rr_fs'))||S.fs;
 S.lfs=Number(store.getItem('rr_lfs'))||S.lfs;

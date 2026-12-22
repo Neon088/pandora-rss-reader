@@ -9,6 +9,9 @@ const STATIC_ASSETS = [
   '/static/app.js',
   '/static/vendor/marked.umd.js',
   '/static/vendor/purify.min.js',
+  /* pdf.js is large; it is fetched on demand by the library view rather than pre-cached, so it is
+     deliberately absent from STATIC_ASSETS (the /static/ prefix rule below still caches it once
+     fetched). */
   '/manifest.json'
 ];
 

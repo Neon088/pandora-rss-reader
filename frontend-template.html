@@ -546,6 +546,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
       <div class="side-item" data-feed="recommended"><span class="ic">✦</span>推荐<span class="cnt" id="cntReco">0</span></div>
       <div class="side-item" data-feed="starred"><span class="ic">⭐</span>收藏<span class="cnt" id="cntStar">0</span></div>
       <div class="side-item" data-feed="unread"><span class="ic">◉</span>未读<span class="cnt" id="cntUnread">0</span></div>
+      <div class="side-title">文献库</div>
+      <div class="side-item" data-feed="library"><span class="ic">📚</span>全部文献<span class="cnt" id="cntLibrary">0</span></div>
+      <div class="side-add" id="libAdd" title="导入 PDF、arXiv 论文或博客链接"><span class="plus"><em>+</em></span>导入文献</div>
     </div>
 
     <div class="resizer side-resizer" id="sideResizer" title="拖动调整频道栏宽度，双击复位"></div>
@@ -597,11 +600,27 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
     <aside class="translation-panel" id="translationPanel" aria-label="AI 翻译对照" hidden>
       <div class="translation-head">
         <div class="translation-head-copy"><h3>AI 翻译</h3><div class="translation-meta" id="translationMeta">选择引擎后翻译正文</div></div>
+        <label class="translation-scroll-sync" title="译文栏跟随正文滚动条同步滚动"><input type="checkbox" id="translationScrollSync" checked>同步滚动</label>
         <div class="translation-actions"><button class="btn translation-source-toggle" id="translationSourceToggle" type="button">看原文</button><button class="btn translation-delete" id="translationDelete" type="button" title="删除当前文章的这个译本" hidden>删除译本</button><button class="icon-btn" id="translationClose" type="button" aria-label="关闭翻译面板" title="关闭翻译面板">×</button></div>
       </div>
       <nav class="translation-variants" id="translationVariants" aria-label="译本选择" role="tablist"><span class="translation-variant-hint">先选翻译引擎，再点「翻译正文」。已有版本会直接载入；更换引擎会另存一份。</span></nav>
       <div class="translation-content readme" id="translationContent" role="tabpanel" tabindex="0" aria-live="polite"></div>
     </aside>
+
+    <!-- 文献库阅读区：中英对照 + 划线批注 + AI 问答，独立于 RSS 阅读器列 -->
+    <div class="lib-reader" id="libReader" hidden>
+        <div class="lib-toolbar" id="libToolbar">
+        <button class="btn" id="libBackBtn" type="button">← 返回列表</button>
+        <button class="btn" id="libTranslateAll" type="button">翻译全文</button>
+        <button class="btn" id="libClearHl" type="button">清除划线</button>
+        <button class="btn" id="libExportBtn" type="button">导出笔记</button>
+        <button class="btn" id="libAskBtn" type="button">问 AI</button>
+        <div class="tools-spacer" style="flex:1"></div>
+        <span class="lib-doc-meta" id="libDocMeta" style="font-size:11.5px;color:var(--muted)"></span>
+      </div>
+      <div class="lib-head" id="libHead"></div>
+      <div class="lib-blocks" id="libBlocks"><div class="lib-empty">从左侧文献库选择一篇文献开始阅读</div></div>
+    </div>
 
     <div class="outline" id="outline">
       <div class="resizer outline-resizer" id="outlineResizer" title="拖动调整目录宽度，双击复位"></div>
@@ -751,8 +770,70 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- 划线选词浮动条 -->
+<div class="lib-select-bar" id="libSelectBar" role="toolbar" aria-label="划线与批注">
+  <button class="swatch" data-color="yellow" type="button" title="黄色划线"></button>
+  <button class="swatch" data-color="green" type="button" title="绿色划线"></button>
+  <button class="swatch" data-color="blue" type="button" title="蓝色划线"></button>
+  <button class="swatch" data-color="pink" type="button" title="红色划线"></button>
+  <button class="btn" id="libSelectNote" type="button">写笔记</button>
+  <button class="btn" id="libSelectAsk" type="button">问 AI</button>
+</div>
+
+<!-- 导入文献弹窗 -->
+<div class="modal-mask" id="libImportModal">
+  <div class="modal">
+    <h3>导入文献</h3>
+    <p class="hint">支持三种来源：本地 PDF 文件、arXiv 编号或链接、博客文章链接。PDF 的文字在浏览器里抽取后入库；扫描版 PDF 会标记为「待 OCR」。</p>
+    <label>来源类型</label>
+    <select id="libImportKind">
+      <option value="pdf">本地 PDF 文件</option>
+      <option value="arxiv">arXiv 论文</option>
+      <option value="web">博客 / 网页链接</option>
+    </select>
+    <div id="libImportPdfBox" hidden>
+      <label>PDF 文件</label>
+      <input type="file" id="libImportFile" accept="application/pdf,.pdf">
+    </div>
+    <div id="libImportUrlBox">
+      <label>链接或编号</label>
+      <input id="libImportUrl" placeholder="arXiv：2301.12345 或 https://arxiv.org/abs/2301.12345；博客：https://example.com/post">
+    </div>
+    <label>标题（留空则自动取）</label>
+    <input id="libImportTitle" placeholder="文献标题">
+    <div class="err" id="libImportErr"></div>
+    <div class="foot">
+      <button class="btn" id="libImportCancel" type="button">取消</button>
+      <button class="btn primary" id="libImportGo" type="button">导入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 文献库 AI 问答弹窗 -->
+<div class="modal-mask" id="libQaModal">
+  <div class="modal" style="width:min(720px,100%)">
+    <h3 id="libQaTitle">问 AI</h3>
+    <p class="hint" id="libQaHint">回答只依据文献内容，并标注出处段落。</p>
+    <div id="libQaHistory" style="max-height:46vh;overflow:auto;margin-bottom:10px"></div>
+    <div class="lib-qa-form">
+      <input id="libQaInput" placeholder="就这篇文献提问，或问整个文献库…">
+      <button class="btn primary" id="libQaSend" type="button">提问</button>
+    </div>
+    <label style="display:flex;align-items:center;gap:6px;margin-top:10px">
+      <input type="checkbox" id="libQaLibrary" style="width:auto">跨整个文献库提问
+    </label>
+    <div class="err" id="libQaErr"></div>
+    <div class="foot">
+      <button class="btn" id="libQaClose" type="button">关闭</button>
+    </div>
+  </div>
+</div>
+
 <script src="/static/vendor/marked.umd.js?v=20261215-48"></script>
 <script src="/static/vendor/purify.min.js?v=20261215-48"></script>
+<!-- pdf.js is loaded on demand by the library view (only when a PDF is imported), so it is not a
+     blocking tag here; see libLoadPdfJs() in src/19-library.js. -->
 <script src="/static/app.js?v=20261215-48"></script>
 </body>
 </html>

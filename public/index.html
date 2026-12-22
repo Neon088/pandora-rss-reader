@@ -128,6 +128,15 @@
   /* ---------- Body ---------- */
   .body{flex:1;display:flex;min-height:0;position:relative}
 
+  /* 文献库阅读区：占据阅读器列的位置，打开文献时隐藏 RSS 阅读列与译文栏。 */
+  .lib-reader{flex:1;min-width:0;background:var(--panel);overflow-y:auto;position:relative}
+  .lib-reader[hidden]{display:none}
+  .body.library-open .reader,
+  .body.library-open .listcol,
+  .body.library-open #resizer,
+  .body.library-open .translation-panel,
+  .body.library-open .translation-resizer{display:none}
+
   /* sidebar */
   .sidebar{
     width:var(--side-w,186px);flex:0 0 var(--side-w,186px);background:var(--sidebar);border-right:1px solid var(--border);
@@ -305,6 +314,83 @@
   .stat .l-en{display:block;font-size:.85em;color:var(--faint)}
   .ver-tag{font-size:11px;color:var(--faint);font-weight:500;margin-left:6px;text-transform:none;letter-spacing:0}
   .crumb-en{font-size:11px;color:var(--faint);margin-left:8px}
+
+  /* ---------- 文献库（Library） ---------- */
+  .lib-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 0 10px}
+  .lib-toolbar .btn{flex:0 0 auto}
+  .lib-doc{
+    display:flex;align-items:center;gap:10px;padding:11px 12px;margin-bottom:8px;cursor:pointer;
+    border:1px solid var(--border-soft);border-radius:9px;background:var(--panel);transition:border-color .15s,box-shadow .15s;
+  }
+  .lib-doc:hover{border-color:var(--accent);box-shadow:0 2px 10px var(--accent-shadow)}
+  .lib-doc.active{border-color:var(--accent);background:var(--accent-soft)}
+  .lib-doc .ic{width:30px;height:30px;flex:0 0 30px;display:flex;align-items:center;justify-content:center;border-radius:7px;background:var(--chip);font-size:15px}
+  .lib-doc .main{flex:1;min-width:0}
+  .lib-doc .t{font-size:13.5px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lib-doc .m{margin-top:3px;font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lib-doc .acts{display:flex;gap:5px;flex:0 0 auto}
+  .lib-doc .acts .btn{padding:4px 8px;font-size:11px}
+  .lib-tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:9999px;background:var(--chip);color:var(--chip-text);font-size:10.5px;margin-right:5px}
+  .lib-tag.ocr{background:var(--warning-soft);color:var(--warning)}
+  .lib-empty{padding:26px 14px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.8}
+
+  /* Bilingual (中英对照) reader: one row per paragraph, source on top, translation below. */
+  .lib-reader{max-width:var(--measure);margin:0 auto;padding:32px 40px 110px}
+  .lib-head{margin-bottom:22px;padding-bottom:16px;border-bottom:1px solid var(--border-soft)}
+  .lib-head h2{font-size:20px;line-height:1.45;margin:0 0 8px;color:var(--text)}
+  .lib-head .meta{font-size:12px;color:var(--muted);line-height:1.7}
+  .lib-block{position:relative;margin:0 0 16px;padding:8px 10px 8px 12px;border-radius:8px;border-left:3px solid transparent}
+  .lib-block:hover{background:var(--accent-soft)}
+  .lib-block.hl-active{border-left-color:var(--accent)}
+  .lib-block h3,.lib-block h4,.lib-block h5{margin:14px 0 8px;font-size:15px;color:var(--text);line-height:1.5}
+  .lib-block .src-text{font-size:calc(var(--font-size,16px) * var(--reader-scale,1));line-height:var(--line-height,1.75);color:var(--body);white-space:pre-wrap;overflow-wrap:anywhere}
+  .lib-block .zh-text{margin-top:7px;font-size:calc(var(--font-size,16px) * var(--reader-scale,1) * .94);line-height:var(--line-height,1.75);color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+  .lib-block .zh-text.pending{color:var(--faint);font-style:italic}
+  .lib-block .zh-text.empty::after{content:'未翻译';color:var(--faint);font-size:11px;font-style:normal}
+  .lib-block .blk-id{position:absolute;left:-4px;top:8px;font-size:10px;color:var(--faint);opacity:0;transition:opacity .15s}
+  .lib-block:hover .blk-id{opacity:1}
+  .lib-block .page-tag{display:inline-block;margin-right:6px;font-size:10.5px;color:var(--faint)}
+  mark.lib-hl{background:rgba(255,214,102,.42);border-radius:3px;padding:0 1px;cursor:pointer}
+  mark.lib-hl.green{background:rgba(126,211,152,.42)}
+  mark.lib-hl.blue{background:rgba(126,180,255,.42)}
+  mark.lib-hl.pink{background:rgba(255,150,170,.42)}
+  mark.lib-hl:hover{filter:brightness(.94)}
+  .lib-note-card{margin-top:7px;padding:8px 10px;border-left:2px solid var(--accent);background:var(--accent-soft);border-radius:0 7px 7px 0;font-size:12.5px;color:var(--body);line-height:1.7;white-space:pre-wrap}
+  .lib-note-card .del{margin-left:8px;color:var(--faint);cursor:pointer;font-size:11px}
+  .lib-note-card .del:hover{color:var(--danger)}
+
+  /* Selection toolbar: floats above the highlighted text. */
+  .lib-select-bar{
+    position:fixed;z-index:70;display:none;align-items:center;gap:4px;padding:5px 7px;
+    background:var(--panel);border:1px solid var(--border);border-radius:9px;box-shadow:var(--shadow);
+  }
+  .lib-select-bar.show{display:flex}
+  .lib-select-bar .swatch{width:19px;height:19px;border-radius:50%;border:1px solid var(--border);cursor:pointer;padding:0}
+  .lib-select-bar .swatch[data-color="yellow"]{background:rgba(255,214,102,.75)}
+  .lib-select-bar .swatch[data-color="green"]{background:rgba(126,211,152,.75)}
+  .lib-select-bar .swatch[data-color="blue"]{background:rgba(126,180,255,.75)}
+  .lib-select-bar .swatch[data-color="pink"]{background:rgba(255,150,170,.75)}
+  .lib-select-bar .swatch:hover{transform:scale(1.12)}
+  .lib-select-bar .btn{padding:4px 9px;font-size:11.5px}
+
+  /* Library AI Q&A panel (reuses the summary panel shell). */
+  .lib-qa-msg{margin-bottom:14px}
+  .lib-qa-q{font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px}
+  .lib-qa-a{font-size:13px;line-height:1.8;color:var(--body);white-space:pre-wrap;overflow-wrap:anywhere}
+  .lib-qa-src{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+  .lib-qa-src a{
+    display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border:1px solid var(--border);border-radius:9999px;
+    background:var(--chip);color:var(--chip-text);font-size:11px;text-decoration:none;cursor:pointer;
+  }
+  .lib-qa-src a:hover{border-color:var(--accent);color:var(--accent-text)}
+  .lib-cite{color:var(--accent-text);font-weight:600;cursor:pointer;font-size:.92em}
+  .lib-cite:hover{text-decoration:underline}
+  .lib-qa-form{display:flex;gap:7px;margin-top:10px}
+  .lib-qa-form input{flex:1;min-width:0}
+
+  /* 左右滚动同步（译文栏跟随正文滚动）：开关在译文栏头部。 */
+  .translation-scroll-sync{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);cursor:pointer;user-select:none;white-space:nowrap}
+  .translation-scroll-sync input{margin:0;width:auto}
 
   /* toast */
   .toast{
@@ -866,6 +952,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
       <div class="side-item" data-feed="recommended"><span class="ic">✦</span>推荐<span class="cnt" id="cntReco">0</span></div>
       <div class="side-item" data-feed="starred"><span class="ic">⭐</span>收藏<span class="cnt" id="cntStar">0</span></div>
       <div class="side-item" data-feed="unread"><span class="ic">◉</span>未读<span class="cnt" id="cntUnread">0</span></div>
+      <div class="side-title">文献库</div>
+      <div class="side-item" data-feed="library"><span class="ic">📚</span>全部文献<span class="cnt" id="cntLibrary">0</span></div>
+      <div class="side-add" id="libAdd" title="导入 PDF、arXiv 论文或博客链接"><span class="plus"><em>+</em></span>导入文献</div>
     </div>
 
     <div class="resizer side-resizer" id="sideResizer" title="拖动调整频道栏宽度，双击复位"></div>
@@ -917,11 +1006,27 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
     <aside class="translation-panel" id="translationPanel" aria-label="AI 翻译对照" hidden>
       <div class="translation-head">
         <div class="translation-head-copy"><h3>AI 翻译</h3><div class="translation-meta" id="translationMeta">选择引擎后翻译正文</div></div>
+        <label class="translation-scroll-sync" title="译文栏跟随正文滚动条同步滚动"><input type="checkbox" id="translationScrollSync" checked>同步滚动</label>
         <div class="translation-actions"><button class="btn translation-source-toggle" id="translationSourceToggle" type="button">看原文</button><button class="btn translation-delete" id="translationDelete" type="button" title="删除当前文章的这个译本" hidden>删除译本</button><button class="icon-btn" id="translationClose" type="button" aria-label="关闭翻译面板" title="关闭翻译面板">×</button></div>
       </div>
       <nav class="translation-variants" id="translationVariants" aria-label="译本选择" role="tablist"><span class="translation-variant-hint">先选翻译引擎，再点「翻译正文」。已有版本会直接载入；更换引擎会另存一份。</span></nav>
       <div class="translation-content readme" id="translationContent" role="tabpanel" tabindex="0" aria-live="polite"></div>
     </aside>
+
+    <!-- 文献库阅读区：中英对照 + 划线批注 + AI 问答，独立于 RSS 阅读器列 -->
+    <div class="lib-reader" id="libReader" hidden>
+        <div class="lib-toolbar" id="libToolbar">
+        <button class="btn" id="libBackBtn" type="button">← 返回列表</button>
+        <button class="btn" id="libTranslateAll" type="button">翻译全文</button>
+        <button class="btn" id="libClearHl" type="button">清除划线</button>
+        <button class="btn" id="libExportBtn" type="button">导出笔记</button>
+        <button class="btn" id="libAskBtn" type="button">问 AI</button>
+        <div class="tools-spacer" style="flex:1"></div>
+        <span class="lib-doc-meta" id="libDocMeta" style="font-size:11.5px;color:var(--muted)"></span>
+      </div>
+      <div class="lib-head" id="libHead"></div>
+      <div class="lib-blocks" id="libBlocks"><div class="lib-empty">从左侧文献库选择一篇文献开始阅读</div></div>
+    </div>
 
     <div class="outline" id="outline">
       <div class="resizer outline-resizer" id="outlineResizer" title="拖动调整目录宽度，双击复位"></div>
@@ -1071,8 +1176,70 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- 划线选词浮动条 -->
+<div class="lib-select-bar" id="libSelectBar" role="toolbar" aria-label="划线与批注">
+  <button class="swatch" data-color="yellow" type="button" title="黄色划线"></button>
+  <button class="swatch" data-color="green" type="button" title="绿色划线"></button>
+  <button class="swatch" data-color="blue" type="button" title="蓝色划线"></button>
+  <button class="swatch" data-color="pink" type="button" title="红色划线"></button>
+  <button class="btn" id="libSelectNote" type="button">写笔记</button>
+  <button class="btn" id="libSelectAsk" type="button">问 AI</button>
+</div>
+
+<!-- 导入文献弹窗 -->
+<div class="modal-mask" id="libImportModal">
+  <div class="modal">
+    <h3>导入文献</h3>
+    <p class="hint">支持三种来源：本地 PDF 文件、arXiv 编号或链接、博客文章链接。PDF 的文字在浏览器里抽取后入库；扫描版 PDF 会标记为「待 OCR」。</p>
+    <label>来源类型</label>
+    <select id="libImportKind">
+      <option value="pdf">本地 PDF 文件</option>
+      <option value="arxiv">arXiv 论文</option>
+      <option value="web">博客 / 网页链接</option>
+    </select>
+    <div id="libImportPdfBox" hidden>
+      <label>PDF 文件</label>
+      <input type="file" id="libImportFile" accept="application/pdf,.pdf">
+    </div>
+    <div id="libImportUrlBox">
+      <label>链接或编号</label>
+      <input id="libImportUrl" placeholder="arXiv：2301.12345 或 https://arxiv.org/abs/2301.12345；博客：https://example.com/post">
+    </div>
+    <label>标题（留空则自动取）</label>
+    <input id="libImportTitle" placeholder="文献标题">
+    <div class="err" id="libImportErr"></div>
+    <div class="foot">
+      <button class="btn" id="libImportCancel" type="button">取消</button>
+      <button class="btn primary" id="libImportGo" type="button">导入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 文献库 AI 问答弹窗 -->
+<div class="modal-mask" id="libQaModal">
+  <div class="modal" style="width:min(720px,100%)">
+    <h3 id="libQaTitle">问 AI</h3>
+    <p class="hint" id="libQaHint">回答只依据文献内容，并标注出处段落。</p>
+    <div id="libQaHistory" style="max-height:46vh;overflow:auto;margin-bottom:10px"></div>
+    <div class="lib-qa-form">
+      <input id="libQaInput" placeholder="就这篇文献提问，或问整个文献库…">
+      <button class="btn primary" id="libQaSend" type="button">提问</button>
+    </div>
+    <label style="display:flex;align-items:center;gap:6px;margin-top:10px">
+      <input type="checkbox" id="libQaLibrary" style="width:auto">跨整个文献库提问
+    </label>
+    <div class="err" id="libQaErr"></div>
+    <div class="foot">
+      <button class="btn" id="libQaClose" type="button">关闭</button>
+    </div>
+  </div>
+</div>
+
 <script src="/static/vendor/marked.umd.js?v=20261215-48"></script>
 <script src="/static/vendor/purify.min.js?v=20261215-48"></script>
+<!-- pdf.js is loaded on demand by the library view (only when a PDF is imported), so it is not a
+     blocking tag here; see libLoadPdfJs() in src/19-library.js. -->
 <script src="/static/app.js?v=20261215-48"></script>
 </body>
 </html>
