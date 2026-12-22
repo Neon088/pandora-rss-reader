@@ -221,7 +221,8 @@ export function apply(ctx, config = {}) {
       'static/vendor/marked.umd.js': 'marked.umd.js',
       'static/vendor/purify.min.js': 'purify.min.js',
       'static/vendor/pdf.min.mjs': 'pdf.min.mjs',
-      'static/vendor/pdf.worker.min.mjs': 'pdf.worker.min.mjs'
+      'static/vendor/pdf.worker.min.mjs': 'pdf.worker.min.mjs',
+      'static/vendor/pdf-loader.mjs': 'pdf-loader.mjs'
     }
     if (Object.prototype.hasOwnProperty.call(VENDOR_FILES, route)) {
       const vendorPath = join(PUBLIC_DIR, 'vendor', VENDOR_FILES[route])

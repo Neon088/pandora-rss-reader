@@ -117,28 +117,18 @@ async function extractPdfBlocks(file){
 var libPdfJsPromise=null;
 function libLoadPdfJs(){
   if(libPdfJsPromise)return libPdfJsPromise;
-  libPdfJsPromise=new Promise(function(resolve,reject){
-    var runtime=window.__RSS_READER__||{};
-    var base=runtime.base||'';
-    var script=document.createElement('script');
-    script.type='module';
-    script.textContent='import * as pdfjsLib from "'+base+'/static/vendor/pdf.min.mjs";'+
-      'pdfjsLib.GlobalWorkerOptions.workerSrc="'+base+'/static/vendor/pdf.worker.min.mjs";'+
-      'window.__PDFJS__=pdfjsLib;window.__PDFJS_READY__=true;';
-    /* CSP 是 script-src 'self'，inline module 脚本会被拦；改用 blob URL 加载。 */
-    var code='import * as pdfjsLib from "'+base+'/static/vendor/pdf.min.mjs";'+
-      'pdfjsLib.GlobalWorkerOptions.workerSrc="'+base+'/static/vendor/pdf.worker.min.mjs";'+
-      'window.__PDFJS__=pdfjsLib;window.__PDFJS_READY__=true;';
-    var blob=new Blob([code],{type:'text/javascript'});
-    script.src=URL.createObjectURL(blob);
-    script.onload=function(){
-      var wait=setInterval(function(){
-        if(window.__PDFJS_READY__){clearInterval(wait);URL.revokeObjectURL(script.src);resolve(window.__PDFJS__);}
-      },50);
-      setTimeout(function(){clearInterval(wait);reject(new Error('pdf.js 加载超时'));},15000);
-    };
-    script.onerror=function(){reject(new Error('pdf.js 脚本加载失败'));};
-    document.head.appendChild(script);
+  /* pdf.js 以同源真实文件提供（public/vendor/pdf-loader.mjs），用动态 import 加载：
+     面板的 CSP 是 script-src 'self'，inline module 脚本和 blob: URL 都会被拦，只有同源文件可以。 */
+  var runtime=window.__RSS_READER__||{};
+  var base=runtime.base||'';
+  var url=base+'/static/vendor/pdf-loader.mjs';
+  libPdfJsPromise=import(url).then(function(mod){
+    var lib=(mod&&mod.default)||window.__PDFJS__;
+    if(!lib||typeof lib.getDocument!=='function')throw new Error('pdf.js 未正确加载');
+    return lib;
+  }).catch(function(e){
+    libPdfJsPromise=null; /* 允许下次重试 */
+    throw new Error('pdf.js 加载失败：'+((e&&e.message)||e));
   });
   return libPdfJsPromise;
 }
