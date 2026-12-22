@@ -1045,55 +1045,52 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
     </div>
     <div class="settings-tabs">
       <button class="active" data-tab="sources">订阅源</button>
+      <button data-tab="recommended">订阅源目录</button>
       <button data-tab="backend">后端</button>
     </div>
     <div class="settings-body">
 
       <div class="tab-pane active" data-pane="sources">
-        <section class="cfg-section" aria-labelledby="cfgMySrcTitle">
-          <div class="cfg-section-head"><div><h4 id="cfgMySrcTitle">我的订阅源</h4><p>源列表保存在后端的 <b>sources.json</b>，重启后仍在。后端代理拉取，所以不受浏览器跨域限制。</p></div><span class="cfg-section-mark">已订阅</span></div>
-          <div class="cfg-actions" style="margin-bottom:10px">
-            <button class="btn" id="opmlExportBtn" type="button">导出 OPML</button>
-            <button class="btn" id="opmlImportBtn" type="button">导入 OPML</button>
-            <input type="file" id="opmlFileInput" accept=".opml,.xml,text/xml,application/xml" style="display:none">
-          </div>
-          <div class="cfg-row" style="align-items:flex-start"><label style="padding-top:8px">网址发现</label><input id="discoverUrl" placeholder="输入网站地址，探测其 RSS（例如 https://example.com）"><button class="btn" id="discoverBtn" type="button" style="flex:0 0 auto">探测</button><button class="btn" id="cmsCardsBtn" type="button" style="flex:0 0 auto">抓卡片</button></div>
-          <div class="cfg-note" id="discoverResult" style="margin:2px 0 8px">「抓卡片」尝试读取网页里的 JSON-LD 结构化数据，把没有 RSS 的网站也变成可看的信息流。</div>
-          <div class="cfg-list" id="cfgSrcList"></div>
-        </section>
-        <section class="cfg-section" aria-labelledby="cfgAddSrcTitle">
-          <div class="cfg-section-head"><div><h4 id="cfgAddSrcTitle">添加订阅源</h4><p>手动填入一个 RSS / Atom 地址或 RSSHub 路由。</p></div></div>
-          <div class="cfg-row"><label>名称</label><input id="sName" placeholder="例如：我的订阅"></div>
-          <div class="cfg-row"><label>类型</label><select id="sType">
-            <option value="rss">任意 RSS / Atom 地址</option>
-            <option value="rsshub">RSSHub 路由（本机实例）</option>
-          </select></div>
-          <div class="cfg-row"><label id="sPathLabel">路由路径</label><input id="sPath" placeholder="https://example.com/feed.xml"></div>
-          <div class="err" id="sErr"></div>
-          <div class="cfg-actions">
-            <button class="btn" id="sCancel">关闭</button>
-            <button class="btn primary" id="sSubmit">添加并切换</button>
-          </div>
-        </section>
-        <section class="cfg-section" aria-labelledby="cfgPresetTitle">
-          <div class="cfg-section-head"><div><h4 id="cfgPresetTitle">按场景一键订阅</h4><p>挑一个场景，一次订阅一批精选源。</p></div></div>
-          <div class="preset-grid" id="presetGrid"><div class="cfg-note">正在加载场景…</div></div>
-          <div class="cfg-note" id="presetStatus" style="margin:6px 0"></div>
-          <div class="cfg-list" id="presetResultList"></div>
-        </section>
-        <section class="cfg-section" aria-labelledby="cfgCatalogTitle">
-          <div class="cfg-section-head"><div><h4 id="cfgCatalogTitle">搜索订阅源目录</h4><p>收录约 3.9 万条公开 feed，可按名称或关键词搜索、按语言或分类筛选，一键订阅。搜索完全在本地完成。</p></div><span class="cfg-section-mark">目录</span></div>
-          <div class="cat-search">
-            <input id="catQuery" placeholder="搜索名称或关键词，如：阮一峰、前端、github">
-            <select id="catLang"><option value="">全部语言</option><option value="zh">中文</option><option value="en">英文</option><option value="en-US">英语(美)</option></select>
-            <button class="btn primary" id="catSearchBtn">搜索</button>
-          </div>
-          <div class="cat-cats" id="catCats"></div>
-          <div class="cfg-note" id="catStatus" style="margin:6px 0">输入关键词开始搜索；留空则按所选语言/分类浏览。</div>
-          <div class="cfg-list" id="catResultList"></div>
-          <div class="cat-more" id="catMore" style="display:none"><button class="btn" id="catMoreBtn">加载更多</button></div>
-          <div class="cfg-note" style="margin-top:10px;font-size:11px">目录数据整理自 NewsNook 公开目录（各来源 CC0 / MIT / CC-BY 授权），详见 CATALOG-ATTRIBUTION.md。</div>
-        </section>
+        <div class="cfg-note">源列表保存在后端的 <b>sources.json</b>，重启后仍在。后端代理拉取，所以不受浏览器跨域限制。</div>
+        <div class="cfg-actions" style="margin-bottom:10px">
+          <button class="btn" id="opmlExportBtn" type="button">导出 OPML</button>
+          <button class="btn" id="opmlImportBtn" type="button">导入 OPML</button>
+          <input type="file" id="opmlFileInput" accept=".opml,.xml,text/xml,application/xml" style="display:none">
+        </div>
+        <div class="cfg-row" style="align-items:flex-start"><label style="padding-top:8px">网址发现</label><input id="discoverUrl" placeholder="输入网站地址，探测其 RSS（例如 https://example.com）"><button class="btn" id="discoverBtn" type="button" style="flex:0 0 auto">探测</button><button class="btn" id="cmsCardsBtn" type="button" style="flex:0 0 auto">抓卡片</button></div>
+        <div class="cfg-note" id="discoverResult" style="margin:2px 0 8px">「抓卡片」尝试读取网页里的 JSON-LD 结构化数据，把没有 RSS 的网站也变成可看的信息流。</div>
+        <div class="cfg-list" id="cfgSrcList"></div>
+        <h4 style="margin:18px 0 8px;font-size:13px">添加订阅源</h4>
+        <div class="cfg-row"><label>名称</label><input id="sName" placeholder="例如：我的订阅"></div>
+        <div class="cfg-row"><label>类型</label><select id="sType">
+          <option value="rss">任意 RSS / Atom 地址</option>
+          <option value="rsshub">RSSHub 路由（本机实例）</option>
+        </select></div>
+        <div class="cfg-row"><label id="sPathLabel">路由路径</label><input id="sPath" placeholder="https://example.com/feed.xml"></div>
+        <div class="err" id="sErr"></div>
+        <div class="cfg-actions">
+          <button class="btn" id="sCancel">关闭</button>
+          <button class="btn primary" id="sSubmit">添加并切换</button>
+        </div>
+      </div>
+
+      <div class="tab-pane" data-pane="recommended">
+        <h4 style="margin:0 0 8px;font-size:13px">按场景一键订阅</h4>
+        <div class="preset-grid" id="presetGrid"><div class="cfg-note">正在加载场景…</div></div>
+        <div class="cfg-note" id="presetStatus" style="margin:6px 0"></div>
+        <div class="cfg-list" id="presetResultList"></div>
+        <h4 style="margin:18px 0 8px;font-size:13px">搜索订阅源目录</h4>
+        <div class="cfg-note">收录约 3.9 万条公开 feed，可按名称或关键词搜索、按语言或分类筛选，一键订阅。搜索完全在本地完成。</div>
+        <div class="cat-search">
+          <input id="catQuery" placeholder="搜索名称或关键词，如：阮一峰、前端、github">
+          <select id="catLang"><option value="">全部语言</option><option value="zh">中文</option><option value="en">英文</option><option value="en-US">英语(美)</option></select>
+          <button class="btn primary" id="catSearchBtn">搜索</button>
+        </div>
+        <div class="cat-cats" id="catCats"></div>
+        <div class="cfg-note" id="catStatus" style="margin:6px 0">输入关键词开始搜索；留空则按所选语言/分类浏览。</div>
+        <div class="cfg-list" id="catResultList"></div>
+        <div class="cat-more" id="catMore" style="display:none"><button class="btn" id="catMoreBtn">加载更多</button></div>
+        <div class="cfg-note" style="margin-top:10px;font-size:11px">目录数据整理自 NewsNook 公开目录（各来源 CC0 / MIT / CC-BY 授权），详见 CATALOG-ATTRIBUTION.md。</div>
       </div>
 
       <div class="tab-pane" data-pane="backend">

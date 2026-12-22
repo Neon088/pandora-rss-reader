@@ -42,11 +42,8 @@ assert.ok(html.includes('<title>Pandora RSS Reader</title>'), 'page title not se
 assert.ok(html.includes('rel="icon"'), 'favicon placeholder missing');
 assert.ok(/id="toast"[^>]*aria-live="polite"/.test(html), 'toast should be a polite live region');
 
-// 4b. Feed catalog UI + local search / subscribe wiring (catalog is now merged into the sources
-//      pane instead of having its own tab; the search/subscribe elements must still exist).
-assert.ok(html.includes('id="catQuery"') && html.includes('id="catResultList"'), 'catalog search UI missing');
-assert.ok(html.includes('id="presetGrid"'), 'preset grid missing');
-assert.ok(!html.includes('data-tab="recommended"'), 'old recommended tab must be gone');
+// 4b. Feed catalog tab + local search / subscribe wiring (replaced the old curated list).
+assert.ok(html.includes('data-tab="recommended"') && html.includes('data-pane="recommended"'), 'catalog tab missing');
 assert.ok(html.includes('id="catQuery"') && html.includes('id="catResultList"'), 'catalog search UI missing');
 assert.ok(html.includes('.rec-item'), 'catalog row styles missing');
 assert.ok(appJs.includes("api('/api/catalog/search?") && appJs.includes('function subscribeCatalogFeed') && appJs.includes('function unsubscribeCatalogFeed'), 'catalog subscribe/unsubscribe wiring missing');
