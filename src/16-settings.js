@@ -14,7 +14,8 @@ function closeModal(){var m=$('#settingsModal');if(m)m.classList.remove('show');
 function switchTab(tab){
   $$('.settings-tabs button').forEach(function(b){b.classList.toggle('active',b.dataset.tab===tab);});
   $$('.tab-pane').forEach(function(p){p.classList.toggle('active',p.dataset.pane===tab);});
-  if(tab==='recommended'&&typeof initCatalog==='function')initCatalog();
+  /* 订阅源目录已并入「订阅源」页，打开该页时初始化目录搜索与场景。 */
+  if(tab==='sources'&&typeof initCatalog==='function')initCatalog();
 }
 function renderCfgSources(){
   var box=$('#cfgSrcList'); if(!box)return;
