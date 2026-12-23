@@ -389,15 +389,15 @@
     position:fixed;z-index:70;display:none;align-items:center;gap:4px;padding:5px 7px;
     background:var(--panel);border:1px solid var(--border);border-radius:9px;box-shadow:var(--shadow);
   }
-  .lib-select-bar.show{display:flex}
-  .lib-select-bar .swatch{width:19px;height:19px;border-radius:50%;border:1px solid var(--border);cursor:pointer;padding:0}
+  .lib-select-bar.show{display:flex;flex-wrap:wrap;align-items:center;max-width:calc(100vw - 16px);box-sizing:border-box}
+  .lib-select-bar .swatch{flex:none;width:19px;height:19px;border-radius:50%;border:1px solid var(--border);cursor:pointer;padding:0}
   .lib-select-bar .swatch[data-color="yellow"]{background:rgba(255,214,102,.75)}
   .lib-select-bar .swatch[data-color="green"]{background:rgba(126,211,152,.75)}
   .lib-select-bar .swatch[data-color="blue"]{background:rgba(126,180,255,.75)}
   .lib-select-bar .swatch[data-color="pink"]{background:rgba(255,150,170,.75)}
   .lib-select-bar .swatch:hover{transform:scale(1.12)}
-  .lib-select-bar .btn{padding:4px 9px;font-size:11.5px}
-  .lib-note-editor{flex:1 0 100%;min-width:250px;padding-top:5px}
+  .lib-select-bar .btn{flex:none;white-space:nowrap;padding:4px 9px;font-size:11.5px}
+  .lib-note-editor{flex:0 0 100%;width:320px;max-width:100%;padding-top:5px}
   .lib-note-editor textarea{display:block;box-sizing:border-box;width:100%;min-height:62px;resize:vertical;padding:7px 8px;border:1px solid var(--border);border-radius:6px;background:var(--panel);color:var(--text);font:inherit;font-size:12px;line-height:1.5}
   .lib-note-editor-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:6px}
 

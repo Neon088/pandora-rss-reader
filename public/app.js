@@ -3894,6 +3894,10 @@ function openLibNoteEditor(){
     if(e.key==='Escape'){e.preventDefault();editor.remove();}
   });
   actions.appendChild(cancel);actions.appendChild(save);editor.appendChild(input);editor.appendChild(actions);bar.appendChild(editor);
+  /* 展开后浮动条变大，重新收进可视区域。 */
+  var box=bar.getBoundingClientRect();
+  bar.style.left=Math.max(8,Math.min(box.left,window.innerWidth-box.width-8))+'px';
+  bar.style.top=Math.max(8,Math.min(box.top,window.innerHeight-box.height-8))+'px';
   input.focus();
 }
 async function deleteLibHighlight(id){
