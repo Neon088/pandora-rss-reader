@@ -411,7 +411,7 @@ async function loadCfg(){
     if($('#cfgSummaryPrompt'))$('#cfgSummaryPrompt').value=c.summaryPrompt||'';
     syncSummaryProtocol();
     /* OCR 配置：默认复用 AI 模型，只有勾了「单独配置」才显示/使用独立字段。 */
-    var ocrOverride=!!c.ocrFollowsAiModel?false:true;
+    var ocrOverride=!c.ocrFollowsAiModel;
     if($('#cfgOcrOverride'))$('#cfgOcrOverride').checked=ocrOverride;
     if($('#cfgOcrOverrideBox'))$('#cfgOcrOverrideBox').hidden=!ocrOverride;
     if($('#cfgOcrProtocol'))$('#cfgOcrProtocol').value=c.ocrProtocol||'';

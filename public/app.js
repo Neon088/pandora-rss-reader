@@ -2409,7 +2409,7 @@ async function loadCfg(){
     if($('#cfgSummaryPrompt'))$('#cfgSummaryPrompt').value=c.summaryPrompt||'';
     syncSummaryProtocol();
     /* OCR 配置：默认复用 AI 模型，只有勾了「单独配置」才显示/使用独立字段。 */
-    var ocrOverride=!!c.ocrFollowsAiModel?false:true;
+    var ocrOverride=!c.ocrFollowsAiModel;
     if($('#cfgOcrOverride'))$('#cfgOcrOverride').checked=ocrOverride;
     if($('#cfgOcrOverrideBox'))$('#cfgOcrOverrideBox').hidden=!ocrOverride;
     if($('#cfgOcrProtocol'))$('#cfgOcrProtocol').value=c.ocrProtocol||'';
@@ -3195,9 +3195,24 @@ async function moveLibDoc(docId,folderId){
     toast(folderId?'已移入「'+libFolderName(folderId)+'」':'已移到顶层');
   }catch(e){toast('移动失败：'+e.message);}
 }
+/* 页面内确认框（DSH 沙箱会拦 confirm()）。 */
+function libConfirm(message){
+  return new Promise(function(resolve){
+    var mask=document.createElement('div');mask.className='modal-mask show';
+    mask.innerHTML='<div class="modal"><h3>请确认</h3><p class="hint">'+esc(message)+'</p>'+
+      '<button class="btn" type="button" data-no>取消</button> <button class="btn" type="button" data-yes>确认删除</button></div>';
+    mask.addEventListener('click',function(e){
+      var yes=e.target.hasAttribute('data-yes');
+      if(!yes&&!e.target.hasAttribute('data-no')&&e.target!==mask)return;
+      mask.remove();resolve(yes);
+    });
+    document.body.appendChild(mask);
+  });
+}
 async function removeLibraryDoc(id){
   var d=S.libraryDocs.find(function(x){return x.id===id;});
   if(!d)return;
+  if(!await libConfirm('删除「'+d.title+'」？原件、划线和笔记会一起删除，无法恢复。'))return;
   try{
     await api('/api/library/'+encodeURIComponent(id),{method:'DELETE'});
     toast('已删除文献：'+d.title);
@@ -3288,7 +3303,6 @@ async function extractPdfBlocks(file){
       var type=/^(abstract|introduction|related work|method|conclusion|references|摘要|引言|相关工作|方法|结论|参考文献)/i.test(text)?'h2':'p';
       blocks.push({type:type,text:text,page:p});
     }
-    if(pageCount>400)break;
   }
   try{await pdf.destroy();}catch(e){}
   return {blocks:blocks,pages:pageCount};
@@ -3569,10 +3583,23 @@ async function runLibOcr(){
       var cfg=await api('/api/config');
       maxPages=Number(cfg.ocrMaxPages)||60;
     }catch(e){}
-    var count=Math.min(pdf.numPages,maxPages);
-    var pages=[];
-    for(var p=1;p<=count;p++){
-      if(btn)btn.textContent='渲染 '+p+'/'+count+'…';
+    var finished=new Set(doc.ocrDonePages||[]);
+    var todo=[];
+    for(var n=1;n<=pdf.numPages&&todo.length<maxPages;n++)if(!finished.has(n))todo.push(n);
+    var count=todo.length;
+    var pages=[],total=0,errors=[];
+    /* 每 4 页提交一次，中途失败时已识别的页不会丢。 */
+    async function flush(){
+      if(!pages.length)return;
+      try{
+        var res=await api('/api/library/ocr',{method:'POST',body:JSON.stringify({docId:doc.id,pages:pages,totalPages:pdf.numPages}),timeout:600000});
+        total+=res.blocks;errors=errors.concat(res.errors||[]);
+      }catch(e){errors.push(e.message);}
+      pages=[];
+    }
+    for(var k=0;k<count;k++){
+      var p=todo[k];
+      if(btn)btn.textContent='识别中 '+(k+1)+'/'+count+'…';
       var page=await pdf.getPage(p);
       var viewport=page.getViewport({scale:2});
       var canvas=document.createElement('canvas');
@@ -3583,13 +3610,14 @@ async function runLibOcr(){
       await page.render({canvasContext:ctx,viewport:viewport}).promise;
       var dataUrl=canvas.toDataURL('image/png');
       pages.push({page:p,imageBase64:String(dataUrl||'').split(',')[1]||''});
+      if(pages.length>=4)await flush();
     }
+    await flush();
+    var numPages=pdf.numPages;
     try{await pdf.destroy();}catch(e){}
-    if(pdf.numPages>maxPages)toast('只处理前 '+maxPages+' 页（共 '+pdf.numPages+' 页），其余请调高设置里的 OCR 页数上限');
-    if(btn)btn.textContent='识别中 0/'+pages.length+'…';
-    var result=await api('/api/library/ocr',{method:'POST',body:JSON.stringify({docId:doc.id,pages:pages}),timeout:600000});
-    toast('OCR 完成：识别出 '+result.blocks+' 个段落');
-    if(result.errors&&result.errors.length)toast('部分页失败：'+result.errors.join('；'));
+    if(errors.length)toast('部分页失败，可再次点击 OCR 重试：'+errors.join('；'));
+    else if(finished.size+count<numPages)toast('本次识别 '+count+' 页，再次点击 OCR 继续剩余页面');
+    else toast('OCR 完成：识别出 '+total+' 个段落');
     /* 重新拉取文献，刷新阅读页；OCR 出文字后切到文字模式，方便直接翻译。 */
     S.libViewMode='text';
     await openLibraryDoc(doc.id);
@@ -3652,7 +3680,7 @@ function renderLibMarks(){
   var box=$('#libBlocks');if(!box){renderLibHighlightPanel();return;}
   var byBlock={};
   S.libraryHighlights.forEach(function(h){(byBlock[h.blockId]=byBlock[h.blockId]||[]).push(h);});
-  S.libraryNotes.forEach(function(n){(byBlock[n.blockId]=byBlock[n.blockId]||[]).push(n);});
+  S.libraryNotes.forEach(function(n){(byBlock[n.blockId]=byBlock[n.blockId]||[]).push(Object.assign({kind:'note'},n));});
   Array.from(box.querySelectorAll('.lib-block')).forEach(function(el){
     var id=el.getAttribute('data-block');
     var notesEl=el.querySelector('[data-role="notes"]');
@@ -3731,6 +3759,7 @@ function renderLibHighlightPanel(){
 }
 
 /* ---------- 翻译（逐段，走现有翻译引擎） ---------- */
+var libTranslateToken=0;
 async function translateLibraryDoc(all){
   var doc=S.libraryDoc;
   if(!doc||!Array.isArray(doc.blocks)||!doc.blocks.length)return;
@@ -3744,12 +3773,15 @@ async function translateLibraryDoc(all){
   var btn=$('#libTranslateAll');
   if(btn){btn.disabled=true;btn.textContent='翻译中…';}
   var done=0;
+  var token=++libTranslateToken;
   for(var i=0;i<pending.length;i++){
+    if(token!==libTranslateToken||S.libraryDocId!==doc.id)break;
     var block=pending[i];
     try{
       var r=await api('/api/translate',{method:'POST',body:JSON.stringify({
         text:block.text,provider:provider,targetLanguage:target,articleKey:'lib:'+doc.id+':'+block.id
       }),timeout:60000});
+      if(token!==libTranslateToken||S.libraryDocId!==doc.id)break;
       var text=String((r&&r.text)||'').trim();
       if(text){
         S.libraryTranslations[block.id]=text;
@@ -3764,7 +3796,9 @@ async function translateLibraryDoc(all){
     done++;
     if(btn)btn.textContent='翻译中 '+done+'/'+pending.length+'…';
   }
+  if(token!==libTranslateToken)return;
   if(btn){btn.disabled=false;btn.textContent='翻译全文';}
+  if(S.libraryDocId!==doc.id)return;
   toast(done?('已翻译 '+done+' 段'):'没有需要翻译的段落');
 }
 
@@ -3904,10 +3938,11 @@ async function deleteLibNote(id){
     toast('删除笔记失败：'+e.message);
   }
 }
-function clearLibHighlights(){
+async function clearLibHighlights(){
   if(!S.libraryDocId||!S.libraryHighlights.length){toast('当前文献没有划线');return;}
-  S.libraryHighlights.forEach(function(h){deleteLibHighlight(h.id);});
-  toast('已清除划线');
+  var docId=S.libraryDocId;
+  if(!await libConfirm('清除这篇文献的全部 '+S.libraryHighlights.length+' 条划线？')||S.libraryDocId!==docId)return;
+  for(var h of S.libraryHighlights.slice())await deleteLibHighlight(h.id);
 }
 var libExportObjectUrl='';
 async function exportLibNotes(){
@@ -3979,7 +4014,7 @@ function renderLibQaHistory(){
   box.innerHTML=S.libraryQaHistory.map(function(turn){
     var sources=Array.isArray(turn.sources)?turn.sources:[];
     var srcHtml=sources.length?'<div class="lib-qa-src">'+sources.slice(0,6).map(function(s,i){
-      return '<a data-lib-jump="'+esc(s.docId||'')+'|'+esc(s.blockId||'')+'">[S'+(i+1)+'] '+esc((s.title||'').slice(0,18))+(s.blockId?' · '+esc(s.blockId):'')+'</a>';
+      return '<a data-lib-jump="'+esc(s.docId||'')+'|'+esc(s.blockId||'')+'">'+(/\[S\d+\]/.test(turn.answer)?'[S'+(i+1)+'] ':'')+esc((s.title||'').slice(0,18))+(s.blockId?' · '+esc(s.blockId):'')+'</a>';
     }).join('')+'</div>':'';
     return '<div class="lib-qa-msg"><div class="lib-qa-q">问：'+esc(turn.question)+'</div>'+
       '<div class="lib-qa-a">'+libRenderAnswer(turn.answer)+'</div>'+srcHtml+'</div>';
@@ -3992,7 +4027,7 @@ function libRenderAnswer(text){
   html=html.replace(/\[S(\d+)\]/g,function(m,n){
     return '<span class="lib-cite" data-cite="'+esc(n)+'">[S'+n+']</span>';
   });
-  html=html.replace(/\[(b\d+)\]/g,function(m,id){
+  html=html.replace(/\[((?:p\d+-)?b\d+)\]/g,function(m,id){
     return '<span class="lib-cite" data-blockjump="'+esc(id)+'">'+m+'</span>';
   });
   return html;
@@ -4005,12 +4040,14 @@ async function sendLibQa(){
   var inLibrary=$('#libQaLibrary')&&$('#libQaLibrary').checked;
   var send=$('#libQaSend');
   if(send){send.disabled=true;send.textContent='思考中…';}
-  S.libraryQaHistory.push({question:question,answer:'',sources:[],pending:true});
+  var scope=inLibrary?'*':S.libraryDocId;
+  S.libraryQaHistory.push({question:question,answer:'',sources:[],pending:true,scope:scope});
   renderLibQaHistory();
   try{
     var path=inLibrary?'/api/library/ask':'/api/library/chat-doc';
-    var body=inLibrary?{question:question,history:S.libraryQaHistory.slice(0,-1).map(function(t){return {role:'user',content:t.question};})}
-      :{docId:S.libraryDocId,question:question,history:S.libraryQaHistory.slice(0,-1).map(function(t){return {role:'user',content:t.question};})};
+    var history=[];
+    S.libraryQaHistory.slice(0,-1).forEach(function(t){if(t.answer&&t.scope===scope)history.push({role:'user',content:t.question},{role:'assistant',content:t.answer});});
+    var body=inLibrary?{question:question,history:history}:{docId:S.libraryDocId,question:question,history:history};
     var r=await api(path,{method:'POST',body:JSON.stringify(body),timeout:120000});
     var last=S.libraryQaHistory[S.libraryQaHistory.length-1];
     last.answer=String(r.text||'');
@@ -4254,6 +4291,8 @@ function bindLibrary(){
   var qaHistory=$('#libQaHistory');
   if(qaHistory){
     qaHistory.addEventListener('click',function(e){
+      var cite=e.target.closest&&e.target.closest('[data-blockjump]');
+      if(cite){libJumpTo(S.libraryDocId,cite.getAttribute('data-blockjump'));return;}
       var jump=e.target.closest&&e.target.closest('[data-lib-jump]');
       if(!jump)return;
       var parts=String(jump.getAttribute('data-lib-jump')||'').split('|');

@@ -54,12 +54,12 @@ Supports OpenAI-compatible endpoints, Anthropic, Baidu, DeepL and Google Cloud T
 
 ## Phone
 
-Set a Fever password in the settings page, then add a Fever account in Reeder, NetNewsWire, FeedMe or a similar app:
+Set `feverPassword` in `~/.pandora-rss-reader/config.json` and restart (the server currently only accepts connections from this machine), then add a Fever account in Reeder, NetNewsWire, FeedMe or a similar app:
 
 | Field | Value |
 |---|---|
 | Server | `http://<your-host>:8790/fever` |
-| Email | anything, e.g. `local` |
+| Email | must be `local` |
 | Password | the Fever password you set |
 
 ## Browser extension and PWA
