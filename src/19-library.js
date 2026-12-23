@@ -847,7 +847,7 @@ async function translateLibraryDoc(all){
 
 /* ---------- 划线 / 笔记 ---------- */
 var libSelection=null;
-function libHideSelectBar(){var bar=$('#libSelectBar');if(bar)bar.classList.remove('show');libSelection=null;}
+function libHideSelectBar(){var bar=$('#libSelectBar');if(bar)bar.classList.remove('show');var editor=$('#libNoteEditor');if(editor)editor.remove();libSelection=null;}
 function libShowSelectBar(rect){
   var bar=$('#libSelectBar');if(!bar)return;
   bar.classList.add('show');
