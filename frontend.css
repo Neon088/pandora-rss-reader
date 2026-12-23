@@ -388,6 +388,12 @@
   .lib-note-editor{flex:1 0 100%;min-width:250px;padding-top:5px}
   .lib-note-editor textarea{display:block;box-sizing:border-box;width:100%;min-height:62px;resize:vertical;padding:7px 8px;border:1px solid var(--border);border-radius:6px;background:var(--panel);color:var(--text);font:inherit;font-size:12px;line-height:1.5}
   .lib-note-editor-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:6px}
+  /* 删除确认：DSH 面板的沙箱会拦掉 window.confirm，所以自己画一个页内确认框。 */
+  .lib-confirm{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}
+  .lib-confirm-box{max-width:340px;padding:16px 18px;border-radius:10px;background:var(--panel);border:1px solid var(--border);box-shadow:var(--shadow);color:var(--text);font-size:13px;line-height:1.6}
+  .lib-confirm-title{font-weight:600;margin-bottom:6px}
+  .lib-confirm-text{opacity:.85;margin-bottom:14px;word-break:break-word}
+  .lib-confirm-actions{display:flex;justify-content:flex-end;gap:8px}
 
   /* Library AI Q&A panel (reuses the summary panel shell). */
   .lib-qa-msg{margin-bottom:14px}

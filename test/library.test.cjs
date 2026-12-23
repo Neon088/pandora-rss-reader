@@ -137,3 +137,22 @@ test('JSON 数据文件是原子写入：不会留下半个文件', () => {
   assert.deepEqual(leftovers, []);
 });
 
+test('批量清除划线：一次清空，笔记保留', async () => {
+  const paths = tempPaths();
+  const library = createLibrary({ paths, requestPublic: fakeRequest(async () => ({ buffer: PDF_BYTES })) });
+  const imported = await library.importDocument({ kind: 'arxiv', url: '2301.12345' });
+  const docId = imported.doc.id;
+  library.addHighlight(docId, { blockId: 'b1', quote: '第一处', color: 'yellow' });
+  library.addHighlight(docId, { blockId: 'b2', quote: '第二处', color: 'green' });
+  library.addNote(docId, { blockId: 'b1', body: '一条笔记' });
+
+  const result = library.clearHighlights(docId);
+  assert.equal(result.cleared, 2);
+  const doc = library.getDoc(docId);
+  assert.equal(doc.highlights.length, 0);
+  assert.equal(doc.notes.length, 1, '笔记不应被一起清掉');
+
+  /* 文献不存在时要报错，而不是静默清空别人的划线。 */
+  assert.throws(() => library.clearHighlights('deadbeefdeadbeef'), /文献不存在/);
+});
+

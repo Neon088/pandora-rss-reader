@@ -45,3 +45,13 @@ test('抽取页数上限常量在 app.js 里存在且大于 400', () => {
   assert.ok(value > 400, '上限不应小到把正常长文档截断');
   assert.doesNotMatch(app, /if\(pageCount>400\)break/);
 });
+
+test('删除文献与清除划线都要先确认，且清除划线走批量接口', () => {
+  assert.match(app, /function libConfirm\(/, '应有页内确认框');
+  const removeDoc = app.slice(app.indexOf('async function removeLibraryDoc'), app.indexOf('function syncLibImportFolderOptions'));
+  assert.match(removeDoc, /libConfirm\(/, '删除文献前应确认');
+  const clearHl = app.slice(app.indexOf('async function clearLibHighlights'), app.indexOf('var libExportObjectUrl'));
+  assert.match(clearHl, /libConfirm\(/, '清除划线前应确认');
+  assert.match(clearHl, /api\/library\/highlights-clear/, '清除划线应走批量接口');
+  assert.doesNotMatch(app, /window\.confirm\(/, 'DSH 沙箱会拦掉 window.confirm');
+});

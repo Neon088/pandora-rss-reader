@@ -3197,9 +3197,52 @@ async function moveLibDoc(docId,folderId){
     toast(folderId?'已移入「'+libFolderName(folderId)+'」':'已移到顶层');
   }catch(e){toast('移动失败：'+e.message);}
 }
+/* ---------- 页内确认框 ----------
+   DSH 面板的沙箱会拦掉 window.confirm / prompt（点了没反应），所以自己画一个：
+   libConfirm({title,text,okText}) 返回 Promise，true 表示确认。 */
+function libConfirm(options){
+  return new Promise(function(resolve){
+    var old=document.getElementById('libConfirm');
+    if(old)old.remove();
+    var mask=document.createElement('div');
+    mask.className='lib-confirm';mask.id='libConfirm';
+    var box=document.createElement('div');box.className='lib-confirm-box';
+    var title=document.createElement('div');title.className='lib-confirm-title';
+    title.textContent=(options&&options.title)||'确认操作';
+    var text=document.createElement('div');text.className='lib-confirm-text';
+    text.textContent=(options&&options.text)||'';
+    var actions=document.createElement('div');actions.className='lib-confirm-actions';
+    var cancel=document.createElement('button');cancel.type='button';cancel.className='btn';cancel.textContent='取消';
+    var ok=document.createElement('button');ok.type='button';ok.className='btn';ok.textContent=(options&&options.okText)||'确定';
+    var done=false;
+    function finish(value){
+      if(done)return;done=true;
+      mask.remove();
+      document.removeEventListener('keydown',onKey);
+      resolve(value);
+    }
+    function onKey(e){if(e.key==='Escape'){e.preventDefault();finish(false);}}
+    cancel.addEventListener('click',function(){finish(false);});
+    ok.addEventListener('click',function(){finish(true);});
+    /* 点遮罩空白处不关闭：删除这种操作要点「确定」才行。 */
+    mask.addEventListener('mousedown',function(e){if(e.target===mask)e.preventDefault();});
+    document.addEventListener('keydown',onKey);
+    actions.appendChild(cancel);actions.appendChild(ok);
+    box.appendChild(title);box.appendChild(text);box.appendChild(actions);
+    mask.appendChild(box);
+    document.body.appendChild(mask);
+    ok.focus();
+  });
+}
 async function removeLibraryDoc(id){
   var d=S.libraryDocs.find(function(x){return x.id===id;});
   if(!d)return;
+  var ok=await libConfirm({
+    title:'删除这篇文献？',
+    text:'「'+(d.title||'未命名文献')+'」的原件、划线和笔记都会被永久删除，无法恢复。',
+    okText:'删除'
+  });
+  if(!ok)return;
   try{
     await api('/api/library/'+encodeURIComponent(id),{method:'DELETE'});
     toast('已删除文献：'+d.title);
@@ -3942,10 +3985,21 @@ async function deleteLibNote(id){
     toast('删除笔记失败：'+e.message);
   }
 }
-function clearLibHighlights(){
+async function clearLibHighlights(){
   if(!S.libraryDocId||!S.libraryHighlights.length){toast('当前文献没有划线');return;}
-  S.libraryHighlights.forEach(function(h){deleteLibHighlight(h.id);});
-  toast('已清除划线');
+  var ok=await libConfirm({
+    title:'清除全部划线？',
+    text:'这篇文献的 '+S.libraryHighlights.length+' 条划线会被删除，笔记不受影响。',
+    okText:'清除'
+  });
+  if(!ok)return;
+  try{
+    /* 批量接口：一次请求清完，不要一条条删。 */
+    await api('/api/library/highlights-clear',{method:'POST',body:JSON.stringify({docId:S.libraryDocId})});
+    S.libraryHighlights=[];
+    renderLibMarks();
+    toast('已清除划线');
+  }catch(e){toast('清除划线失败：'+e.message);}
 }
 var libExportObjectUrl='';
 async function exportLibNotes(){
