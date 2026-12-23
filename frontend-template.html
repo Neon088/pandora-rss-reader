@@ -53,6 +53,22 @@
 .side-title-actions{display:inline-flex;gap:4px}
 .side-title-actions [role="button"]{cursor:pointer;opacity:.55;font-size:12px;padding:0 3px;border-radius:4px}
 .side-title-actions [role="button"]:hover{opacity:1;background:var(--chip)}
+/* ---------- 文献库侧边栏文献树 ----------
+   分组行复用 .folder-item；文献行是独立的 .lib-doc-item，不沿用 .src-item：
+   订阅源的拖拽处理器靠 .src-item 识别拖动对象，共用类名会让两边互相接住对方的事件。 */
+.side-title-actions .cnt{font-size:10px;font-weight:400;color:var(--faint);background:var(--panel);padding:0 6px;border-radius:9999px}
+.lib-side-empty{padding:6px 10px;font-size:12px;line-height:1.5;color:var(--faint)}
+.lib-doc-item{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:7px;cursor:pointer;font-size:var(--list-font-size,13px);color:var(--muted);user-select:none}
+.lib-doc-item:hover{background:var(--chip)}
+.lib-doc-item.active{background:var(--chip);color:var(--text);font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
+.lib-doc-ic{flex:0 0 16px;width:16px;text-align:center;font-size:12px}
+.lib-doc-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lib-doc-item .lib-tag{flex:0 0 auto;margin-right:0;padding:0 5px;font-size:9.5px}
+.lib-doc-del{flex:0 0 auto;opacity:0;font-size:14px;line-height:1;padding:2px 4px;border-radius:4px}
+.lib-doc-item:hover .lib-doc-del{opacity:.6}
+.lib-doc-del:hover{opacity:1!important;background:var(--danger-soft);color:var(--danger)}
+.lib-doc-item[draggable="true"]{cursor:grab}
+.lib-doc-item.dragging{opacity:.4}
 .folder-item{display:flex;align-items:center;gap:6px;padding:5px 6px 5px 4px;margin-top:2px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:600;color:var(--muted);user-select:none}
 .folder-item:hover{background:var(--chip)}
 .folder-item .folder-caret{display:inline-block;width:12px;flex:0 0 12px;transition:transform .12s;color:var(--faint);font-size:10px}
@@ -551,8 +567,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
       <div class="side-item" data-feed="recommended"><span class="ic">✦</span>推荐<span class="cnt" id="cntReco">0</span></div>
       <div class="side-item" data-feed="starred"><span class="ic">⭐</span>收藏<span class="cnt" id="cntStar">0</span></div>
       <div class="side-item" data-feed="unread"><span class="ic">◉</span>未读<span class="cnt" id="cntUnread">0</span></div>
-      <div class="side-title">文献库</div>
-      <div class="side-item" data-feed="library"><span class="ic">📚</span>全部文献<span class="cnt" id="cntLibrary">0</span></div>
+      <div class="side-title">文献库 <span class="side-title-actions"><span class="cnt" id="cntLibrary" title="文献总数">0</span><span id="libNewFolder" title="新建文献分组" role="button" tabindex="0">📁+</span></span></div>
+      <div id="libraryNav"></div>
       <div class="side-add" id="libAdd" title="导入 PDF、arXiv 论文或博客链接"><span class="plus"><em>+</em></span>导入文献</div>
     </div>
 
@@ -616,15 +632,23 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
     <div class="lib-reader" id="libReader" hidden>
         <div class="lib-toolbar" id="libToolbar">
         <button class="btn" id="libBackBtn" type="button">← 返回列表</button>
+        <button class="btn" id="libViewMode" type="button" hidden>文字模式</button>
         <button class="btn" id="libTranslateAll" type="button">翻译全文</button>
         <button class="btn" id="libClearHl" type="button">清除划线</button>
         <button class="btn" id="libExportBtn" type="button">导出笔记</button>
+        <span class="lib-export-status" id="libExportStatus" role="status" aria-live="polite"></span>
         <button class="btn" id="libAskBtn" type="button">问 AI</button>
         <div class="tools-spacer" style="flex:1"></div>
         <span class="lib-doc-meta" id="libDocMeta" style="font-size:11.5px;color:var(--muted)"></span>
       </div>
       <div class="lib-head" id="libHead"></div>
-      <div class="lib-blocks" id="libBlocks"><div class="lib-empty">从左侧文献库选择一篇文献开始阅读</div></div>
+      <div class="lib-reading-layout">
+        <div class="lib-blocks" id="libBlocks"><div class="lib-empty">从左侧文献库选择一篇文献开始阅读</div></div>
+        <aside class="lib-marks-panel" id="libMarksPanel" aria-label="本书划线">
+          <div class="lib-marks-head"><strong>我的划线</strong><span id="libHighlightCount">0</span></div>
+          <div class="lib-highlight-list" id="libHighlightList"><div class="lib-marks-empty">还没有划线</div></div>
+        </aside>
+      </div>
     </div>
 
     <div class="outline" id="outline">
@@ -770,7 +794,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
         </section>
         <section class="cfg-section" aria-labelledby="cfgOcrTitle">
           <div class="cfg-section-head"><div><h4 id="cfgOcrTitle">OCR（扫描版 PDF 识别）</h4><p>扫描版 PDF 没有文字层，导入时会标记「待 OCR」。<b>OCR 默认直接使用上面配置的 AI 模型</b>（需支持看图），一般不用单独设置。只有想给 OCR 单独换一个模型时才填下面的字段。</p></div><span class="cfg-section-mark">可选覆盖</span></div>
-          <div class="cfg-row"><label>单独配置 OCR 模型</label><label class="cfg-toggle" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="cfgOcrOverride">为 OCR 使用独立的模型（不填则复用上方 AI 模型）</label></div>
+          <div class="cfg-row"><label>单独配置 OCR 模型</label><label class="cfg-check"><input type="checkbox" id="cfgOcrOverride">为 OCR 使用独立的模型（不填则复用上方 AI 模型）</label></div>
           <div id="cfgOcrOverrideBox" hidden>
             <div class="cfg-row"><label>接口协议</label><select id="cfgOcrProtocol"><option value="">跟随 AI 模型</option><option value="openai">OpenAI 兼容</option><option value="anthropic">Anthropic 兼容</option></select></div>
             <div class="cfg-row"><label>API 根地址</label><input id="cfgOcrBase" placeholder="留空复用 AI 模型的地址"></div>
@@ -807,19 +831,20 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 <div class="modal-mask" id="libImportModal">
   <div class="modal">
     <h3>导入文献</h3>
-    <p class="hint">支持三种来源：本地 PDF 文件、arXiv 编号或链接、博客文章链接。PDF 的文字在浏览器里抽取后入库；扫描版 PDF 会标记为「待 OCR」。</p>
-    <label>来源类型</label>
-    <select id="libImportKind">
-      <option value="pdf">本地 PDF 文件</option>
-      <option value="arxiv">arXiv 论文</option>
-      <option value="web">博客 / 网页链接</option>
-    </select>
-    <div id="libImportPdfBox" hidden>
-      <label>PDF 文件</label>
-      <input type="file" id="libImportFile" accept="application/pdf,.pdf">
+    <p class="hint">选择文件或粘贴链接，类型会自动识别：PDF、电子书（EPUB / MOBI / AZW3）、arXiv 编号或链接、博客文章链接。PDF 默认按原页显示，需要翻译时再切换到文字模式；扫描版可点「OCR 识别文字」。</p>
+    <label>加入分组（可选）</label>
+    <select id="libImportFolder"><option value="">不分组（放在顶层）</option></select>
+    <div id="libImportNewFolderBox" hidden style="display:flex;gap:8px;margin:2px 0 12px">
+      <input id="libImportNewFolder" placeholder="输入分组名称，按回车确认" maxlength="60" style="flex:1;min-width:0">
+      <button class="btn" id="libImportNewFolderGo" type="button">创建</button>
+    </div>
+    <div id="libImportPdfBox">
+      <label id="libImportFileLabel">文件（PDF / EPUB / MOBI / AZW3）</label>
+      <input type="file" id="libImportFile" accept="application/pdf,.pdf,.epub,.mobi,.azw3,.azw">
+      <div class="hint" id="libImportKindHint" style="margin-top:6px"></div>
     </div>
     <div id="libImportUrlBox">
-      <label>链接或编号</label>
+      <label>或链接 / arXiv 编号</label>
       <input id="libImportUrl" placeholder="arXiv：2301.12345 或 https://arxiv.org/abs/2301.12345；博客：https://example.com/post">
     </div>
     <label>标题（留空则自动取）</label>

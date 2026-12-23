@@ -45,7 +45,7 @@ var S = {
   expanded:false, expandedItems:[], parentTitle:'', parentSections:[], tools:null, flowItems:[], mobileReading:false,
   fetchedAt:{}, openFresh:false,
   /* 文献库（Library）视图状态：docs 列表、当前打开的文献、译本缓存、划线/笔记、问答历史。 */
-  libraryDocs:[], libraryDocId:'', libraryDoc:null, libraryLoading:false,
+  libraryDocs:[], libraryFolders:[], libraryDocId:'', libraryDoc:null, libraryLoading:false, libraryPrevFeed:'',
   libraryTranslations:{}, libraryHighlights:[], libraryNotes:[], libraryQaHistory:[]
 };
 S.fs=Number(store.getItem('rr_fs'))||S.fs;

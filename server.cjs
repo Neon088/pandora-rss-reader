@@ -160,6 +160,11 @@ module.exports = {
   extractArticleHtml,
   /* ---- library API ---- */
   libraryList: library.listDocs,
+  libraryFolders: library.listFolders,
+  libraryAddFolder: library.addFolder,
+  libraryUpdateFolder: library.updateFolder,
+  libraryRemoveFolder: library.removeFolder,
+  libraryMoveDoc: library.moveDocToFolder,
   libraryGet: library.getDoc,
   libraryImport: library.importDocument,
   libraryRemove: library.removeDoc,

@@ -17,20 +17,9 @@ function bind(){
   $$('#sidebar .side-item[data-feed]').forEach(function(el){el.onclick=function(){
     var feed=el.dataset.feed;
     if(feed===S.feed)return;
-    /* 文献库是独立视图：打开它时收起 RSS 阅读列，回到其他视图时恢复。 */
-    if(feed==='library'){
-      closeLibraryDoc();
-      S.feed='library';S.idx=0;S.query='';
-      var seLib=$('#search');if(seLib)seLib.value='';
-      renderNav();
-      setChannelName('文献库');
-      setHealth(true,'正在加载文献库…');
-      var boxLib=$('#list');if(boxLib)boxLib.innerHTML='<div class="empty"><b>正在加载…</b>请稍候</div>';
-      loadLibrary(false);
-      return;
-    }
-    /* 从文献库切回 RSS 视图：恢复阅读列显示。 */
-    if(S.feed==='library')closeLibraryDoc();
+    /* 从文献阅读视图切到订阅视图：收起阅读区。文献树常驻侧边栏，所以这里不需要再恢复
+       上一个视图——紧接着就会加载目标视图。 */
+    if(S.feed==='library')closeLibraryDoc(false);
     S.feed=feed;S.idx=0;S.recoCache=null;S.recoCacheFor=null;
     renderNav();
     setChannelName(feed==='all'?(curSrc()?curSrc().name:'全部订阅'):(feed==='starred'?'全部订阅 · 收藏':feed==='unread'?'全部订阅 · 未读':feed==='recommended'?'为你推荐':'全部订阅'));
@@ -219,11 +208,15 @@ async function boot(){
   }
   syncReaderScale();
   try{
+    /* 文献库先独立加载：它不依赖订阅源配置，也不能被后面的订阅源抓取拖住。
+       以前它排在 await loadFeed() 之后——订阅源抓取慢或失败时，文献树就一直空着，
+       要刷新面板才出现（主人报「新打开时导入过的 PDF 不见了」）。 */
+    loadLibrary(false).catch(function(){});
     await loadCfg();
     await loadState();await refreshTranslatedState();var src=curSrc();setChannelName(src?src.name:'订阅源');
     S.openFresh=true;   /* 每次打开面板都绕过缓存，直接抓最新 */
     await loadFeed(false);
-    /* 文献库列表独立加载（失败不影响 RSS 主视图）。 */
+    /* 再同步一次文献库（失败不影响 RSS 主视图），确保与后端一致。 */
     loadLibrary(false).catch(function(){});
     if(HAS_HOST_RUNTIME&&!S.sharedPoll)S.sharedPoll=setInterval(function(){if(document.visibilityState==='visible')refreshSharedReadingState();},15000);
   }
