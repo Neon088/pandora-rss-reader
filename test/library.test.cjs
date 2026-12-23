@@ -67,3 +67,36 @@ test('arXiv 导入：下载失败时给出明确错误而不是崩溃', async ()
     /arXiv PDF 下载失败/
   );
 });
+
+const ARTICLE_HTML = `<!doctype html><html><head><title>示例博客文章</title></head><body>
+<article><h1>示例博客文章</h1>
+<p>这是第一段正文，用来凑够可读性抽取的最小长度，里面有一些可以引用的事实内容。</p>
+<p>这是第二段正文，讲的是另一件事，同样需要足够长才能被正文抽取器当成真正的文章。</p>
+</article></body></html>`;
+
+test('网页链接导入：只传 URL 也能抓到正文入库', async () => {
+  const paths = tempPaths();
+  const requestPublic = fakeRequest(async () => ARTICLE_HTML);
+  const library = createLibrary({ paths, requestPublic });
+
+  const result = await library.importDocument({ kind: 'web', url: 'https://example.com/post' });
+  assert.equal(result.ok, true);
+  const doc = library.getDoc(result.doc.id);
+  assert.ok(doc.blocks.length >= 2, '应至少有两个段落块');
+  assert.match(doc.blocks.map((b) => b.text).join('\n'), /第二段正文/);
+  assert.match(doc.title, /示例博客文章/);
+  assert.equal(doc.source, '网页');
+  assert.equal(requestPublic.calls[0].url, 'https://example.com/post');
+});
+
+test('网页链接导入：内网地址被拒绝，不会入库', async () => {
+  const paths = tempPaths();
+  const requestPublic = fakeRequest(async () => { throw new Error('目标地址不是公网 IP，已拒绝'); });
+  const library = createLibrary({ paths, requestPublic });
+  await assert.rejects(
+    () => library.importDocument({ kind: 'web', url: 'http://192.168.1.10/secret' }),
+    /没有可入库的内容|不是公网|无法打开原文页面/
+  );
+  assert.equal(library.listDocs().length, 0, '失败的导入不应留下文献');
+});
+
