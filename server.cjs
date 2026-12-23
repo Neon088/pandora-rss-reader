@@ -41,6 +41,10 @@ const { createSummarizer } = require('./lib/summarize.cjs');
 const { createCatalog } = require('./lib/catalog.cjs');
 const { createPresetService } = require('./lib/presets.cjs');
 const { createStandaloneServer } = require('./lib/standalone-server.cjs');
+const { createLibrary } = require('./lib/library.cjs');
+const { createLibrarySearch } = require('./lib/library-search.cjs');
+const { createLibraryChat } = require('./lib/library-chat.cjs');
+const { createOcr } = require('./lib/ocr.cjs');
 
 const paths = resolvePaths(__dirname, process.env);
 migrateLegacyStandaloneData(paths);
@@ -84,6 +88,13 @@ const translator = createTranslator({
 const testUpstreamProxy = createProxyTester({ config, requestOnce: httpClient.requestOnce });
 const fetchArticleText = createArticleFetcher({ requestPublic: httpClient.requestPublic });
 const summarizer = createSummarizer({ config });
+
+/* 文献库：imported papers / PDFs / blog links, block-structured, with highlights, notes and AI Q&A.
+   The search index and the chat handler are built on top of the same library instance. */
+const library = createLibrary({ paths, requestPublic: httpClient.requestPublic });
+const librarySearch = createLibrarySearch({ library });
+const libraryChat = createLibraryChat({ config, library, search: librarySearch });
+const ocr = createOcr({ config, library });
 
 function getReaderState() {
   return { sources: sourceManager.listSources(), health: sourceManager.health(), readingState: readingState.getReadingState() };
@@ -146,7 +157,26 @@ module.exports = {
   getArticle: fetchArticleText,
   normalizeHackerNewsItem,
   extractArticleText,
-  extractArticleHtml
+  extractArticleHtml,
+  /* ---- library API ---- */
+  libraryList: library.listDocs,
+  libraryFolders: library.listFolders,
+  libraryAddFolder: library.addFolder,
+  libraryUpdateFolder: library.updateFolder,
+  libraryRemoveFolder: library.removeFolder,
+  libraryMoveDoc: library.moveDocToFolder,
+  libraryGet: library.getDoc,
+  libraryImport: library.importDocument,
+  libraryRemove: library.removeDoc,
+  libraryFile: library.originalFile,
+  libraryAddHighlight: library.addHighlight,
+  libraryRemoveHighlight: library.removeHighlight,
+  libraryAddNote: library.addNote,
+  libraryRemoveNote: library.removeNote,
+  libraryAsk: libraryChat.askLibrary,
+  libraryChatDoc: libraryChat.askDocument,
+  libraryOcr: ocr.runOcr,
+  librarySearch: (query, limit) => { librarySearch.invalidate(); return librarySearch.rank(query, { limit }); }
 };
 
 if (require.main === module) {

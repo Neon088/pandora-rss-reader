@@ -54,12 +54,12 @@ node server.cjs
 
 ## 手机
 
-在设置页设一个 Fever 密码，然后在 Reeder、NetNewsWire、FeedMe 等 App 里添加 Fever 账户：
+在 `~/.pandora-rss-reader/config.json` 里设置 `feverPassword` 并重启（目前服务只接受本机连接），然后在 Reeder、NetNewsWire、FeedMe 等 App 里添加 Fever 账户：
 
 | 字段 | 填什么 |
 |---|---|
 | 服务器 | `http://<你的主机>:8790/fever` |
-| 邮箱 | 随便填，比如 `local` |
+| 邮箱 | 必须填 `local` |
 | 密码 | 你设置的 Fever 密码 |
 
 ## 浏览器扩展和 PWA
