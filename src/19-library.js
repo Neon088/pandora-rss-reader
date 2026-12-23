@@ -1285,22 +1285,30 @@ function renderLibQaHistory(){
   }
   box.innerHTML=S.libraryQaHistory.map(function(turn){
     var sources=Array.isArray(turn.sources)?turn.sources:[];
-    var srcHtml=sources.length?'<div class="lib-qa-src">'+sources.slice(0,6).map(function(s,i){
-      return '<a data-lib-jump="'+esc(s.docId||'')+'|'+esc(s.blockId||'')+'">[S'+(i+1)+'] '+esc((s.title||'').slice(0,18))+(s.blockId?' · '+esc(s.blockId):'')+'</a>';
+    var srcHtml=sources.length?'<div class="lib-qa-src">'+sources.map(function(s,i){
+      /* 单篇问答的出处是段落编号（b3 / p3-b2），全库问答才是 [S1] 这种序号。 */
+      var isBlock=/^((?:p\d+-)?b\d+)$/.test(s.blockId||'');
+      var label=isBlock?('['+s.blockId+']'):('[S'+(i+1)+']');
+      return '<a data-lib-jump="'+esc(s.docId||'')+'|'+esc(s.blockId||'')+'">'+esc(label)+' '+esc((s.title||'').slice(0,18))+(s.blockId?' · '+esc(s.blockId):'')+'</a>';
     }).join('')+'</div>':'';
     return '<div class="lib-qa-msg"><div class="lib-qa-q">问：'+esc(turn.question)+'</div>'+
-      '<div class="lib-qa-a">'+libRenderAnswer(turn.answer)+'</div>'+srcHtml+'</div>';
+      '<div class="lib-qa-a">'+libRenderAnswer(turn.answer,sources)+'</div>'+srcHtml+'</div>';
   }).join('');
   box.scrollTop=box.scrollHeight;
 }
-/* 回答里的 [S1]/[b3] 标记变成可点击的跳转链接。 */
-function libRenderAnswer(text){
+/* 回答里的 [S1] / [b3] 标记变成可点击的跳转链接。
+   单篇问答的 [b3] 指向当前文献的 b3 段落；全库问答的 [S1] 指向该轮的出处列表。 */
+function libRenderAnswer(text,sources){
   var html=esc(String(text||'')).replace(/\n/g,'<br>');
   html=html.replace(/\[S(\d+)\]/g,function(m,n){
-    return '<span class="lib-cite" data-cite="'+esc(n)+'">[S'+n+']</span>';
+    var s=(sources||[])[Number(n)-1];
+    var jump=s&&s.docId?(esc(s.docId)+'|'+esc(s.blockId||'')):'';
+    return '<span class="lib-cite" data-lib-jump="'+jump+'">'+m+'</span>';
   });
   html=html.replace(/\[((?:p\d+-)?b\d+)\]/g,function(m,id){
-    return '<span class="lib-cite" data-blockjump="'+esc(id)+'">'+m+'</span>';
+    var docId=(sources&&sources.length&&sources[0].docId)||S.libraryDocId||'';
+    var jump=docId?(esc(docId)+'|'+esc(id)):'';
+    return '<span class="lib-cite" data-lib-jump="'+jump+'">'+m+'</span>';
   });
   return html;
 }
