@@ -3535,20 +3535,24 @@ function syncLibOcrButton(){
   if(!doc||!doc.needsOcr)return;
   var btn=document.createElement('button');
   btn.className='btn';btn.id='libOcrBtn';btn.type='button';
-  btn.textContent='OCR 识别文字';
-  btn.title='扫描版 PDF：逐页渲染成图片，交给视觉模型识别文字后写回文献';
+  var done=(doc.ocrDonePages||[]).length;
+  btn.textContent=done?('继续 OCR（已完成 '+done+' 页）'):'OCR 识别文字';
+  btn.title='扫描版 PDF：逐页渲染成图片，交给视觉模型识别文字后写回文献（分批进行，可续跑）';
   btn.onclick=runLibOcr;
   var back=$('#libBackBtn');
   if(back&&back.nextSibling)bar.insertBefore(btn,back.nextSibling);
   else bar.appendChild(btn);
 }
-/* 用 pdf.js 把当前文献的 PDF 原件逐页渲染成 PNG，传给后端 OCR。
-   页数受设置里的 ocrMaxPages 限制；超出会提示分批。 */
+/* 用 pdf.js 把当前文献的 PDF 原件逐页渲染成 PNG，分批传给后端 OCR。
+   一次最多识别设置里的 ocrMaxPages 页；每批 4 页，识别完一页就记进 donePages，
+   中途失败可以重新点按钮续跑（只重试还没识别的页）。 */
+var LIB_OCR_BATCH=4;
 async function runLibOcr(){
   var doc=S.libraryDoc;
-  if(!doc||!doc.needsOcr){toast('当前文献不需要 OCR');return;}
+  if(!doc){toast('请先打开一篇文献');return;}
   var btn=$('#libOcrBtn');
   if(btn){btn.disabled=true;btn.textContent='准备中…';}
+  var pdf=null;
   try{
     /* 取原件 PDF 字节。后端 /api/library/doc 不返回文件本身，单独加一个取文件的入口。 */
     var runtime=window.__RSS_READER__||{};
@@ -3563,41 +3567,63 @@ async function runLibOcr(){
     var buffer=await r.arrayBuffer();
     if(btn)btn.textContent='渲染页面…';
     var pdfjs=await libLoadPdfJs();
-    var pdf=await pdfjs.getDocument({data:new Uint8Array(buffer)}).promise;
+    pdf=await pdfjs.getDocument({data:new Uint8Array(buffer)}).promise;
+    var total=pdf.numPages;
     var maxPages=60;
     try{
       var cfg=await api('/api/config');
       maxPages=Number(cfg.ocrMaxPages)||60;
     }catch(e){}
-    var count=Math.min(pdf.numPages,maxPages);
-    var pages=[];
-    for(var p=1;p<=count;p++){
-      if(btn)btn.textContent='渲染 '+p+'/'+count+'…';
-      var page=await pdf.getPage(p);
-      var viewport=page.getViewport({scale:2});
-      var canvas=document.createElement('canvas');
-      canvas.width=Math.round(viewport.width);
-      canvas.height=Math.round(viewport.height);
-      var ctx=canvas.getContext('2d');
-      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
-      await page.render({canvasContext:ctx,viewport:viewport}).promise;
-      var dataUrl=canvas.toDataURL('image/png');
-      pages.push({page:p,imageBase64:String(dataUrl||'').split(',')[1]||''});
+    var done=(doc.ocrDonePages||[]).map(Number);
+    /* 只处理设置允许的页数范围内、还没识别的页；失败页不在 done 里，自然会被重试。 */
+    var limit=Math.min(total,maxPages);
+    var todo=[];
+    for(var p=1;p<=limit;p++){if(done.indexOf(p)<0)todo.push(p);}
+    if(!todo.length){
+      toast(limit<total?('前 '+limit+' 页都已识别（共 '+total+' 页），其余请调高设置里的 OCR 页数上限'):'所有页面都已识别');
+      return;
+    }
+    if(btn)btn.textContent='识别中 0/'+todo.length+' 页…';
+    var allErrors=[];
+    var index=0;
+    while(index<todo.length){
+      var batch=todo.slice(index,index+LIB_OCR_BATCH);
+      var pages=[];
+      for(var bi=0;bi<batch.length;bi++){
+        var pageNo=batch[bi];
+        if(btn)btn.textContent='渲染 '+pageNo+'/'+limit+'…';
+        var page=await pdf.getPage(pageNo);
+        var viewport=page.getViewport({scale:2});
+        var canvas=document.createElement('canvas');
+        canvas.width=Math.round(viewport.width);
+        canvas.height=Math.round(viewport.height);
+        var ctx=canvas.getContext('2d');
+        ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+        await page.render({canvasContext:ctx,viewport:viewport}).promise;
+        var dataUrl=canvas.toDataURL('image/png');
+        pages.push({page:pageNo,imageBase64:String(dataUrl||'').split(',')[1]||''});
+      }
+      var result=await api('/api/library/ocr',{method:'POST',body:JSON.stringify({
+        docId:doc.id,pages:pages,totalPages:total
+      }),timeout:600000});
+      if(result&&result.errors&&result.errors.length)allErrors=allErrors.concat(result.errors);
+      if(result&&Array.isArray(result.donePages))done=result.donePages.map(Number);
+      index+=batch.length;
+      if(btn)btn.textContent='识别中 '+index+'/'+todo.length+' 页…';
     }
     try{await pdf.destroy();}catch(e){}
-    if(pdf.numPages>maxPages)toast('只处理前 '+maxPages+' 页（共 '+pdf.numPages+' 页），其余请调高设置里的 OCR 页数上限');
-    if(btn)btn.textContent='识别中 0/'+pages.length+'…';
-    var result=await api('/api/library/ocr',{method:'POST',body:JSON.stringify({docId:doc.id,pages:pages}),timeout:600000});
-    toast('OCR 完成：识别出 '+result.blocks+' 个段落');
-    if(result.errors&&result.errors.length)toast('部分页失败：'+result.errors.join('；'));
+    pdf=null;
+    toast('OCR 完成：本次识别 '+todo.length+' 页，共 '+(result&&result.blocks?result.blocks:0)+' 个段落');
+    if(allErrors.length)toast('部分页失败：'+allErrors.join('；')+'（再点一次「继续 OCR」可重试）');
     /* 重新拉取文献，刷新阅读页；OCR 出文字后切到文字模式，方便直接翻译。 */
     S.libViewMode='text';
     await openLibraryDoc(doc.id);
   }catch(e){
     toast('OCR 失败：'+e.message);
   }finally{
+    if(pdf){try{await pdf.destroy();}catch(e){}}
     var b=$('#libOcrBtn');
-    if(b){b.disabled=false;b.textContent='OCR 识别文字';}
+    if(b){b.disabled=false;b.textContent='继续 OCR';}
   }
 }
 function renderLibBlocks(){
@@ -3992,7 +4018,7 @@ function libRenderAnswer(text){
   html=html.replace(/\[S(\d+)\]/g,function(m,n){
     return '<span class="lib-cite" data-cite="'+esc(n)+'">[S'+n+']</span>';
   });
-  html=html.replace(/\[(b\d+)\]/g,function(m,id){
+  html=html.replace(/\[((?:p\d+-)?b\d+)\]/g,function(m,id){
     return '<span class="lib-cite" data-blockjump="'+esc(id)+'">'+m+'</span>';
   });
   return html;
