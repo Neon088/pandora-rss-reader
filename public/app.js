@@ -3260,13 +3260,23 @@ function readPdfAsBase64(file){
   });
 }
 /* 用 pdf.js 在浏览器里抽取 PDF 文字，切成段落块后回传后端入库。
-   扫描版（抽不出文字）标记 needsOcr，入库后显示「待 OCR」。 */
+   扫描版（抽不出文字）标记 needsOcr，入库后显示「待 OCR」。
+   上限只用来兜住极端文件：超过上限会明确提示「已截断」，不会悄悄只抽第一页。 */
+var LIB_MAX_PDF_PAGES=2000;
+/* 抽取页数上限：只用来兜住极端文件，并且一定会明确告诉用户「已截断」。 */
+function libPdfPageLimit(pageCount){
+  var total=Number(pageCount)||0;
+  var limit=Math.min(total,LIB_MAX_PDF_PAGES);
+  return {limit:limit,total:total,truncated:limit<total};
+}
 async function extractPdfBlocks(file){
   var pdfjs=await libLoadPdfJs();
   var buffer=await file.arrayBuffer();
   var pdf=await pdfjs.getDocument({data:new Uint8Array(buffer)}).promise;
   var blocks=[],pageCount=pdf.numPages;
-  for(var p=1;p<=pageCount;p++){
+  var plan=libPdfPageLimit(pageCount);
+  var truncated=plan.truncated;
+  for(var p=1;p<=plan.limit;p++){
     var page=await pdf.getPage(p);
     var content=await page.getTextContent();
     /* 按 y 坐标分组：pdf.js 的 item 顺序不一定按行，同一行的字块 y 接近。 */
@@ -3288,10 +3298,9 @@ async function extractPdfBlocks(file){
       var type=/^(abstract|introduction|related work|method|conclusion|references|摘要|引言|相关工作|方法|结论|参考文献)/i.test(text)?'h2':'p';
       blocks.push({type:type,text:text,page:p});
     }
-    if(pageCount>400)break;
   }
   try{await pdf.destroy();}catch(e){}
-  return {blocks:blocks,pages:pageCount};
+  return {blocks:blocks,pages:pageCount,truncated:truncated};
 }
 var libPdfJsPromise=null;
 function libLoadPdfJs(){
@@ -3348,6 +3357,7 @@ async function submitLibImport(){
         var extracted=await extractPdfBlocks(file);
         payload.blocks=extracted.blocks;
         payload.pages=extracted.pages;
+        if(extracted.truncated)toast('这份 PDF 有 '+extracted.pages+' 页，只抽取了前 '+LIB_MAX_PDF_PAGES+' 页的文字');
         if(!extracted.blocks.length)payload.needsOcr=true;
       }catch(e){
         /* 抽取失败不阻断入库：PDF 原件仍会保存，标记待 OCR，主人之后可以重试。 */
