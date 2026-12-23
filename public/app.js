@@ -4017,7 +4017,11 @@ function renderLibQaHistory(){
   }
   box.innerHTML=S.libraryQaHistory.map(function(turn){
     var sources=Array.isArray(turn.sources)?turn.sources:[];
-    }).join('')+'</div>':'';
+    var srcHtml=sources.length?'<div class="lib-qa-src">'+sources.map(function(s,i){
+      /* 单篇问答的出处是段落编号（b3 / p3-b2），全库问答才是 [S1] 这种序号。 */
+      var isBlock=/^((?:p\d+-)?b\d+)$/.test(s.blockId||'');
+      var label=isBlock?('['+s.blockId+']'):('[S'+(i+1)+']');
+      return '<a data-lib-jump="'+esc(s.docId||'')+'|'+esc(s.blockId||'')+'">'+esc(label)+' '+esc((s.title||'').slice(0,18))+(s.blockId?' · '+esc(s.blockId):'')+'</a>';    }).join('')+'</div>':'';
     return '<div class="lib-qa-msg"><div class="lib-qa-q">问：'+esc(turn.question)+'</div>'+
       '<div class="lib-qa-a">'+libRenderAnswer(turn.answer,sources)+'</div>'+srcHtml+'</div>';
   }).join('');
