@@ -8,6 +8,7 @@ const path = require('path');
 const http = require('http');
 const { createLibrary } = require('../lib/library.cjs');
 const { createLibraryChat, extractCitedBlockIds } = require('../lib/library-chat.cjs');
+const { createLibrarySearch } = require('../lib/library-search.cjs');
 
 function tempPaths() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'rss-chat-'));
@@ -93,6 +94,42 @@ test('单篇问答：没有引用时不再返回整篇段落当出处', async ()
   try {
     const result = await chat.askDocument({ docId, question: '讲了什么？' });
     assert.deepEqual(result.sources, []);
+  } finally {
+    model.server.close();
+  }
+});
+
+test('长文献：先在本文内检索再回答，不会只问到前面一部分', async () => {
+  const paths = tempPaths();
+  const library = createLibrary({ paths, requestPublic: async () => ({ buffer: Buffer.from('%PDF-1.7\nx') }) });
+  /* 60 段、每段 800 字，远超 30000 字预算；关键内容在最后一段。 */
+  const blocks = [];
+  for (let i = 1; i <= 60; i += 1) {
+    blocks.push({ type: 'p', text: '第 ' + i + ' 段：' + '铺垫内容。'.repeat(140) + (i === 60 ? '量子纠缠实验的关键结论是独特效应。' : '') });
+  }
+  const imported = await library.importDocument({
+    kind: 'pdf',
+    pdfBase64: Buffer.from('%PDF-1.7\nx').toString('base64'),
+    title: '长文献',
+    blocks
+  });
+  const model = await startModelServer('结论见 [b60]。');
+  const search = createLibrarySearch({ library });
+  const config = {
+    summaryProtocol: 'openai',
+    summaryApiBase: model.base,
+    summaryModel: 'test-model',
+    summaryApiKey: 'k',
+    upstreamProxy: ''
+  };
+  const chat = createLibraryChat({ config, library, search });
+  try {
+    const result = await chat.askDocument({ docId: imported.doc.id, question: '量子纠缠实验的结论是什么？' });
+    const prompt = model.received[0].messages.map((m) => m.content).join('\n');
+    assert.match(prompt, /量子纠缠实验的关键结论/, '应检索到靠后的相关段落');
+    assert.ok(result.retrieved > 0, '应走了检索路径');
+    assert.equal(result.sources[0].blockId, 'b60');
+    assert.equal(result.sources[0].docId, imported.doc.id);
   } finally {
     model.server.close();
   }
