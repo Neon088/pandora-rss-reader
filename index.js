@@ -202,7 +202,7 @@ export function apply(ctx, config = {}) {
            browser's cached copy of the previous app.js after the file changed on disk — the panel
            would silently run stale code. Deriving the query from the file's mtime makes every
            edit take effect on the next panel reload, without restarting the Host. */
-        .replace(/<script src="\/static\/vendor\/(marked\.umd\.js|purify\.min\.js)(?:\?[^\"]*)?"><\/script>/g,
+        .replace(/<script src="\/static\/vendor\/(marked\.umd\.js|purify\.min\.js|pdf\.min\.mjs|pdf\.worker\.min\.mjs)(?:\?[^\"]*)?"><\/script>/g,
           (_m, name) => `<script src="${API_PREFIX}/static/vendor/${name}?v=${vendorStamp(name)}"></script>`)
         .replace(/<script src="\/static\/app\.js(?:\?[^\"]*)?"><\/script>/, `<script src="${API_PREFIX}/static/app.js?v=${assetStamp('app.js')}"></script>`)
         .replace(/<link rel="manifest" href="\/manifest\.json">/, `<link rel="manifest" href="${API_PREFIX}/manifest.json">`)
@@ -213,13 +213,21 @@ export function apply(ctx, config = {}) {
       const scriptPath = join(PUBLIC_DIR, 'app.js')
       return existsSync(scriptPath) ? send(res, 200, readFileSync(scriptPath), 'application/javascript; charset=utf-8') : send(res, 404, { error: '阅读器脚本文件缺失' })
     }
-    /* Vendored browser libraries (marked, DOMPurify). Served unauthenticated like
+    /* Vendored browser libraries (marked, DOMPurify, pdf.js). Served unauthenticated like
        static/app.js because the panel loads them before it holds a token; they are
        static, read-only assets resolved by exact allowlisted name, never by path
        join against user input. */
-    if (route === 'static/vendor/marked.umd.js' || route === 'static/vendor/purify.min.js') {
-      const vendorPath = join(PUBLIC_DIR, 'vendor', route === 'static/vendor/marked.umd.js' ? 'marked.umd.js' : 'purify.min.js')
-      return existsSync(vendorPath) ? send(res, 200, readFileSync(vendorPath), 'application/javascript; charset=utf-8') : send(res, 404, { error: '阅读器依赖脚本缺失' })
+    const VENDOR_FILES = {
+      'static/vendor/marked.umd.js': 'marked.umd.js',
+      'static/vendor/purify.min.js': 'purify.min.js',
+      'static/vendor/pdf.min.mjs': 'pdf.min.mjs',
+      'static/vendor/pdf.worker.min.mjs': 'pdf.worker.min.mjs',
+      'static/vendor/pdf-loader.mjs': 'pdf-loader.mjs'
+    }
+    if (Object.prototype.hasOwnProperty.call(VENDOR_FILES, route)) {
+      const vendorPath = join(PUBLIC_DIR, 'vendor', VENDOR_FILES[route])
+      const type = route.endsWith('.mjs') ? 'text/javascript; charset=utf-8' : 'application/javascript; charset=utf-8'
+      return existsSync(vendorPath) ? send(res, 200, readFileSync(vendorPath), type) : send(res, 404, { error: '阅读器依赖脚本缺失' })
     }
     /* PWA assets: served unauthenticated like static/app.js because the panel and service worker
        need them before/without a token. Both are static, read-only files resolved by exact name. */

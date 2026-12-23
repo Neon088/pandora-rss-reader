@@ -17,6 +17,9 @@ function bind(){
   $$('#sidebar .side-item[data-feed]').forEach(function(el){el.onclick=function(){
     var feed=el.dataset.feed;
     if(feed===S.feed)return;
+    /* 从文献阅读视图切到订阅视图：收起阅读区。文献树常驻侧边栏，所以这里不需要再恢复
+       上一个视图——紧接着就会加载目标视图。 */
+    if(S.feed==='library')closeLibraryDoc(false);
     S.feed=feed;S.idx=0;S.recoCache=null;S.recoCacheFor=null;
     renderNav();
     setChannelName(feed==='all'?(curSrc()?curSrc().name:'全部订阅'):(feed==='starred'?'全部订阅 · 收藏':feed==='unread'?'全部订阅 · 未读':feed==='recommended'?'为你推荐':'全部订阅'));
@@ -87,6 +90,7 @@ function bind(){
   if($('#cfgSave'))$('#cfgSave').onclick=saveCfg;
   if($('#cfgClearTranslationKey'))$('#cfgClearTranslationKey').onclick=clearTranslationKey;
   if($('#cfgClearSummaryKey'))$('#cfgClearSummaryKey').onclick=clearSummaryKey;
+  if($('#cfgClearOcrKey'))$('#cfgClearOcrKey').onclick=clearOcrKey;
   if($('#cfgClearProxy'))$('#cfgClearProxy').onclick=clearUpstreamProxy;
   if($('#cfgTestProxy'))$('#cfgTestProxy').onclick=testUpstreamProxy;
   if($('#opmlExportBtn'))$('#opmlExportBtn').onclick=exportOpmlFile;
@@ -97,6 +101,11 @@ function bind(){
   if($('#discoverUrl'))$('#discoverUrl').onkeydown=function(e){if(e.key==='Enter')runDiscover();};
   $('#cfgTranslationProvider').onchange=syncTranslationProvider;
   if($('#cfgSummaryProtocol'))$('#cfgSummaryProtocol').onchange=syncSummaryProtocol;
+  if($('#cfgOcrProtocol'))$('#cfgOcrProtocol').onchange=syncOcrProtocol;
+  if($('#cfgOcrOverride'))$('#cfgOcrOverride').onchange=function(){
+    var box=$('#cfgOcrOverrideBox');
+    if(box)box.hidden=!this.checked;
+  };
   $('#cfgTranslationSourceLanguage').onchange=function(){store.setItem('rr_translation_source',this.value);};
   $('#cfgTranslationTargetLanguage').onchange=function(){
     store.setItem('rr_translation_target',this.value);
@@ -177,6 +186,8 @@ async function boot(){
   $('#lh').value=S.lh;$('#lhv').textContent=S.lh.toFixed(2);
   $('#mw').value=S.mw;$('#mwv').textContent=S.mw;
   bind();
+  bindLibrary();
+  bindTranslationScrollSync();
   makeResizer('sideResizer','sidebar',{min:224,max:2400,varName:'--side-w',key:'rr_side_w',onResize:function(){syncSearchLead();}});
   makeResizer('resizer','listcol',{min:220,max:2400,varName:'--list-w',key:'rr_list_w'});
   makeResizer('outlineResizer','outline',{min:170,max:2400,varName:'--outline-w',key:'rr_outline_w',invert:true});
@@ -197,10 +208,16 @@ async function boot(){
   }
   syncReaderScale();
   try{
+    /* 文献库先独立加载：它不依赖订阅源配置，也不能被后面的订阅源抓取拖住。
+       以前它排在 await loadFeed() 之后——订阅源抓取慢或失败时，文献树就一直空着，
+       要刷新面板才出现（主人报「新打开时导入过的 PDF 不见了」）。 */
+    loadLibrary(false).catch(function(){});
     await loadCfg();
     await loadState();await refreshTranslatedState();var src=curSrc();setChannelName(src?src.name:'订阅源');
     S.openFresh=true;   /* 每次打开面板都绕过缓存，直接抓最新 */
     await loadFeed(false);
+    /* 再同步一次文献库（失败不影响 RSS 主视图），确保与后端一致。 */
+    loadLibrary(false).catch(function(){});
     if(HAS_HOST_RUNTIME&&!S.sharedPoll)S.sharedPoll=setInterval(function(){if(document.visibilityState==='visible')refreshSharedReadingState();},15000);
   }
   catch(e){
@@ -220,5 +237,7 @@ if('serviceWorker' in navigator){
     }).catch(function(err){console.warn('[PWA] SW registration failed:',err);});
   });
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
-})();
+/* The IIFE opened in 00-entry.js is closed by the LAST module (src/99-tail.js), which also starts
+   boot(). Nothing after this file may sit outside the IIFE: a module appended past the closing
+   `})();` loses `$`, `S`, `api`, `esc` and every other shared binding, and the first call into it
+   throws a ReferenceError that kills boot() — the panel then sits on "正在加载…" forever. */
