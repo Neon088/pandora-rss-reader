@@ -42,12 +42,12 @@
     "tools/**"
   ],
   "scripts": {
-    "test": "node --test test/fixes.test.cjs test/data.test.cjs test/proxy.test.cjs test/catalog.test.cjs test/cn-ip.test.cjs test/domestic-route.test.cjs test/recommend.test.cjs test/full-article.test.cjs test/fallback-direct.test.cjs test/decode.test.cjs test/readability.test.cjs test/library.test.cjs",
+    "test": "node --test test/fixes.test.cjs test/data.test.cjs test/proxy.test.cjs test/catalog.test.cjs test/cn-ip.test.cjs test/domestic-route.test.cjs test/recommend.test.cjs test/full-article.test.cjs test/fallback-direct.test.cjs test/decode.test.cjs test/readability.test.cjs test/library.test.cjs test/anthropic.test.cjs",
     "test:http": "node --test test/http.test.cjs",
     "test:plugin": "node --test test/plugin.test.cjs",
     "test:ui": "node --test test/ui.test.cjs",
     "test:catalog": "node --test test/catalog.test.cjs",
-    "test:all": "node --test test/fixes.test.cjs test/data.test.cjs test/proxy.test.cjs test/catalog.test.cjs test/cn-ip.test.cjs test/domestic-route.test.cjs test/recommend.test.cjs test/full-article.test.cjs test/fallback-direct.test.cjs test/decode.test.cjs test/readability.test.cjs test/library.test.cjs test/http.test.cjs test/plugin.test.cjs test/ui.test.cjs",
+    "test:all": "node --test test/fixes.test.cjs test/data.test.cjs test/proxy.test.cjs test/catalog.test.cjs test/cn-ip.test.cjs test/domestic-route.test.cjs test/recommend.test.cjs test/full-article.test.cjs test/fallback-direct.test.cjs test/decode.test.cjs test/readability.test.cjs test/library.test.cjs test/anthropic.test.cjs test/http.test.cjs test/plugin.test.cjs test/ui.test.cjs",
     "lint": "eslint .",
     "audit": "node audit.cjs",
     "build": "node build-frontend.cjs && node tools/build-app.cjs"
