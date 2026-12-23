@@ -60,3 +60,73 @@ test('Fever reads operation flags from the query string', async () => {
   server.close();
   assert.deepEqual(json.feeds, []);
 });
+
+/* ---- 电子书：用最小样本走完整导入流程 ---- */
+function zip(files) {
+  const zlib = require('zlib');
+  const locals = [], central = [];
+  let offset = 0;
+  for (const [name, text] of Object.entries(files)) {
+    const n = Buffer.from(name), data = zlib.deflateRawSync(Buffer.from(text));
+    const l = Buffer.alloc(30); l.writeUInt32LE(0x04034b50, 0); l.writeUInt16LE(8, 8); l.writeUInt32LE(data.length, 18); l.writeUInt16LE(n.length, 26);
+    const c = Buffer.alloc(46); c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(8, 10); c.writeUInt32LE(data.length, 20); c.writeUInt16LE(n.length, 28); c.writeUInt32LE(offset, 42);
+    locals.push(l, n, data); central.push(c, n); offset += 30 + n.length + data.length;
+  }
+  const dir = Buffer.concat(central);
+  const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(central.length / 2, 10); end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, dir, end]);
+}
+
+function mobi(chunks, encryption = 0) {
+  const rec0 = Buffer.alloc(0x100);
+  rec0.writeUInt16BE(1, 0); rec0.writeUInt16BE(chunks.length, 8); rec0.writeUInt16BE(encryption, 12);
+  rec0.write('MOBI', 16); rec0.writeUInt32BE(0xe8, 20); rec0.writeUInt32BE(65001, 28);
+  const records = [rec0, ...chunks.map((c) => Buffer.from(c)), Buffer.from('INDX-not-book-text-should-never-appear')];
+  const head = Buffer.alloc(78 + records.length * 8);
+  head.write('BOOKMOBI', 60); head.writeUInt16BE(records.length, 76);
+  let offset = head.length;
+  records.forEach((r, i) => { head.writeUInt32BE(offset, 78 + i * 8); offset += r.length; });
+  return Buffer.concat([head, ...records]);
+}
+
+const importBook = (library, buffer, filename) =>
+  library.importDocument({ kind: 'ebook', filename, fileBase64: buffer.toString('base64') });
+
+test('EPUB import keeps title, chapter text and table of contents', async () => {
+  const { library } = make();
+  const book = zip({
+    'META-INF/container.xml': '<container><rootfiles><rootfile full-path="OPS/book.opf"/></rootfiles></container>',
+    'OPS/book.opf': '<package><metadata><dc:title>测试书</dc:title><dc:creator>作者</dc:creator></metadata><manifest><item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/></manifest><spine><itemref idref="c1"/></spine></package>',
+    'OPS/c1.xhtml': '<html><head><style>body{margin:0}</style></head><body><h1>第一章</h1><p>这是正文第一段。</p></body></html>',
+    'OPS/nav.xhtml': '<html><body><nav epub:type="toc"><a href="c1.xhtml">第一章</a></nav></body></html>'
+  });
+  const { doc } = await importBook(library, book, 'a.epub');
+  const saved = library.getDoc(doc.id);
+  assert.equal(saved.title, '测试书');
+  assert.deepEqual(saved.blocks.map((b) => b.text), ['第一章', '这是正文第一段。']);
+  assert.deepEqual(saved.toc, [{ title: '第一章', blockId: 'b1' }]);
+});
+
+test('MOBI import reads exactly the declared text records', async () => {
+  const { library } = make();
+  const { doc } = await importBook(library, mobi(['<html><body><h1>Title</h1><p>first paragraph</p>', '<p>second paragraph</p></body></html>']), 'a.mobi');
+  assert.deepEqual(library.getDoc(doc.id).blocks.map((b) => b.text), ['Title', 'first paragraph', 'second paragraph']);
+});
+
+test('DRM-protected MOBI is rejected with a clear message', async () => {
+  const { library } = make();
+  await assert.rejects(importBook(library, mobi(['x'], 2), 'a.mobi'), /DRM/);
+});
+
+test('short lines in div-based ebooks are not dropped', () => {
+  const { htmlToBlocks } = require('../lib/ebook.cjs');
+  const blocks = htmlToBlocks('<html><body><div><div>“走吧。”</div><div>他点了点<span>头</span>。</div></div></body></html>');
+  assert.deepEqual(blocks.map((b) => b.text.replace(/ /g, '')), ['“走吧。”', '他点了点头。']);
+});
+
+test('long books are not cut off at 4000 paragraphs', async () => {
+  const { library } = make();
+  const html = '<html><body>' + Array.from({ length: 6000 }, (_, i) => '<p>paragraph ' + i + '</p>').join('') + '</body></html>';
+  const { doc } = await importBook(library, mobi([html]), 'long.mobi');
+  assert.equal(doc.blocks, 6000);
+});
