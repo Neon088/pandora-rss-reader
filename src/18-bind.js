@@ -244,5 +244,7 @@ if('serviceWorker' in navigator){
     }).catch(function(err){console.warn('[PWA] SW registration failed:',err);});
   });
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
-})();
+/* The IIFE opened in 00-entry.js is closed by the LAST module (src/99-tail.js), which also starts
+   boot(). Nothing after this file may sit outside the IIFE: a module appended past the closing
+   `})();` loses `$`, `S`, `api`, `esc` and every other shared binding, and the first call into it
+   throws a ReferenceError that kills boot() — the panel then sits on "正在加载…" forever. */

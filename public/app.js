@@ -2958,8 +2958,10 @@ if('serviceWorker' in navigator){
     }).catch(function(err){console.warn('[PWA] SW registration failed:',err);});
   });
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
-})();
+/* The IIFE opened in 00-entry.js is closed by the LAST module (src/99-tail.js), which also starts
+   boot(). Nothing after this file may sit outside the IIFE: a module appended past the closing
+   `})();` loses `$`, `S`, `api`, `esc` and every other shared binding, and the first call into it
+   throws a ReferenceError that kills boot() — the panel then sits on "正在加载…" forever. */
 /* ===== 文献库（Library）：导入 PDF / arXiv / 博客，中英对照阅读，划线批注，AI 问答 =====
    视图状态挂在 S 上（见 00-entry.js）：libraryDocs / libraryDocId / libraryDoc /
    libraryTranslations / libraryHighlights / libraryNotes / libraryQaHistory。
@@ -3713,3 +3715,14 @@ function bindLibrary(){
     });
   }
 }
+/* ===== 尾部：启动 + 关闭 IIFE =====
+   This MUST stay the last module in src/. The bundle is one IIFE opened in 00-entry.js; only this
+   file closes it, and boot() runs here so every other module's top-level state (var initialisers in
+   19-library.js etc.) is already evaluated when boot() touches it.
+
+   A module placed after the closing `})();` is evaluated in global scope: `$`, `S`, `api`, `esc`,
+   `store` and `toast` are undefined there, so the first call into it throws a ReferenceError. When
+   that call happens before boot()'s try/catch (bind() / bindLibrary()), boot() dies and the panel
+   stays on "正在加载…" with no visible error. tools/build-app.cjs now refuses such a build. */
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
