@@ -7,6 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { createLibrary } = require('../lib/library.cjs');
+const { writeJSON } = require('../lib/data-files.cjs');
 
 function tempPaths() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'rss-lib-'));
@@ -98,5 +99,41 @@ test('网页链接导入：内网地址被拒绝，不会入库', async () => {
     /没有可入库的内容|不是公网|无法打开原文页面/
   );
   assert.equal(library.listDocs().length, 0, '失败的导入不应留下文献');
+});
+
+test('索引文件损坏时：先备份再报错，不会静默当成空库', () => {
+  const paths = tempPaths();
+  fs.mkdirSync(path.dirname(paths.LIBRARY_INDEX_FILE), { recursive: true });
+  fs.writeFileSync(paths.LIBRARY_INDEX_FILE, '{ this is not json', 'utf8');
+  const library = createLibrary({ paths, requestPublic: fakeRequest(async () => ({})) });
+  const warnings = library.libraryWarnings();
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /损坏/);
+  const backups = fs.readdirSync(path.dirname(paths.LIBRARY_INDEX_FILE))
+    .filter((name) => name.startsWith('index.json.corrupt-'));
+  assert.equal(backups.length, 1, '损坏的索引应被备份');
+  assert.equal(fs.readFileSync(path.join(path.dirname(paths.LIBRARY_INDEX_FILE), backups[0]), 'utf8'), '{ this is not json');
+});
+
+test('写入失败会抛错给前端，不会假装保存成功', async () => {
+  const paths = tempPaths();
+  const library = createLibrary({ paths, requestPublic: fakeRequest(async () => ({ buffer: PDF_BYTES })) });
+  /* 把索引文件变成一个目录：写不进去，writeJSON 必须返回 false 并抛错。 */
+  fs.mkdirSync(paths.LIBRARY_INDEX_FILE, { recursive: true });
+  await assert.rejects(
+    () => library.importDocument({ kind: 'arxiv', url: '2301.12345' }),
+    /无法保存文献索引/
+  );
+});
+
+test('JSON 数据文件是原子写入：不会留下半个文件', () => {
+  const paths = tempPaths();
+  fs.mkdirSync(path.dirname(paths.LIBRARY_INDEX_FILE), { recursive: true });
+  const file = paths.LIBRARY_INDEX_FILE;
+  assert.equal(writeJSON(file, { docs: [{ id: 'a' }] }), true);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { docs: [{ id: 'a' }] });
+  /* 目录里不应残留临时文件。 */
+  const leftovers = fs.readdirSync(path.dirname(file)).filter((name) => name.includes('.tmp-'));
+  assert.deepEqual(leftovers, []);
 });
 

@@ -12,6 +12,8 @@ async function loadLibrary(force){
   try{
     var r=await api('/api/library');
     S.libraryDocs=Array.isArray(r.docs)?r.docs:[];
+    /* 数据文件损坏之类的告警要显式告诉主人，别静悄悄。 */
+    if(Array.isArray(r.warnings)&&r.warnings.length)r.warnings.forEach(function(w){toast(w);});
   }catch(e){
     S.libraryDocs=[];
     toast('文献库加载失败：'+e.message);
