@@ -22,7 +22,7 @@ test('items that rolled off the feed are kept, also after a config change', asyn
   let xml = rss('1');
   const feedCache = createFeedCache(paths.CACHE_DIR);
   const manager = createSourceManager({
-    paths, config: {}, feedCache, fetchers: { parseFeed: async () => items, enrichHackerNewsItems: async (x) => x, isHackerNewsFeed: () => false },
+    paths, config: {}, feedCache, fetchers: {},
     requestPublic: async () => xml, readingState: { getItemStateKey: (s, i) => s + ':' + i.title, pruneReadingStateForSource() {} }
   });
   await manager.loadReaderFeed('s1', true);

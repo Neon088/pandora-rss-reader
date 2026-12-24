@@ -79,6 +79,17 @@ const starredStore = createStarredStore(paths.STARRED_FILE, {
     if (!item) return null;
     const source = sourceManager.findSource(sourceId);
     return { ...item, sourceId, sourceName: source?.name || '' };
+  },
+  /* 快照功能之前的收藏：文章已滚掉时，键里通常还留着链接。 */
+  stubItem: (key, allKeys) => {
+    let sourceId = '', raw = key;
+    if (key.startsWith('v2:')) {
+      try { [sourceId, raw] = JSON.parse(key.slice(3)); } catch { return null; }
+    } else if ([...allKeys].some((k) => k.startsWith('v2:') && k.endsWith(',' + JSON.stringify(key) + ']'))) {
+      return null;
+    }
+    if (!/^https?:\/\//i.test(String(raw))) return null;
+    return { url: raw, title: raw, desc: '收藏时还没有保存内容，点开尝试从原网页读取', sourceId, sourceName: sourceManager.findSource(sourceId)?.name || '', stub: true };
   }
 });
 sourceManager = createSourceManager({

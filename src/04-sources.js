@@ -124,7 +124,7 @@ async function loadGlobalView(force){
   /* 收藏视图：已经从订阅源里滚掉的文章，用服务端保存的快照补上。 */
   var saved=[];
   if(S.feed==='starred'){
-    try{saved=(await api('/api/starred')).items||[];}catch(e){}
+    try{saved=(await api('/api/starred')).items||[];S.savedStars=saved;}catch(e){}
     if(seq!==S.viewLoadSeq)return;
   }
   function addSaved(){
