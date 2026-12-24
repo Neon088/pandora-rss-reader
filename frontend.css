@@ -434,7 +434,7 @@
     .lib-reader{overflow-y:auto}
     .lib-reading-layout{display:block;flex:0 0 auto;overflow:visible}
     .lib-blocks{height:auto;overflow:visible;padding-right:0}
-    .lib-marks-panel{position:static;display:block;flex:none;width:100%;height:auto;max-height:280px;margin-top:16px}
+    .lib-marks-panel{position:static;display:block;flex:none;width:100%!important;height:auto;max-height:280px;margin-top:16px}
   }
   @media(min-width:1200px){
     .repo-title{font-size:24px;line-height:1.33}
@@ -456,3 +456,38 @@
 .lib-move-item:hover{background:var(--chip)}
 .lib-move-item.current{color:var(--muted)}
 .lib-move-hint{padding:6px 8px;color:var(--faint);font-size:11px}
+
+
+.lib-toc-item.active{background:var(--chip);box-shadow:inset 3px 0 0 var(--accent);color:var(--accent-text);font-weight:600}
+
+/* 文献阅读区的两条拖动条：目录栏、划线栏。 */
+.lib-reading-layout .lib-marks-resizer{margin:0 -12px}
+@media (min-width:900px){
+  .body.library-open.library-toc-open #resizer{display:block}
+}
+@media (max-width:899px){
+  .lib-marks-resizer{display:none}
+}
+@media (min-width:601px){
+  /* 窗口变窄时，拖宽过的划线栏也不能把正文挤没。 */
+  .lib-reading-layout .lib-marks-panel{max-width:55%;min-width:150px}
+}
+
+/* 划线栏的两个标签页 */
+.lib-reading-layout .lib-marks-panel{display:flex;flex-direction:column;overflow:hidden}
+.lib-reading-layout .lib-marks-panel.qa{flex-basis:360px;width:360px}
+.lib-marks-head.lib-tabs{position:static;justify-content:flex-start;gap:4px;padding:6px 8px}
+.lib-tab{border:0;border-radius:6px;background:transparent;color:var(--muted);font:inherit;font-weight:600;padding:5px 8px;cursor:pointer}
+.lib-tab.active{background:var(--chip);color:var(--text)}
+.lib-highlight-list{flex:1;min-height:0;overflow:auto}
+.lib-qa-pane{flex:1;min-height:0;display:flex;flex-direction:column;padding:8px 10px 10px}
+.lib-qa-pane[hidden],.lib-highlight-list[hidden]{display:none}
+#libQaHistory{flex:1;min-height:80px;overflow:auto}
+.lib-qa-pane .lib-qa-form{flex-direction:column}
+.lib-qa-pane .lib-qa-form .btn{align-self:flex-end}
+.lib-qa-pane textarea{width:100%;box-sizing:border-box;resize:vertical;field-sizing:content;min-height:96px;max-height:40vh;line-height:1.6;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text);font:inherit;font-size:12px;padding:7px 9px}
+.lib-qa-all{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11px;color:var(--muted)}
+.lib-qa-q .lib-highlight-delete{float:right}
+@media (max-width:600px){
+  .lib-reading-layout .lib-marks-panel.qa{width:100%!important;max-height:70vh;height:70vh}
+}

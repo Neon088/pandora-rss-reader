@@ -446,7 +446,7 @@
     .lib-reader{overflow-y:auto}
     .lib-reading-layout{display:block;flex:0 0 auto;overflow:visible}
     .lib-blocks{height:auto;overflow:visible;padding-right:0}
-    .lib-marks-panel{position:static;display:block;flex:none;width:100%;height:auto;max-height:280px;margin-top:16px}
+    .lib-marks-panel{position:static;display:block;flex:none;width:100%!important;height:auto;max-height:280px;margin-top:16px}
   }
   @media(min-width:1200px){
     .repo-title{font-size:24px;line-height:1.33}
@@ -468,6 +468,41 @@
 .lib-move-item:hover{background:var(--chip)}
 .lib-move-item.current{color:var(--muted)}
 .lib-move-hint{padding:6px 8px;color:var(--faint);font-size:11px}
+
+
+.lib-toc-item.active{background:var(--chip);box-shadow:inset 3px 0 0 var(--accent);color:var(--accent-text);font-weight:600}
+
+/* 文献阅读区的两条拖动条：目录栏、划线栏。 */
+.lib-reading-layout .lib-marks-resizer{margin:0 -12px}
+@media (min-width:900px){
+  .body.library-open.library-toc-open #resizer{display:block}
+}
+@media (max-width:899px){
+  .lib-marks-resizer{display:none}
+}
+@media (min-width:601px){
+  /* 窗口变窄时，拖宽过的划线栏也不能把正文挤没。 */
+  .lib-reading-layout .lib-marks-panel{max-width:55%;min-width:150px}
+}
+
+/* 划线栏的两个标签页 */
+.lib-reading-layout .lib-marks-panel{display:flex;flex-direction:column;overflow:hidden}
+.lib-reading-layout .lib-marks-panel.qa{flex-basis:360px;width:360px}
+.lib-marks-head.lib-tabs{position:static;justify-content:flex-start;gap:4px;padding:6px 8px}
+.lib-tab{border:0;border-radius:6px;background:transparent;color:var(--muted);font:inherit;font-weight:600;padding:5px 8px;cursor:pointer}
+.lib-tab.active{background:var(--chip);color:var(--text)}
+.lib-highlight-list{flex:1;min-height:0;overflow:auto}
+.lib-qa-pane{flex:1;min-height:0;display:flex;flex-direction:column;padding:8px 10px 10px}
+.lib-qa-pane[hidden],.lib-highlight-list[hidden]{display:none}
+#libQaHistory{flex:1;min-height:80px;overflow:auto}
+.lib-qa-pane .lib-qa-form{flex-direction:column}
+.lib-qa-pane .lib-qa-form .btn{align-self:flex-end}
+.lib-qa-pane textarea{width:100%;box-sizing:border-box;resize:vertical;field-sizing:content;min-height:96px;max-height:40vh;line-height:1.6;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text);font:inherit;font-size:12px;padding:7px 9px}
+.lib-qa-all{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11px;color:var(--muted)}
+.lib-qa-q .lib-highlight-delete{float:right}
+@media (max-width:600px){
+  .lib-reading-layout .lib-marks-panel.qa{width:100%!important;max-height:70vh;height:70vh}
+}
 
 /* ---- compact favourite control in article rows ---- */
 .row .rmain{padding-right:26px}
@@ -967,6 +1002,9 @@ html.focus-full .reader-inner{max-width:min(var(--measure),1100px)}
 .preset-card .pc-desc{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.4}
 .preset-card .pc-cnt{font-size:11px;color:var(--accent-text);margin-top:5px}
 .cat-cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.cat-row{display:flex;gap:8px;align-items:flex-start}
+.cat-row-label{flex:none;font-size:11px;color:var(--muted);padding-top:4px}
+.cat-search input,.cat-search select{border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text);padding:7px 9px;font:inherit;font-size:13px}
 .cat-chip{border:1px solid var(--border);background:var(--chip);color:var(--chip-text);border-radius:14px;padding:3px 10px;font-size:11px;cursor:pointer;white-space:nowrap}
 .cat-chip:hover{border-color:var(--accent)}
 .cat-chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
@@ -1102,9 +1140,22 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
       <div class="lib-head" id="libHead"></div>
       <div class="lib-reading-layout">
         <div class="lib-blocks" id="libBlocks"><div class="lib-empty">从左侧文献库选择一篇文献开始阅读</div></div>
+        <div class="resizer lib-marks-resizer" id="libMarksResizer" title="拖动调整划线栏宽度，双击复位"></div>
         <aside class="lib-marks-panel" id="libMarksPanel" aria-label="本书划线">
-          <div class="lib-marks-head"><strong>我的划线</strong><span id="libHighlightCount">0</span></div>
+          <div class="lib-marks-head lib-tabs" role="tablist">
+            <button type="button" role="tab" class="lib-tab active" data-lib-tab="marks" aria-selected="true">我的划线 <span id="libHighlightCount">0</span></button>
+            <button type="button" role="tab" class="lib-tab" data-lib-tab="qa" aria-selected="false">我的提问 <span id="libQaCount">0</span></button>
+          </div>
           <div class="lib-highlight-list" id="libHighlightList"><div class="lib-marks-empty">还没有划线</div></div>
+          <div class="lib-qa-pane" id="libQaPane" hidden>
+            <div id="libQaHistory"></div>
+            <div class="err" id="libQaErr"></div>
+            <div class="lib-qa-form">
+              <textarea id="libQaInput" rows="4" placeholder="问这篇文献，回车发送，Shift+回车换行"></textarea>
+              <button class="btn primary" id="libQaSend" type="button">提问</button>
+            </div>
+            <label class="lib-qa-all"><input type="checkbox" id="libQaLibrary">跨整个文献库提问</label>
+          </div>
         </aside>
       </div>
     </div>
@@ -1156,21 +1207,15 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
       </div>
 
       <div class="tab-pane" data-pane="recommended">
-        <section class="cfg-section" aria-labelledby="cfgPresetTitle">
-          <div class="cfg-section-head"><div><h4 id="cfgPresetTitle">按场景一键订阅</h4><p>挑一个场景，展开它的精选源列表后可逐个一键订阅。</p></div><span class="cfg-section-mark">场景</span></div>
-          <div class="preset-grid" id="presetGrid"><div class="cfg-note">正在加载场景…</div></div>
-          <div class="cfg-note" id="presetStatus" style="margin:6px 0"></div>
-          <div class="cfg-list" id="presetResultList"></div>
-          <div class="cfg-pager" id="presetPager" hidden></div>
-        </section>
         <section class="cfg-section" aria-labelledby="cfgCatalogTitle">
-          <div class="cfg-section-head"><div><h4 id="cfgCatalogTitle">搜索订阅源目录</h4><p>收录约 3.9 万条公开 feed，可按名称或关键词搜索、按语言或分类筛选，一键订阅。搜索完全在本地完成。</p></div><span class="cfg-section-mark">目录</span></div>
+          <div class="cfg-section-head"><div><h4 id="cfgCatalogTitle">发现订阅源</h4><p>收录约 3.9 万条公开 feed。搜索，或点一个场景 / 分类，结果都显示在下方。</p></div><span class="cfg-section-mark">目录</span></div>
           <div class="cat-search">
             <input id="catQuery" placeholder="搜索名称或关键词，如：阮一峰、前端、github">
             <select id="catLang"><option value="">全部语言</option><option value="zh">中文</option><option value="en">英文</option><option value="en-US">英语(美)</option></select>
             <button class="btn primary" id="catSearchBtn">搜索</button>
           </div>
-          <div class="cat-cats" id="catCats"></div>
+          <div class="cat-row"><span class="cat-row-label">场景</span><div class="cat-cats" id="presetGrid"></div></div>
+          <div class="cat-row"><span class="cat-row-label">分类</span><div class="cat-cats" id="catCats"></div></div>
           <div class="cfg-note" id="catStatus" style="margin:6px 0">输入关键词开始搜索；留空则按所选语言/分类浏览。</div>
           <div class="cfg-list" id="catResultList"></div>
           <div class="cfg-pager" id="catPager" hidden></div>
@@ -1311,26 +1356,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
     <div class="foot">
       <button class="btn" id="libImportCancel" type="button">取消</button>
       <button class="btn primary" id="libImportGo" type="button">导入</button>
-    </div>
-  </div>
-</div>
-
-<!-- 文献库 AI 问答弹窗 -->
-<div class="modal-mask" id="libQaModal">
-  <div class="modal" style="width:min(720px,100%)">
-    <h3 id="libQaTitle">问 AI</h3>
-    <p class="hint" id="libQaHint">回答只依据文献内容，并标注出处段落。</p>
-    <div id="libQaHistory" style="max-height:46vh;overflow:auto;margin-bottom:10px"></div>
-    <div class="lib-qa-form">
-      <input id="libQaInput" placeholder="就这篇文献提问，或问整个文献库…">
-      <button class="btn primary" id="libQaSend" type="button">提问</button>
-    </div>
-    <label style="display:flex;align-items:center;gap:6px;margin-top:10px">
-      <input type="checkbox" id="libQaLibrary" style="width:auto">跨整个文献库提问
-    </label>
-    <div class="err" id="libQaErr"></div>
-    <div class="foot">
-      <button class="btn" id="libQaClose" type="button">关闭</button>
     </div>
   </div>
 </div>

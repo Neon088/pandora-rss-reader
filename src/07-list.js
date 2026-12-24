@@ -352,6 +352,7 @@ function rowHTML(it,i,a){
     '<div class="rmain"><div class="rt">'+title+'</div>'+sub+descHTML+'<div class="rmeta">'+meta+'</div></div></div>';
 }
 function renderList(){
+  if(S.libraryDocId)return; /* 读文献时中间栏是目录（或隐藏），后台刷新不能覆盖它 */
   var a=visible(), box=$('#list'); if(!box)return;
   $('#listCount').textContent=a.length+(S.expanded?' 个项目':' 条')+(S.offline?'（离线快照）':'');
   var countItems=S.expanded?S.expandedItems:allFeedItemsForCounts();

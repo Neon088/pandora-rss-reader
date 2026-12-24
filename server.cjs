@@ -172,6 +172,8 @@ module.exports = {
   libraryAddHighlight: library.addHighlight,
   libraryRemoveHighlight: library.removeHighlight,
   libraryAddNote: library.addNote,
+  libraryAddQa: library.addQa,
+  libraryRemoveQa: library.removeQa,
   libraryRemoveNote: library.removeNote,
   libraryAsk: libraryChat.askLibrary,
   libraryChatDoc: libraryChat.askDocument,

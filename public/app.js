@@ -27,6 +27,8 @@ var RR_BUILD='20261215-48';
 try{window.RR_BUILD=RR_BUILD;console.log('[rss-reader] build '+RR_BUILD);}catch(e){}
 window.addEventListener('error',function(e){
   try{
+    /* 浏览器的布局提示（尺寸回调推迟到下一帧），不是脚本故障，不弹给用户。 */
+    if(/^ResizeObserver loop/.test((e&&e.message)||''))return;
     var msg='脚本出错：'+((e&&e.message)||'未知错误')+(e&&e.lineno?(' @'+e.lineno):'');
     var t=$('#toast');if(t){t.textContent=msg;t.classList.add('show');}
     var b=$('#list');if(b&&!String(b.textContent||'').trim())b.innerHTML='<div class="empty"><b>页面脚本异常</b>'+esc(msg)+'</div>';
@@ -860,6 +862,7 @@ function rowHTML(it,i,a){
     '<div class="rmain"><div class="rt">'+title+'</div>'+sub+descHTML+'<div class="rmeta">'+meta+'</div></div></div>';
 }
 function renderList(){
+  if(S.libraryDocId)return; /* 读文献时中间栏是目录（或隐藏），后台刷新不能覆盖它 */
   var a=visible(), box=$('#list'); if(!box)return;
   $('#listCount').textContent=a.length+(S.expanded?' 个项目':' 条')+(S.offline?'（离线快照）':'');
   var countItems=S.expanded?S.expandedItems:allFeedItemsForCounts();
@@ -1970,6 +1973,7 @@ function toggleStar(i){var a=visible(),it=a[i];if(!it)return;var k=keyOf(it),ena
 /* ===== 源切换 ===== */
 function switchSource(id){
   if(!srcById(id))return;
+  if(S.libraryDocId)closeLibraryDoc(false); /* 正在读文献时切源：先退出阅读区 */
   S.mobileReading=false;$('#app .body').classList.remove('reading');
   S.activeId=id;S.feed='all';S.idx=0;S.query='';S.expanded=false;S.expandedItems=[];
   var se=$('#search');if(se)se.value='';
@@ -2050,10 +2054,15 @@ async function loadPresets(){
     var r=await api('/api/presets');
     var list=r.presets||[];
     box.innerHTML=list.map(function(p){
-      return '<button class="preset-card" data-preset="'+esc(p.id)+'"><div class="pc-name">'+esc(p.name)+'</div>'+
-        '<div class="pc-desc">'+esc(p.desc)+'</div><div class="pc-cnt">约 '+p.available+' 个源可选</div></button>';
+      return '<button type="button" class="cat-chip" data-preset="'+esc(p.id)+'" title="'+esc(p.desc)+'">'+esc(p.name)+'</button>';
     }).join('');
-    $$('#presetGrid [data-preset]').forEach(function(b){b.onclick=function(){showPresetFeeds(b.dataset.preset);};});
+    $$('#presetGrid [data-preset]').forEach(function(b){
+      b.onclick=function(){
+        /* 再点一次已选的场景：取消，回到目录浏览。 */
+        if(presetState.id===b.dataset.preset){catState.page=0;runCatalogSearch();}
+        else showPresetFeeds(b.dataset.preset);
+      };
+    });
   }catch(e){box.innerHTML='<div class="cfg-note">场景加载失败：'+esc(e.message)+'</div>';}
 }
 /* ---- 展开列表分页：每页 10 条 ---- */
@@ -2074,23 +2083,34 @@ function renderPager(el,page,totalPages,onPage){
     onPage(next);
   };
 }
-var presetState={feeds:[],page:0,name:''};
+/* 场景和搜索共用一个结果列表；listSeq 保证后发出的请求不会被先前的覆盖。 */
+var presetState={id:'',feeds:[],page:0,name:''};
+var listSeq=0;
+function markPreset(id){
+  $$('#presetGrid [data-preset]').forEach(function(x){x.classList.toggle('on',x.dataset.preset===id);});
+}
 async function showPresetFeeds(presetId){
-  var status=$('#presetStatus'),list=$('#presetResultList'),pager=$('#presetPager');if(!list)return;
+  var status=$('#catStatus'),list=$('#catResultList'),pager=$('#catPager');if(!list)return;
+  var seq=++listSeq;
+  presetState={id:presetId,feeds:[],page:0,name:presetId};
+  markPreset(presetId);
+  catState.q='';catState.category='';catState.page=0;
+  var input=$('#catQuery');if(input)input.value='';
+  $$('#catCats [data-cat]').forEach(function(x){x.classList.remove('on');});
   list.innerHTML='';
   if(pager){pager.hidden=true;pager.innerHTML='';}
-  presetState={feeds:[],page:0,name:presetId};
-  if(status)status.textContent='正在读取「'+presetId+'」场景的源…';
+  if(status)status.textContent='正在读取场景…';
   try{
     var r=await api('/api/presets/feeds?id='+encodeURIComponent(presetId)+'&perCategory=5');
+    if(seq!==listSeq)return;
     presetState.feeds=r.feeds||[];
     presetState.name=r.name||presetId;
     renderPresetPage();
-  }catch(e){if(status)status.textContent='读取场景失败：'+esc(e.message);}
+  }catch(e){if(seq===listSeq&&status)status.textContent='读取场景失败：'+e.message;}
 }
 /* 只渲染当前页的 10 条；订阅后重渲染本页，按钮会变成「已订阅」。 */
 function renderPresetPage(){
-  var status=$('#presetStatus'),list=$('#presetResultList'),pager=$('#presetPager');
+  var status=$('#catStatus'),list=$('#catResultList'),pager=$('#catPager');
   if(!list)return;
   var feeds=presetState.feeds;
   var totalPages=Math.max(1,Math.ceil(feeds.length/LIST_PAGE_SIZE));
@@ -2098,16 +2118,17 @@ function renderPresetPage(){
   if(presetState.page<0)presetState.page=0;
   var start=presetState.page*LIST_PAGE_SIZE;
   var slice=feeds.slice(start,start+LIST_PAGE_SIZE);
-  if(status)status.textContent='场景「'+esc(presetState.name)+'」精选 '+feeds.length+' 个源，可一键订阅：';
+  if(status)status.textContent='场景「'+presetState.name+'」精选 '+feeds.length+' 个源，可一键订阅：';
   var byUrl={};S.sources.forEach(function(s){if(s.url&&!byUrl[s.url])byUrl[s.url]=s;});
   list.innerHTML=slice.map(function(f,i){
     var idx=start+i;
     var src=byUrl[f.url];
-    var act=src?'<span class="rec-cat">已订阅</span>':'<button class="btn primary" data-preset-sub="'+idx+'">订阅</button>';
+    var act=src?'<button class="btn" data-preset-un="'+esc(src.id)+'">取消订阅</button>':'<button class="btn primary" data-preset-sub="'+idx+'">订阅</button>';
     return '<div class="rec-item"><div class="rec-main"><div class="rec-name">'+esc(f.name)+'<span class="rec-cat">'+esc(f.category||'')+'</span></div>'+
       '<div class="rec-url">'+esc(f.url)+'</div></div><div class="rec-act">'+act+'</div></div>';
   }).join('');
-  $$('#presetResultList [data-preset-sub]').forEach(function(b){
+  $$('#catResultList [data-preset-un]').forEach(function(b){b.onclick=function(){unsubscribeCatalogFeed(b.dataset.presetUn).then(function(){if(presetState.id)renderPresetPage();});};});
+  $$('#catResultList [data-preset-sub]').forEach(function(b){
     b.onclick=async function(){
       var f=feeds[Number(b.dataset.presetSub)];if(!f)return;
       b.disabled=true;b.textContent='订阅中…';
@@ -2115,7 +2136,7 @@ function renderPresetPage(){
         await api('/api/sources',{method:'POST',body:JSON.stringify({name:String(f.name||f.url).slice(0,60),type:'rss',url:f.url})});
         await loadSourcesList();
         toast('已订阅：'+f.name);
-        renderPresetPage();
+        if(presetState.id)renderPresetPage();
       }catch(e){b.disabled=false;b.textContent='订阅';toast('订阅失败：'+e.message);}
     };
   });
@@ -2155,12 +2176,15 @@ function bindCatalogUI(){
 async function runCatalogSearch(){
   var status=$('#catStatus'),list=$('#catResultList'),pager=$('#catPager');
   if(!list)return;
+  var seq=++listSeq;
+  presetState.id='';markPreset('');
   catState.offset=catState.page*catState.limit;
   list.innerHTML='';
   if(status)status.textContent='搜索中…';
   try{
     var qs='q='+encodeURIComponent(catState.q)+'&language='+encodeURIComponent(catState.language)+'&category='+encodeURIComponent(catState.category)+'&limit='+catState.limit+'&offset='+catState.offset;
     var r=await api('/api/catalog/search?'+qs);
+    if(seq!==listSeq)return;
     if(r.error){if(status)status.textContent=r.error;return;}
     catState.total=r.total||0;
     var totalPages=Math.max(1,Math.ceil(catState.total/catState.limit));
@@ -2189,7 +2213,7 @@ async function runCatalogSearch(){
       b.onclick=function(){var f=(r.items||[]).filter(function(x){return x.id===b.dataset.catSub;})[0];if(f)subscribeCatalogFeed(f,b);};
     });
     $$('#catResultList [data-cat-un]').forEach(function(b){b.onclick=function(){unsubscribeCatalogFeed(b.dataset.catUn).then(function(){runCatalogSearch();});};});
-  }catch(e){if(status)status.textContent='搜索失败：'+esc(e.message);}
+  }catch(e){if(seq===listSeq&&status)status.textContent='搜索失败：'+e.message;}
 }
 async function subscribeCatalogFeed(f,btn){
   if(btn){btn.disabled=true;btn.textContent='订阅中…';}
@@ -2197,7 +2221,7 @@ async function subscribeCatalogFeed(f,btn){
     var res=await api('/api/sources',{method:'POST',body:JSON.stringify({name:f.name,type:f.type||'rss',url:f.url})});
     S.sources.push(res.source);save();renderNav();renderChannelPop();renderCfgSources();
     toast('已订阅：'+f.name);
-    runCatalogSearch();
+    if(!presetState.id)runCatalogSearch();
   }catch(e){toast('订阅失败：'+e.message);if(btn){btn.disabled=false;btn.textContent='订阅';}}
 }
 async function unsubscribeCatalogFeed(sourceId){
@@ -2789,7 +2813,7 @@ function bind(){
     };
     panel.onclick=function(e){e.stopPropagation();};
   })();
-  $('#refreshBtn').onclick=function(){if(S.feed==='all')loadFeed(true);else loadGlobalView(true);};
+  $('#refreshBtn').onclick=function(){if(S.libraryDocId){toast('正在阅读文献，返回订阅列表后再刷新');return;}if(S.feed==='all')loadFeed(true);else loadGlobalView(true);};
   $('#markAllReadBtn').onclick=function(){if(visible().some(function(it){var k=keyOf(it);return k&&!S.read.has(k);}))markAllVisibleRead();};
   $('#backToListBtn').onclick=function(){S.mobileReading=false;$('#app .body').classList.remove('reading');};
   $('#sideAdd').onclick=openModal;
@@ -2904,6 +2928,7 @@ async function boot(){
   bindTranslationScrollSync();
   makeResizer('sideResizer','sidebar',{min:224,max:2400,varName:'--side-w',key:'rr_side_w',onResize:function(){syncSearchLead();}});
   makeResizer('resizer','listcol',{min:220,max:2400,varName:'--list-w',key:'rr_list_w'});
+  makeResizer('libMarksResizer','libMarksPanel',{min:180,max:520,varName:'--marks-w',key:'rr_marks_w',invert:true});
   makeResizer('outlineResizer','outline',{min:170,max:2400,varName:'--outline-w',key:'rr_outline_w',invert:true});
   makeResizer('translationResizer','translationPanel',{min:220,max:2400,varName:'--translation-w',key:'rr_translation_w',invert:true});
   /* Align the top-bar search field with the sidebar's right edge, and keep it aligned
@@ -3389,12 +3414,68 @@ async function submitLibImport(){
 }
 
 /* ---------- 阅读 ---------- */
+/* ---------- 阅读位置：按文献记在本机浏览器里 ---------- */
+var libPositionTimer=0;
+function libScroller(){
+  var box=$('#libBlocks');
+  return box&&box.scrollHeight>box.clientHeight+4&&getComputedStyle(box).overflowY!=='visible'?box:$('#libReader');
+}
+function libReadPositions(){try{return JSON.parse(localStorage.getItem('rr_lib_positions'))||{};}catch(e){return {};}}
+function libSavePosition(id){
+  if(!id||S.libraryDocId!==id)return;
+  var sc=libScroller();if(!sc)return;
+  var top=sc.getBoundingClientRect().top;
+  var all=libReadPositions();
+  var pos={ratio:sc.scrollTop/Math.max(1,sc.scrollHeight-sc.clientHeight)};
+  var blocks=document.querySelectorAll('#libBlocks [data-block]');
+  for(var i=0;i<blocks.length;i++){
+    var r=blocks[i].getBoundingClientRect();
+    if(r.bottom>top+8){pos.block=blocks[i].getAttribute('data-block');pos.offset=r.top-top;break;}
+  }
+  all[id]=pos;
+  try{localStorage.setItem('rr_lib_positions',JSON.stringify(all));}catch(e){}
+}
+/* 目录高亮：正文顶部往下 80px 以内、最靠后的那个章节标题就是当前章节。 */
+function libUpdateTocActive(){
+  var items=document.querySelectorAll('#list .lib-toc-item'),sc=libScroller();
+  if(!items.length||!sc)return;
+  var line=sc.getBoundingClientRect().top+80,active=null;
+  for(var i=0;i<items.length;i++){
+    var el=$('#libBlocks [data-block="'+items[i].getAttribute('data-lib-toc')+'"]');
+    if(!el)continue;
+    if(el.getBoundingClientRect().top>line)break;
+    active=items[i];
+  }
+  var old=$('#list .lib-toc-item.active');
+  if(old===active)return;
+  if(old){old.classList.remove('active');old.removeAttribute('aria-current');}
+  if(active){
+    active.classList.add('active');active.setAttribute('aria-current','location');
+    active.scrollIntoView({block:'nearest'});
+  }
+}
+function libQueueSavePosition(){
+  var id=S.libraryDocId;
+  clearTimeout(libPositionTimer);
+  libPositionTimer=setTimeout(function(){libSavePosition(id);},250);
+  requestAnimationFrame(libUpdateTocActive);
+}
+function libRestorePosition(id){
+  var pos=libReadPositions()[id],sc=libScroller();
+  if(!sc)return;
+  if(!pos){sc.scrollTop=0;return;}
+  var el=pos.block&&$('#libBlocks [data-block="'+pos.block+'"]');
+  if(el)sc.scrollTop+=el.getBoundingClientRect().top-sc.getBoundingClientRect().top-pos.offset;
+  else sc.scrollTop=pos.ratio*(sc.scrollHeight-sc.clientHeight);
+}
 async function openLibraryDoc(id){
   try{
     var sameDoc=S.libraryDocId===id;
     var r=await api('/api/library/doc?id='+encodeURIComponent(id));
     if(!sameDoc)S.libViewMode='pages'; /* 每打开一篇新文献都先按原页显示 */
     S.libraryDoc=r;S.libraryDocId=r.id;
+    if(!sameDoc){S.libraryQaHistory=Array.isArray(r.qa)?r.qa:[];libShowTab('marks');}
+    renderLibQaHistory();
     S.libraryTranslations={};
     S.libraryHighlights=Array.isArray(r.highlights)?r.highlights:[];
     S.libraryNotes=Array.isArray(r.notes)?r.notes:[];
@@ -3405,6 +3486,8 @@ async function openLibraryDoc(id){
     document.body.classList.add('library-open');
     $('.body').classList.add('library-open');
     renderNav();renderLibraryList();renderLibraryToc();renderLibraryReader();
+    libRestorePosition(r.id);
+    libUpdateTocActive();
     /* 有未翻译的段落时自动补译（逐段，带缓存）。 */
     /* 整本书动辄上千段，逐段调用翻译接口既慢又费额度：超过 60 段就不自动翻译，
        等主人点「翻译全文」或选中段落再翻。 */
@@ -3999,73 +4082,111 @@ async function exportLibNotes(){
 }
 
 /* ---------- AI 问答 ---------- */
-function openLibQa(){
-  var m=$('#libQaModal');if(!m)return;
-  m.classList.add('show');
-  $('#libQaErr').textContent='';
-  var inLibrary=$('#libQaLibrary');
-  if(inLibrary)inLibrary.checked=false;
-  renderLibQaHistory();
-  var input=$('#libQaInput');if(input)input.focus();
+function libShowTab(name){
+  var panel=$('#libMarksPanel');if(!panel)return;
+  var qa=name==='qa';
+  panel.classList.toggle('qa',qa);
+  $('#libHighlightList').hidden=qa;
+  $('#libQaPane').hidden=!qa;
+  $$('#libMarksPanel .lib-tab').forEach(function(b){
+    var on=b.getAttribute('data-lib-tab')===name;
+    b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));
+  });
+  if(qa){var box=$('#libQaHistory');if(box)box.scrollTop=box.scrollHeight;}
 }
-function closeLibQa(){var m=$('#libQaModal');if(m)m.classList.remove('show');}
+function openLibQa(){
+  libShowTab('qa');
+  $('#libQaErr').textContent='';
+  var panel=$('#libMarksPanel');
+  /* 窄屏时划线栏排在正文下方，滚过去。 */
+  if(panel&&window.innerWidth<=600)panel.scrollIntoView({block:'nearest'});
+  var input=$('#libQaInput');if(input)input.focus({preventScroll:true});
+}
 function renderLibQaHistory(){
   var box=$('#libQaHistory');if(!box)return;
+  var count=$('#libQaCount');if(count)count.textContent=String(S.libraryQaHistory.length);
   if(!S.libraryQaHistory.length){
     box.innerHTML='<div class="lib-empty" style="padding:14px 0">还没有提问。可以问当前文献，或勾选「跨整个文献库提问」。</div>';
     return;
   }
   box.innerHTML=S.libraryQaHistory.map(function(turn){
     var sources=Array.isArray(turn.sources)?turn.sources:[];
-    var srcHtml=sources.length?'<div class="lib-qa-src">'+sources.slice(0,6).map(function(s,i){
-      return '<a data-lib-jump="'+esc(s.docId||'')+'|'+esc(s.blockId||'')+'">'+(/\[S\d+\]/.test(turn.answer)?'[S'+(i+1)+'] ':'')+esc((s.title||'').slice(0,18))+(s.blockId?' · '+esc(s.blockId):'')+'</a>';
-    }).join('')+'</div>':'';
-    return '<div class="lib-qa-msg"><div class="lib-qa-q">问：'+esc(turn.question)+'</div>'+
-      '<div class="lib-qa-a">'+libRenderAnswer(turn.answer)+'</div>'+srcHtml+'</div>';
+    var srcHtml=sources.length?'<div class="lib-qa-src">'+sources.map(function(s,i){
+      /* 单篇问答的出处是段落编号（b3 / p3-b2），全库问答才是 [S1] 这种序号。 */
+      var isBlock=/^((?:p\d+-)?b\d+)$/.test(s.blockId||'');
+      var label=isBlock?('['+s.blockId+']'):('[S'+(i+1)+']');
+      return '<a data-lib-jump="'+esc(s.docId||'')+'|'+esc(s.blockId||'')+'">'+esc(label)+' '+esc((s.title||'').slice(0,18))+(s.blockId?' · '+esc(s.blockId):'')+'</a>';    }).join('')+'</div>':'';
+    return '<div class="lib-qa-msg"><div class="lib-qa-q">问：'+esc(turn.question)+
+      (turn.id?'<button type="button" class="lib-highlight-delete" data-qa-del="'+esc(turn.id)+'" title="删除这条提问">×</button>':'')+'</div>'+
+      '<div class="lib-qa-a">'+(turn.pending?'思考中…':libRenderAnswer(turn.answer,sources))+'</div>'+srcHtml+'</div>';
   }).join('');
   box.scrollTop=box.scrollHeight;
 }
-/* 回答里的 [S1]/[b3] 标记变成可点击的跳转链接。 */
-function libRenderAnswer(text){
+/* 回答里的 [S1] / [b3] 标记变成可点击的跳转链接。
+   单篇问答的 [b3] 指向当前文献的 b3 段落；全库问答的 [S1] 指向该轮的出处列表。 */
+function libRenderAnswer(text,sources){
   var html=esc(String(text||'')).replace(/\n/g,'<br>');
   html=html.replace(/\[S(\d+)\]/g,function(m,n){
-    return '<span class="lib-cite" data-cite="'+esc(n)+'">[S'+n+']</span>';
+    var s=(sources||[])[Number(n)-1];
+    var jump=s&&s.docId?(esc(s.docId)+'|'+esc(s.blockId||'')):'';
+    return '<span class="lib-cite" data-lib-jump="'+jump+'">'+m+'</span>';
   });
   html=html.replace(/\[((?:p\d+-)?b\d+)\]/g,function(m,id){
-    return '<span class="lib-cite" data-blockjump="'+esc(id)+'">'+m+'</span>';
+    var docId=(sources&&sources.length&&sources[0].docId)||S.libraryDocId||'';
+    var jump=docId?(esc(docId)+'|'+esc(id)):'';
+    return '<span class="lib-cite" data-lib-jump="'+jump+'">'+m+'</span>';
   });
   return html;
 }
 async function sendLibQa(){
   var input=$('#libQaInput');
   var question=String((input&&input.value)||'').trim();
-  if(!question)return;
+  if(!question||($('#libQaSend')&&$('#libQaSend').disabled))return;
   var err=$('#libQaErr');if(err)err.textContent='';
   var inLibrary=$('#libQaLibrary')&&$('#libQaLibrary').checked;
   var send=$('#libQaSend');
   if(send){send.disabled=true;send.textContent='思考中…';}
-  var scope=inLibrary?'*':S.libraryDocId;
-  S.libraryQaHistory.push({question:question,answer:'',sources:[],pending:true,scope:scope});
+  var docId=S.libraryDocId,turns=S.libraryQaHistory;
+  var scope=inLibrary?'*':docId;
+  var history=[];
+  turns.filter(function(t){return t.answer&&t.scope===scope;}).slice(-6).forEach(function(t){history.push({role:'user',content:t.question},{role:'assistant',content:t.answer});});
+  var turn={question:question,answer:'',sources:[],pending:true,scope:scope};
+  turns.push(turn);
+  if(input)input.value='';
   renderLibQaHistory();
   try{
-    var path=inLibrary?'/api/library/ask':'/api/library/chat-doc';
-    var history=[];
-    S.libraryQaHistory.slice(0,-1).forEach(function(t){if(t.answer&&t.scope===scope)history.push({role:'user',content:t.question},{role:'assistant',content:t.answer});});
-    var body=inLibrary?{question:question,history:history}:{docId:S.libraryDocId,question:question,history:history};
-    var r=await api(path,{method:'POST',body:JSON.stringify(body),timeout:120000});
-    var last=S.libraryQaHistory[S.libraryQaHistory.length-1];
-    last.answer=String(r.text||'');
-    last.model=r.model||'';
-    last.sources=Array.isArray(r.sources)?r.sources:[];
-    last.pending=false;
-    renderLibQaHistory();
+    var body=inLibrary?{question:question,history:history}:{docId:docId,question:question,history:history};
+    var r=await api(inLibrary?'/api/library/ask':'/api/library/chat-doc',{method:'POST',body:JSON.stringify(body),timeout:120000});
+    turn.answer=String(r.text||'');
+    turn.sources=Array.isArray(r.sources)?r.sources:[];
+    turn.pending=false;
+    if(S.libraryDocId===docId)renderLibQaHistory();
+    try{
+      var saved=await api('/api/library/qa',{method:'POST',body:JSON.stringify({docId:docId,turn:turn})});
+      turn.id=saved.turn.id;
+      if(S.libraryDocId===docId)renderLibQaHistory();
+    }catch(e){toast('回答已生成，但没能保存：'+e.message);}
   }catch(e){
-    S.libraryQaHistory.pop();
-    if(err)err.textContent=e.message;
+    var at=turns.indexOf(turn);if(at>=0)turns.splice(at,1);
+    if(S.libraryDocId===docId){
+      renderLibQaHistory();
+      if(input&&!input.value)input.value=question;
+      if(err)err.textContent=e.message;
+    }
     toast('AI 问答失败：'+e.message);
   }finally{
     if(send){send.disabled=false;send.textContent='提问';}
   }
+}
+async function removeLibQa(qaId){
+  var docId=S.libraryDocId;
+  if(!await libConfirm('删除这条提问和回答？'))return;
+  try{
+    await api('/api/library/qa',{method:'POST',body:JSON.stringify({docId:docId,remove:qaId})});
+    if(S.libraryDocId!==docId)return;
+    S.libraryQaHistory=S.libraryQaHistory.filter(function(t){return t.id!==qaId;});
+    renderLibQaHistory();
+  }catch(e){toast('删除失败：'+e.message);}
 }
 /* 从问答出处跳到文献里的对应段落。 */
 function libJumpTo(docId,blockId){
@@ -4189,9 +4310,11 @@ function bindLibrary(){
     else if(e.key==='Escape'){e.preventDefault();if(newBox)newBox.hidden=true;if(folderSel)folderSel.value='';}
   };
   var qaSend=$('#libQaSend');if(qaSend)qaSend.onclick=sendLibQa;
-  var qaClose=$('#libQaClose');if(qaClose)qaClose.onclick=closeLibQa;
+  $$('#libMarksPanel .lib-tab').forEach(function(b){b.onclick=function(){libShowTab(b.getAttribute('data-lib-tab'));};});
   var qaInput=$('#libQaInput');
   if(qaInput)qaInput.onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendLibQa();}};
+  var lr=$('#libReader');
+  if(lr)lr.addEventListener('scroll',libQueueSavePosition,true);
   var backBtn=$('#libBackBtn');if(backBtn)backBtn.onclick=closeLibraryDoc;
   var translateAll=$('#libTranslateAll');if(translateAll)translateAll.onclick=function(){translateLibraryDoc(true);};
   var clearHl=$('#libClearHl');if(clearHl)clearHl.onclick=clearLibHighlights;
@@ -4295,6 +4418,8 @@ function bindLibrary(){
   var qaHistory=$('#libQaHistory');
   if(qaHistory){
     qaHistory.addEventListener('click',function(e){
+      var del=e.target.closest&&e.target.closest('[data-qa-del]');
+      if(del){removeLibQa(del.getAttribute('data-qa-del'));return;}
       var cite=e.target.closest&&e.target.closest('[data-blockjump]');
       if(cite){libJumpTo(S.libraryDocId,cite.getAttribute('data-blockjump'));return;}
       var jump=e.target.closest&&e.target.closest('[data-lib-jump]');
