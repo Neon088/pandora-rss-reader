@@ -1,6 +1,6 @@
 # Pandora RSS Reader
 
-一个自托管的 RSS 阅读器。自带约 3.9 万条订阅源目录，可以用 Fever API 连手机，中文新闻站按真实编码解码、用 Readability 提取正文。一条命令启动，不需要数据库、账号或第三方服务。
+一个自托管的 RSS 阅读器。自带约 3.9 万条订阅源目录，中文新闻站按真实编码解码、用 Readability 提取正文。一条命令启动，不需要数据库、账号或第三方服务。
 
 [English README](README.md)
 
@@ -51,16 +51,6 @@ node server.cjs
 ## 翻译
 
 支持 OpenAI 兼容接口、Anthropic、百度、DeepL、Google Cloud Translation。译本按文章和引擎缓存在本地，切换引擎会保留不同译本。没有译文时显示原文。
-
-## 手机
-
-在 `~/.pandora-rss-reader/config.json` 里设置 `feverPassword` 并重启（目前服务只接受本机连接），然后在 Reeder、NetNewsWire、FeedMe 等 App 里添加 Fever 账户：
-
-| 字段 | 填什么 |
-|---|---|
-| 服务器 | `http://<你的主机>:8790/fever` |
-| 邮箱 | 必须填 `local` |
-| 密码 | 你设置的 Fever 密码 |
 
 ## 浏览器扩展和 PWA
 

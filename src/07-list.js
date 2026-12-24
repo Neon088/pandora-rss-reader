@@ -452,7 +452,7 @@ function renderList(){
   $('#listCount').textContent=a.length+(S.expanded?' 个项目':' 条')+(S.offline?'（离线快照）':'');
   var countItems=S.expanded?S.expandedItems:allFeedItemsForCounts();
   $('#cntAll').textContent=countItems.length;
-  $('#cntStar').textContent=countItems.filter(function(x){return S.starred.has(keyOf(x));}).length;
+  $('#cntStar').textContent=S.starred.size;
   $('#cntUnread').textContent=countItems.filter(function(x){return !S.read.has(keyOf(x));}).length;
   $('#cntReco').textContent=rankRecommendations(countItems,S.read,S.starred).length;
   if(!a.length){

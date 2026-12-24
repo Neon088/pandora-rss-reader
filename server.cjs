@@ -34,7 +34,8 @@ const { addressesForLookup, pinPublicLookup } = require('./lib/net/ssrf.cjs');
 const { createFeedCache } = require('./lib/cache.cjs');
 const { createFetchers, normalizeHackerNewsItem } = require('./lib/fetchers.cjs');
 const { createArticleFetcher, extractArticleText, extractArticleHtml } = require('./lib/article.cjs');
-const { createReadingState } = require('./lib/reading-state.cjs');
+const { createReadingState, getItemStateKey, readKeySource } = require('./lib/reading-state.cjs');
+const { createStarredStore } = require('./lib/starred-store.cjs');
 const { createSourceManager } = require('./lib/sources.cjs');
 const { createTranslator } = require('./lib/translate.cjs');
 const { createSummarizer } = require('./lib/summarize.cjs');
@@ -70,6 +71,16 @@ const { config } = configStore;
 const httpClient = createHttpClient(config);
 feedCache = createFeedCache(paths.CACHE_DIR);
 const readingState = createReadingState(paths.READING_STATE_FILE);
+const starredStore = createStarredStore(paths.STARRED_FILE, {
+  findItem: (key) => {
+    const sourceId = readKeySource(key);
+    const hit = feedCache.cache.get(sourceId) || feedCache.readDisk(sourceId);
+    const item = hit?.data?.items?.find((entry) => (entry.itemKey || getItemStateKey(sourceId, entry)) === key);
+    if (!item) return null;
+    const source = sourceManager.findSource(sourceId);
+    return { ...item, sourceId, sourceName: source?.name || '' };
+  }
+});
 sourceManager = createSourceManager({
   paths,
   config,
@@ -93,6 +104,34 @@ const summarizer = createSummarizer({ config });
    The search index and the chat handler are built on top of the same library instance. */
 const library = createLibrary({ paths, requestPublic: httpClient.requestPublic });
 const librarySearch = createLibrarySearch({ library });
+/* 收藏变化后更新快照，并在后台补抓正文；抓不到不影响收藏本身。 */
+let articleBackfill = Promise.resolve();
+function syncStarred() {
+  try { starredStore.sync(readingState.getReadingState().starred); }
+  catch (error) { console.warn('[starred]', error.message); return; }
+  articleBackfill = articleBackfill.then(async () => {
+    for (const url of starredStore.missingArticles().slice(0, 20)) {
+      try {
+        const article = await fetchArticleText(url);
+        if (article && (article.html || article.text)) starredStore.setArticle(url, article);
+      } catch {}
+    }
+  });
+}
+function afterStarred(fn) {
+  return (...args) => { const result = fn(...args); syncStarred(); return result; };
+}
+async function getArticle(url) {
+  try {
+    const article = await fetchArticleText(url);
+    if (article && (article.html || article.text)) return article;
+    return starredStore.getArticle(url) || article;
+  } catch (error) {
+    const saved = starredStore.getArticle(url);
+    if (saved) return saved;
+    throw error;
+  }
+}
 const libraryChat = createLibraryChat({ config, library, search: librarySearch });
 const ocr = createOcr({ config, library });
 
@@ -103,9 +142,10 @@ function getReaderState() {
 module.exports = {
   getState: getReaderState,
   getReadingState: readingState.getReadingState,
-  importReadingState: readingState.importReadingState,
-  markItemState: readingState.markItemState,
-  markItemsState: readingState.markItemsState,
+  importReadingState: afterStarred(readingState.importReadingState),
+  markItemState: afterStarred(readingState.markItemState),
+  markItemsState: afterStarred(readingState.markItemsState),
+  listStarred: () => { syncStarred(); return starredStore.list(); },
   getItemStateKey: readingState.getItemStateKey,
   addressesForLookup,
   pinPublicLookup,
@@ -133,8 +173,8 @@ module.exports = {
     const { extractJsonLdCards } = require('./lib/cms-cards.cjs');
     return extractJsonLdCards(html, siteUrl);
   },
-  removeSource: sourceManager.removeReaderSource,
-  refreshSource: (id) => feedCache.dropCache(id),
+  removeSource: afterStarred(sourceManager.removeReaderSource),
+  refreshSource: (id) => feedCache.expireCache(id),
   refreshSourceNow: async (id) => {
     const source = sourceManager.findSource(id);
     if (!source) throw Object.assign(new Error('订阅源不存在'), { status: 404 });
@@ -154,7 +194,7 @@ module.exports = {
   getCatalogStats: catalog.stats,
   listPresets: presets.listPresets,
   getPresetFeeds: presets.feedsForPreset,
-  getArticle: fetchArticleText,
+  getArticle,
   normalizeHackerNewsItem,
   extractArticleText,
   extractArticleHtml,
@@ -185,6 +225,13 @@ module.exports = {
 if (require.main === module) {
   const server = createStandaloneServer(module.exports, paths.PUBLIC);
   const PORT = Number(process.env.PORT || config.port || 8790);
+  /* 定时抓取全部订阅源；config.json 里 refreshMinutes 设 0 可关闭。 */
+  const minutes = Number(config.refreshMinutes ?? 30);
+  if (minutes > 0) {
+    const run = () => sourceManager.refreshAll().then(syncStarred).catch((error) => console.warn('[refresh]', error.message));
+    setTimeout(run, 10000).unref();
+    setInterval(run, Math.max(5, minutes) * 60000).unref();
+  }
   server.listen(PORT, '127.0.0.1', () => {
     console.log('Pandora RSS Reader -> http://127.0.0.1:' + PORT + '/');
     console.log('sources:', sourceManager.getSourceCount(), '| rsshub:', config.rsshubBase, '| data:', paths.DATA_ROOT);

@@ -50,11 +50,9 @@ export function isLoopback(req) {
   }
   host = host.toLowerCase()
   if (!['127.0.0.1', '::1', 'localhost'].includes(host)) return false
+  if (isExtensionRequest(req)) return extensionAllowed(req) && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(address)
   const origin = String(req.headers?.origin ?? '').trim()
   if (origin && origin !== 'null') {
-    /* Allow chrome-extension:// origins for the same reason as standalone-server: browser extensions
-       are locally installed and trusted for localhost API access. */
-    if (origin.startsWith('chrome-extension://')) return true
     let originHost = ''
     try { originHost = new URL(origin).hostname.toLowerCase() } catch { return false }
     if (!['127.0.0.1', 'localhost', '::1', '[::1]'].includes(originHost)) return false
@@ -65,6 +63,7 @@ export function isLoopback(req) {
 /* Response helpers and the API route table are shared with the standalone server (server.cjs). */
 const { send } = require('./lib/http-util.cjs')
 const { createApiHandler } = require('./lib/routes.cjs')
+const { isExtensionRequest, extensionAllowed } = require('./lib/origin-policy.cjs')
 
 function buildTool(reader) {
   return {

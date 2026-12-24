@@ -16,5 +16,6 @@
   "deeplApiKey": "",
   "deeplApiType": "free",
   "googleTranslateApiKey": "",
+  "refreshMinutes": 30,
   "cacheTTL": 300000
 }

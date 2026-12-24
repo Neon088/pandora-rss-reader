@@ -121,6 +121,16 @@ async function loadGlobalView(force){
   syncCurrentItem(null);
   var sources=S.sources.slice();
   S.expanded=false;S.expandedItems=[];S.idx=0;
+  /* 收藏视图：已经从订阅源里滚掉的文章，用服务端保存的快照补上。 */
+  var saved=[];
+  if(S.feed==='starred'){
+    try{saved=(await api('/api/starred')).items||[];}catch(e){}
+    if(seq!==S.viewLoadSeq)return;
+  }
+  function addSaved(){
+    var have={};S.items.forEach(function(x){have[keyOf(x)]=1;});
+    saved.forEach(function(x){if(!have[x.itemKey])S.items.push(x);});
+  }
   var cacheMinutes=Math.max(1,Number($('#cfgCache')&&$('#cfgCache').value)||5);
   var cacheTtl=cacheMinutes*60000;
   var cachedResults=force?sources.map(function(){return null;}):sources.map(function(src){return readFeedCache(src.id);});
@@ -134,6 +144,7 @@ async function loadGlobalView(force){
   if(hasCached){
     S.items=[];
     cachedResults.forEach(function(cached,i){if(cached)appendItems(sources[i],cached);});
+    addSaved();
     S.itemSource='全部订阅源';S.globalItems=S.items.slice();S.offline=false;S.warning='';
     setHealth(true,allFresh?'本地缓存 · '+S.items.length+' 条文章':'本地缓存 · 后台更新中');
     renderAll();
@@ -168,6 +179,7 @@ async function loadGlobalView(force){
     appendItems(result.source,result.data);
     if(result.data.warning)errors.push(result.source.name+': '+result.data.warning);
   });
+  addSaved();
   S.itemSource='全部订阅源';S.globalItems=S.items.slice();S.offline=false;S.warning=errors.join('；');
   await refreshSharedReadingState();
   if(seq!==S.viewLoadSeq)return;

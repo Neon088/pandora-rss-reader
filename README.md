@@ -1,6 +1,6 @@
 # Pandora RSS Reader
 
-A self-hosted RSS reader with a built-in directory of about 39,000 feeds, Fever API support for phone syncing, and proper rendering of Chinese news sites (real charset decoding plus Readability extraction). One command to start; no database, no account, no third-party service.
+A self-hosted RSS reader with a built-in directory of about 39,000 feeds, and proper rendering of Chinese news sites (real charset decoding plus Readability extraction). One command to start; no database, no account, no third-party service.
 
 [中文文档](README.zh-CN.md)
 
@@ -51,16 +51,6 @@ Add sources in the settings page, or edit `sources.json` in the data directory d
 ## Translation
 
 Supports OpenAI-compatible endpoints, Anthropic, Baidu, DeepL and Google Cloud Translation. Translations are cached locally per article and engine, so switching engines keeps separate versions. Items without a translation show the original text.
-
-## Phone
-
-Set `feverPassword` in `~/.pandora-rss-reader/config.json` and restart (the server currently only accepts connections from this machine), then add a Fever account in Reeder, NetNewsWire, FeedMe or a similar app:
-
-| Field | Value |
-|---|---|
-| Server | `http://<your-host>:8790/fever` |
-| Email | must be `local` |
-| Password | the Fever password you set |
 
 ## Browser extension and PWA
 
