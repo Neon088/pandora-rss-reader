@@ -1082,6 +1082,8 @@ function openLibQa(){
   var m=$('#libQaModal');if(!m)return;
   m.classList.add('show');
   document.body.classList.add('qa-docked');
+  /* 从顶栏下方开始停靠，不挡顶部按钮；按实际高度取，顶栏换行也适用。 */
+  var main=$('.body');if(main)m.style.top=main.getBoundingClientRect().top+'px';
   $('#libQaErr').textContent='';
   var inLibrary=$('#libQaLibrary');
   if(inLibrary)inLibrary.checked=false;
