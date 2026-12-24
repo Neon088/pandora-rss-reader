@@ -69,7 +69,7 @@ function openLibMoveMenu(docId,anchor){
   m.innerHTML='<div class="lib-move-title">移动到…</div>'+items.map(function(f){
     var cur=(doc.folderId||'')===f.id;
     return '<div class="lib-move-item'+(cur?' current':'')+'" data-move-to="'+esc(f.id)+'">'+esc(f.name)+(cur?' ✓':'')+'</div>';
-  }).join('')+(items.length===1?'<div class="lib-move-hint">还没有分组。点文献库标题旁的 📁+ 新建。</div>':'');
+  }).join('')+(items.length===1?'<div class="lib-move-hint">还没有分组。点文献库标题旁的文件夹图标新建。</div>':'');
   document.body.appendChild(m);
   var r=anchor.getBoundingClientRect();
   m.style.top=Math.min(window.innerHeight-m.offsetHeight-8,r.bottom+4)+'px';
@@ -98,7 +98,7 @@ function renderLibraryList(){
     html+=libFolderRowHTML(f,kids.length);
     html+='<div class="folder-children'+(folderIsOpen(f.id)?'':' collapsed')+'" data-lib-folder-children="'+esc(f.id)+'">'+kids.map(libDocRowHTML).join('')+'</div>';
   });
-  if(!docs.length)html='<div class="lib-side-empty">还没有文献。点下方「导入文献」加入 PDF、arXiv 论文或博客链接。</div>';
+  if(!docs.length)html='<div class="lib-side-empty">还没有文献。点标题右侧的 + 导入 PDF、电子书、arXiv 论文或网页链接。</div>';
   nav.innerHTML=html;
   bindLibNavEvents(nav);
 }
