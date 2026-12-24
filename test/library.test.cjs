@@ -130,3 +130,12 @@ test('long books are not cut off at 4000 paragraphs', async () => {
   const { doc } = await importBook(library, mobi([html]), 'long.mobi');
   assert.equal(doc.blocks, 6000);
 });
+
+test('questions are stored with the document and can be deleted', async () => {
+  const { library, paths } = make();
+  const { doc } = await library.importDocument({ kind: 'web', blocks: [{ type: 'p', text: 'hello' }] });
+  const item = library.addQa(doc.id, { question: '问题', answer: '回答 [b1]', sources: [{ docId: doc.id, blockId: 'b1' }] });
+  assert.equal(createLibrary({ paths }).getDoc(doc.id).qa[0].question, '问题');
+  assert.equal(library.removeQa(doc.id, item.id), true);
+  assert.deepEqual(library.getDoc(doc.id).qa, []);
+});

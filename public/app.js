@@ -3454,6 +3454,8 @@ async function openLibraryDoc(id){
     var r=await api('/api/library/doc?id='+encodeURIComponent(id));
     if(!sameDoc)S.libViewMode='pages'; /* 每打开一篇新文献都先按原页显示 */
     S.libraryDoc=r;S.libraryDocId=r.id;
+    if(!sameDoc){S.libraryQaHistory=Array.isArray(r.qa)?r.qa:[];libShowTab('marks');}
+    renderLibQaHistory();
     S.libraryTranslations={};
     S.libraryHighlights=Array.isArray(r.highlights)?r.highlights:[];
     S.libraryNotes=Array.isArray(r.notes)?r.notes:[];
@@ -3475,7 +3477,6 @@ async function openLibraryDoc(id){
 /* 关掉文献阅读区。restore=false 表示调用方马上要切到别的订阅视图，这里就不必再恢复上一个视图
    （否则会把上一个视图白白加载一遍）。 */
 function closeLibraryDoc(restore){
-  closeLibQa();
   S.libraryDocId='';S.libraryDoc=null;
   S.libraryTranslations={};S.libraryHighlights=[];S.libraryNotes=[];
   document.body.classList.remove('library-open');
@@ -4061,21 +4062,29 @@ async function exportLibNotes(){
 }
 
 /* ---------- AI 问答 ---------- */
-function openLibQa(){
-  var m=$('#libQaModal');if(!m)return;
-  m.classList.add('show');
-  document.body.classList.add('qa-docked');
-  /* 从顶栏下方开始停靠，不挡顶部按钮；按实际高度取，顶栏换行也适用。 */
-  var main=$('.body');if(main)m.style.top=main.getBoundingClientRect().top+'px';
-  $('#libQaErr').textContent='';
-  var inLibrary=$('#libQaLibrary');
-  if(inLibrary)inLibrary.checked=false;
-  renderLibQaHistory();
-  var input=$('#libQaInput');if(input)input.focus();
+function libShowTab(name){
+  var panel=$('#libMarksPanel');if(!panel)return;
+  var qa=name==='qa';
+  panel.classList.toggle('qa',qa);
+  $('#libHighlightList').hidden=qa;
+  $('#libQaPane').hidden=!qa;
+  $$('#libMarksPanel .lib-tab').forEach(function(b){
+    var on=b.getAttribute('data-lib-tab')===name;
+    b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));
+  });
+  if(qa){var box=$('#libQaHistory');if(box)box.scrollTop=box.scrollHeight;}
 }
-function closeLibQa(){var m=$('#libQaModal');if(m)m.classList.remove('show');document.body.classList.remove('qa-docked');}
+function openLibQa(){
+  libShowTab('qa');
+  $('#libQaErr').textContent='';
+  var panel=$('#libMarksPanel');
+  /* 窄屏时划线栏排在正文下方，滚过去。 */
+  if(panel&&window.innerWidth<=600)panel.scrollIntoView({block:'nearest'});
+  var input=$('#libQaInput');if(input)input.focus({preventScroll:true});
+}
 function renderLibQaHistory(){
   var box=$('#libQaHistory');if(!box)return;
+  var count=$('#libQaCount');if(count)count.textContent=String(S.libraryQaHistory.length);
   if(!S.libraryQaHistory.length){
     box.innerHTML='<div class="lib-empty" style="padding:14px 0">还没有提问。可以问当前文献，或勾选「跨整个文献库提问」。</div>';
     return;
@@ -4087,8 +4096,9 @@ function renderLibQaHistory(){
       var isBlock=/^((?:p\d+-)?b\d+)$/.test(s.blockId||'');
       var label=isBlock?('['+s.blockId+']'):('[S'+(i+1)+']');
       return '<a data-lib-jump="'+esc(s.docId||'')+'|'+esc(s.blockId||'')+'">'+esc(label)+' '+esc((s.title||'').slice(0,18))+(s.blockId?' · '+esc(s.blockId):'')+'</a>';    }).join('')+'</div>':'';
-    return '<div class="lib-qa-msg"><div class="lib-qa-q">问：'+esc(turn.question)+'</div>'+
-      '<div class="lib-qa-a">'+libRenderAnswer(turn.answer,sources)+'</div>'+srcHtml+'</div>';
+    return '<div class="lib-qa-msg"><div class="lib-qa-q">问：'+esc(turn.question)+
+      (turn.id?'<button type="button" class="lib-highlight-delete" data-qa-del="'+esc(turn.id)+'" title="删除这条提问">×</button>':'')+'</div>'+
+      '<div class="lib-qa-a">'+(turn.pending?'思考中…':libRenderAnswer(turn.answer,sources))+'</div>'+srcHtml+'</div>';
   }).join('');
   box.scrollTop=box.scrollHeight;
 }
@@ -4111,38 +4121,55 @@ function libRenderAnswer(text,sources){
 async function sendLibQa(){
   var input=$('#libQaInput');
   var question=String((input&&input.value)||'').trim();
-  if(!question)return;
+  if(!question||($('#libQaSend')&&$('#libQaSend').disabled))return;
   var err=$('#libQaErr');if(err)err.textContent='';
   var inLibrary=$('#libQaLibrary')&&$('#libQaLibrary').checked;
   var send=$('#libQaSend');
   if(send){send.disabled=true;send.textContent='思考中…';}
-  var scope=inLibrary?'*':S.libraryDocId;
-  S.libraryQaHistory.push({question:question,answer:'',sources:[],pending:true,scope:scope});
+  var docId=S.libraryDocId,turns=S.libraryQaHistory;
+  var scope=inLibrary?'*':docId;
+  var history=[];
+  turns.filter(function(t){return t.answer&&t.scope===scope;}).slice(-6).forEach(function(t){history.push({role:'user',content:t.question},{role:'assistant',content:t.answer});});
+  var turn={question:question,answer:'',sources:[],pending:true,scope:scope};
+  turns.push(turn);
+  if(input)input.value='';
   renderLibQaHistory();
   try{
-    var path=inLibrary?'/api/library/ask':'/api/library/chat-doc';
-    var history=[];
-    S.libraryQaHistory.slice(0,-1).forEach(function(t){if(t.answer&&t.scope===scope)history.push({role:'user',content:t.question},{role:'assistant',content:t.answer});});
-    var body=inLibrary?{question:question,history:history}:{docId:S.libraryDocId,question:question,history:history};
-    var r=await api(path,{method:'POST',body:JSON.stringify(body),timeout:120000});
-    var last=S.libraryQaHistory[S.libraryQaHistory.length-1];
-    last.answer=String(r.text||'');
-    last.model=r.model||'';
-    last.sources=Array.isArray(r.sources)?r.sources:[];
-    last.pending=false;
-    renderLibQaHistory();
+    var body=inLibrary?{question:question,history:history}:{docId:docId,question:question,history:history};
+    var r=await api(inLibrary?'/api/library/ask':'/api/library/chat-doc',{method:'POST',body:JSON.stringify(body),timeout:120000});
+    turn.answer=String(r.text||'');
+    turn.sources=Array.isArray(r.sources)?r.sources:[];
+    turn.pending=false;
+    if(S.libraryDocId===docId)renderLibQaHistory();
+    try{
+      var saved=await api('/api/library/qa',{method:'POST',body:JSON.stringify({docId:docId,turn:turn})});
+      turn.id=saved.turn.id;
+      if(S.libraryDocId===docId)renderLibQaHistory();
+    }catch(e){toast('回答已生成，但没能保存：'+e.message);}
   }catch(e){
-    S.libraryQaHistory.pop();
-    if(err)err.textContent=e.message;
+    var at=turns.indexOf(turn);if(at>=0)turns.splice(at,1);
+    if(S.libraryDocId===docId){
+      renderLibQaHistory();
+      if(input&&!input.value)input.value=question;
+      if(err)err.textContent=e.message;
+    }
     toast('AI 问答失败：'+e.message);
   }finally{
     if(send){send.disabled=false;send.textContent='提问';}
   }
 }
+async function removeLibQa(qaId){
+  var docId=S.libraryDocId;
+  if(!await libConfirm('删除这条提问和回答？'))return;
+  try{
+    await api('/api/library/qa',{method:'POST',body:JSON.stringify({docId:docId,remove:qaId})});
+    if(S.libraryDocId!==docId)return;
+    S.libraryQaHistory=S.libraryQaHistory.filter(function(t){return t.id!==qaId;});
+    renderLibQaHistory();
+  }catch(e){toast('删除失败：'+e.message);}
+}
 /* 从问答出处跳到文献里的对应段落。 */
 function libJumpTo(docId,blockId){
-  /* 窄屏放不下侧栏：先收起面板让出正文，对话记录保留。 */
-  if(window.innerWidth<900)closeLibQa();
   function jump(){
     var el=$('#libBlocks [data-block="'+blockId+'"]');
     if(!el)return;
@@ -4263,7 +4290,7 @@ function bindLibrary(){
     else if(e.key==='Escape'){e.preventDefault();if(newBox)newBox.hidden=true;if(folderSel)folderSel.value='';}
   };
   var qaSend=$('#libQaSend');if(qaSend)qaSend.onclick=sendLibQa;
-  var qaClose=$('#libQaClose');if(qaClose)qaClose.onclick=closeLibQa;
+  $$('#libMarksPanel .lib-tab').forEach(function(b){b.onclick=function(){libShowTab(b.getAttribute('data-lib-tab'));};});
   var qaInput=$('#libQaInput');
   if(qaInput)qaInput.onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendLibQa();}};
   var lr=$('#libReader');
@@ -4371,6 +4398,8 @@ function bindLibrary(){
   var qaHistory=$('#libQaHistory');
   if(qaHistory){
     qaHistory.addEventListener('click',function(e){
+      var del=e.target.closest&&e.target.closest('[data-qa-del]');
+      if(del){removeLibQa(del.getAttribute('data-qa-del'));return;}
       var cite=e.target.closest&&e.target.closest('[data-blockjump]');
       if(cite){libJumpTo(S.libraryDocId,cite.getAttribute('data-blockjump'));return;}
       var jump=e.target.closest&&e.target.closest('[data-lib-jump]');

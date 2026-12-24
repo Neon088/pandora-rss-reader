@@ -646,8 +646,20 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
         <div class="lib-blocks" id="libBlocks"><div class="lib-empty">从左侧文献库选择一篇文献开始阅读</div></div>
         <div class="resizer lib-marks-resizer" id="libMarksResizer" title="拖动调整划线栏宽度，双击复位"></div>
         <aside class="lib-marks-panel" id="libMarksPanel" aria-label="本书划线">
-          <div class="lib-marks-head"><strong>我的划线</strong><span id="libHighlightCount">0</span></div>
+          <div class="lib-marks-head lib-tabs" role="tablist">
+            <button type="button" role="tab" class="lib-tab active" data-lib-tab="marks" aria-selected="true">我的划线 <span id="libHighlightCount">0</span></button>
+            <button type="button" role="tab" class="lib-tab" data-lib-tab="qa" aria-selected="false">我的提问 <span id="libQaCount">0</span></button>
+          </div>
           <div class="lib-highlight-list" id="libHighlightList"><div class="lib-marks-empty">还没有划线</div></div>
+          <div class="lib-qa-pane" id="libQaPane" hidden>
+            <div id="libQaHistory"></div>
+            <div class="err" id="libQaErr"></div>
+            <div class="lib-qa-form">
+              <textarea id="libQaInput" rows="2" placeholder="问这篇文献，回车发送"></textarea>
+              <button class="btn primary" id="libQaSend" type="button">提问</button>
+            </div>
+            <label class="lib-qa-all"><input type="checkbox" id="libQaLibrary">跨整个文献库提问</label>
+          </div>
         </aside>
       </div>
     </div>
@@ -854,26 +866,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
     <div class="foot">
       <button class="btn" id="libImportCancel" type="button">取消</button>
       <button class="btn primary" id="libImportGo" type="button">导入</button>
-    </div>
-  </div>
-</div>
-
-<!-- 文献库 AI 问答弹窗 -->
-<div class="modal-mask" id="libQaModal">
-  <div class="modal" style="width:min(720px,100%)">
-    <h3 id="libQaTitle">问 AI</h3>
-    <p class="hint" id="libQaHint">回答只依据文献内容，并标注出处段落。</p>
-    <div id="libQaHistory" style="max-height:46vh;overflow:auto;margin-bottom:10px"></div>
-    <div class="lib-qa-form">
-      <input id="libQaInput" placeholder="就这篇文献提问，或问整个文献库…">
-      <button class="btn primary" id="libQaSend" type="button">提问</button>
-    </div>
-    <label style="display:flex;align-items:center;gap:6px;margin-top:10px">
-      <input type="checkbox" id="libQaLibrary" style="width:auto">跨整个文献库提问
-    </label>
-    <div class="err" id="libQaErr"></div>
-    <div class="foot">
-      <button class="btn" id="libQaClose" type="button">关闭</button>
     </div>
   </div>
 </div>

@@ -457,14 +457,6 @@
 .lib-move-item.current{color:var(--muted)}
 .lib-move-hint{padding:6px 8px;color:var(--faint);font-size:11px}
 
-/* 文献问答靠右停靠：不加遮罩，正文让出位置，点引用时能直接看到原文。 */
-@media (min-width:900px){
-  #libQaModal.show{background:transparent;pointer-events:none;justify-content:flex-end;align-items:stretch;padding:8px}
-  #libQaModal .modal{pointer-events:auto;width:380px!important;display:flex;flex-direction:column;overflow:auto}
-  #libQaModal #libQaHistory{flex:1;min-height:120px;max-height:none!important}
-  body.qa-docked .lib-reader{padding-right:404px}
-  body.qa-docked .lib-reading-layout>:not(.lib-blocks){display:none}
-}
 
 .lib-toc-item.active{background:var(--chip);box-shadow:inset 3px 0 0 var(--accent);color:var(--accent-text);font-weight:600}
 
@@ -479,4 +471,21 @@
 @media (min-width:601px){
   /* 窗口变窄时，拖宽过的划线栏也不能把正文挤没。 */
   .lib-reading-layout .lib-marks-panel{max-width:55%;min-width:150px}
+}
+
+/* 划线栏的两个标签页 */
+.lib-reading-layout .lib-marks-panel{display:flex;flex-direction:column;overflow:hidden}
+.lib-reading-layout .lib-marks-panel.qa{flex-basis:360px;width:360px}
+.lib-marks-head.lib-tabs{position:static;justify-content:flex-start;gap:4px;padding:6px 8px}
+.lib-tab{border:0;border-radius:6px;background:transparent;color:var(--muted);font:inherit;font-weight:600;padding:5px 8px;cursor:pointer}
+.lib-tab.active{background:var(--chip);color:var(--text)}
+.lib-highlight-list{flex:1;min-height:0;overflow:auto}
+.lib-qa-pane{flex:1;min-height:0;display:flex;flex-direction:column;padding:8px 10px 10px}
+.lib-qa-pane[hidden],.lib-highlight-list[hidden]{display:none}
+#libQaHistory{flex:1;min-height:80px;overflow:auto}
+.lib-qa-pane textarea{flex:1;min-width:0;resize:none;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text);font:inherit;font-size:12px;padding:7px 9px}
+.lib-qa-all{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11px;color:var(--muted)}
+.lib-qa-q .lib-highlight-delete{float:right}
+@media (max-width:600px){
+  .lib-reading-layout .lib-marks-panel.qa{width:100%!important;max-height:70vh;height:70vh}
 }
