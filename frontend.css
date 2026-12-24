@@ -509,8 +509,18 @@
 .sidebar .side-item,.sidebar .src-item,.sidebar .lib-doc-item,.sidebar .folder-item{font-size:calc(var(--list-font-size,13px) - .5px);font-weight:400;color:var(--muted);letter-spacing:.01em}
 .sidebar .folder-item{font-weight:600}
 .sidebar .side-item.active,.sidebar .src-item.active,.sidebar .lib-doc-item.active{color:var(--accent-text);font-weight:600}
-.sidebar .folder-item.drop-before{box-shadow:inset 0 2px 0 var(--accent)}
-.sidebar .folder-item.drop-after{box-shadow:inset 0 -2px 0 var(--accent)}
+/* 拖动时的插入线：文件夹用浮动线，订阅源画在目标行的上沿或下沿。 */
+.drop-line,.src-item.drop-before::before,.src-item.drop-after::after{content:'';height:3px;border-radius:2px;background:var(--accent);pointer-events:none}
+.drop-line{position:fixed;z-index:50}
+.drop-line::before,.src-item.drop-before::after,.src-item.drop-after::before{content:'';position:absolute;left:-2px;width:5px;height:5px;border:2px solid var(--accent);border-radius:50%;background:var(--bg)}
+.drop-line::before{top:-3px}
+.src-item{position:relative}
+.sidebar .src-item.drop-before,.sidebar .src-item.drop-after{box-shadow:none}
+.src-item.drop-before::before,.src-item.drop-after::after{position:absolute;left:4px;right:4px}
+.src-item.drop-before::before{top:-2px}
+.src-item.drop-before::after{top:-5px}
+.src-item.drop-after::after{bottom:-2px}
+.src-item.drop-after::before{bottom:-5px}
 .sidebar .folder-item.dragging{opacity:.4}
 .listcol .rt{font-size:calc(var(--list-font-size,13px) + .5px);color:var(--text)}
 .listcol .row:not(.unread) .rt{color:var(--muted)}

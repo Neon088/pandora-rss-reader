@@ -773,15 +773,26 @@ function bindNavDragAndDrop(nav){
   });
   nav._makeDraggable=function(){$$('#sourceNav .src-item').forEach(function(el){el.draggable=true;});};
 }
-/* 文件夹排序：订阅源和文献分组共用。拖到另一个文件夹上半部分排在它前面，下半部分排在后面。 */
+/* 文件夹排序：订阅源和文献分组共用。拖动时用一条插入线标出松手后的落点。 */
 function bindFolderDrag(nav,opt){
-  var dragId=null,attr=opt.attr||'data-folder';
-  function clear(){Array.prototype.forEach.call(nav.querySelectorAll('.folder-item'),function(el){el.classList.remove('dragging','drop-before','drop-after');});}
-  function hit(e){
-    var el=e.target.closest&&e.target.closest('.folder-item');
-    if(!el||!nav.contains(el)||el.getAttribute(attr)===dragId)return null;
-    var r=el.getBoundingClientRect();
-    return {el:el,id:el.getAttribute(attr),before:e.clientY-r.top<r.height/2};
+  var dragId=null,line=null,attr=opt.attr||'data-folder';
+  function clear(){
+    if(line){line.remove();line=null;}
+    Array.prototype.forEach.call(nav.querySelectorAll('.folder-item'),function(el){el.classList.remove('dragging');});
+  }
+  /* 每个文件夹连同展开的内容算一整块；指针过了某块的中线，就排到它后面。 */
+  function slot(y){
+    var blocks=Array.prototype.filter.call(nav.querySelectorAll('.folder-item'),function(el){return el.getAttribute(attr)!==dragId;})
+      .map(function(el){
+        var top=el.getBoundingClientRect(),kids=el.nextElementSibling;
+        var bottom=top.bottom;
+        if(kids&&kids.classList.contains('folder-children')&&!kids.classList.contains('collapsed'))bottom=kids.getBoundingClientRect().bottom;
+        return {id:el.getAttribute(attr),top:top.top,bottom:bottom,left:top.left,width:top.width};
+      });
+    if(!blocks.length)return null;
+    var at=blocks.filter(function(k){return y>(k.top+k.bottom)/2;}).length;
+    var ref=at<blocks.length?blocks[at]:blocks[blocks.length-1];
+    return {at:at,y:at<blocks.length?ref.top-1:ref.bottom+1,left:ref.left,width:ref.width};
   }
   nav.addEventListener('dragstart',function(e){
     var el=e.target.closest&&e.target.closest('.folder-item');
@@ -792,18 +803,22 @@ function bindFolderDrag(nav,opt){
   nav.addEventListener('dragend',function(){dragId=null;clear();});
   nav.addEventListener('dragover',function(e){
     if(!dragId)return;
-    e.stopPropagation();clear();
-    var t=hit(e);if(!t)return;
-    e.preventDefault();t.el.classList.add(t.before?'drop-before':'drop-after');
+    e.stopPropagation();
+    var t=slot(e.clientY);if(!t)return;
+    e.preventDefault();
+    if(!line){line=document.createElement('div');line.className='drop-line';document.body.appendChild(line);}
+    line.style.top=(t.y-1)+'px';line.style.left=t.left+'px';line.style.width=t.width+'px';
+  });
+  nav.addEventListener('dragleave',function(e){
+    if(line&&!nav.contains(e.relatedTarget)){line.remove();line=null;}
   });
   nav.addEventListener('drop',function(e){
     if(!dragId)return;
     e.preventDefault();e.stopPropagation();
-    var t=hit(e),id=dragId;dragId=null;clear();
+    var t=slot(e.clientY),id=dragId;dragId=null;clear();
     if(!t)return;
     var list=opt.get(),ids=list.map(function(f){return f.id;}).filter(function(x){return x!==id;});
-    var at=ids.indexOf(t.id);if(at<0)return;
-    ids.splice(t.before?at:at+1,0,id);
+    ids.splice(t.at,0,id);
     opt.set(ids.map(function(x){return list.filter(function(f){return f.id===x;})[0];}).filter(Boolean));
     opt.render();
     api(opt.url,{method:'PUT',body:JSON.stringify({ids:ids})}).catch(function(err){toast('排序保存失败：'+err.message);});
