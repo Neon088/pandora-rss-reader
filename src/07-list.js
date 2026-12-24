@@ -109,7 +109,7 @@ function sourceRowHTML(s){
 }
 function folderRowHTML(f,count){
   var open=folderIsOpen(f.id);
-  return '<div class="folder-item'+(open?' open':'')+'" data-folder="'+esc(f.id)+'" title="单击折叠/展开，双击重命名">'+
+  return '<div draggable="true" class="folder-item'+(open?' open':'')+'" data-folder="'+esc(f.id)+'" title="单击折叠/展开，双击重命名">'+
     '<span class="folder-caret">▶</span><span class="folder-icon">📁</span>'+
     '<span class="folder-name">'+esc(f.name)+'</span><span class="folder-count">'+count+'</span>'+
     '<span class="folder-del" data-folder-del="'+esc(f.id)+'" title="删除文件夹（源保留）">×</span></div>';
@@ -154,6 +154,7 @@ function renderNav(){
       if(folder){e.preventDefault();renameFolderInline(folder.getAttribute('data-folder'));}
     });
     bindNavDragAndDrop(nav);
+    bindFolderDrag(nav,{url:'/api/folders/order',get:function(){return S.folders;},set:function(v){S.folders=v;},render:function(){save();renderNav();}});
   }
   if(nav._makeDraggable)nav._makeDraggable();
 }
@@ -262,6 +263,42 @@ function bindNavDragAndDrop(nav){
   });
   nav._makeDraggable=function(){$$('#sourceNav .src-item').forEach(function(el){el.draggable=true;});};
 }
+/* 文件夹排序：订阅源和文献分组共用。拖到另一个文件夹上半部分排在它前面，下半部分排在后面。 */
+function bindFolderDrag(nav,opt){
+  var dragId=null,attr=opt.attr||'data-folder';
+  function clear(){Array.prototype.forEach.call(nav.querySelectorAll('.folder-item'),function(el){el.classList.remove('dragging','drop-before','drop-after');});}
+  function hit(e){
+    var el=e.target.closest&&e.target.closest('.folder-item');
+    if(!el||!nav.contains(el)||el.getAttribute(attr)===dragId)return null;
+    var r=el.getBoundingClientRect();
+    return {el:el,id:el.getAttribute(attr),before:e.clientY-r.top<r.height/2};
+  }
+  nav.addEventListener('dragstart',function(e){
+    var el=e.target.closest&&e.target.closest('.folder-item');
+    if(!el)return;
+    dragId=el.getAttribute(attr);el.classList.add('dragging');
+    try{e.dataTransfer.setData('text/plain','folder:'+dragId);e.dataTransfer.effectAllowed='move';}catch(err){}
+  });
+  nav.addEventListener('dragend',function(){dragId=null;clear();});
+  nav.addEventListener('dragover',function(e){
+    if(!dragId)return;
+    e.stopPropagation();clear();
+    var t=hit(e);if(!t)return;
+    e.preventDefault();t.el.classList.add(t.before?'drop-before':'drop-after');
+  });
+  nav.addEventListener('drop',function(e){
+    if(!dragId)return;
+    e.preventDefault();e.stopPropagation();
+    var t=hit(e),id=dragId;dragId=null;clear();
+    if(!t)return;
+    var list=opt.get(),ids=list.map(function(f){return f.id;}).filter(function(x){return x!==id;});
+    var at=ids.indexOf(t.id);if(at<0)return;
+    ids.splice(t.before?at:at+1,0,id);
+    opt.set(ids.map(function(x){return list.filter(function(f){return f.id===x;})[0];}).filter(Boolean));
+    opt.render();
+    api(opt.url,{method:'PUT',body:JSON.stringify({ids:ids})}).catch(function(err){toast('排序保存失败：'+err.message);});
+  });
+}
 /* Folder management: create / inline rename / delete (sources are kept, moved to top level). */
 async function loadFolders(){
   try{var r=await api('/api/folders');S.folders=r.folders||[];}catch(e){S.folders=[];}
@@ -285,12 +322,12 @@ function renameFolderInline(id){
   if(!item||!nameEl||!folder||item.querySelector('.folder-rename-input'))return;
   var input=document.createElement('input');
   input.className='folder-rename-input';input.type='text';input.value=folder.name;input.maxLength=60;
-  nameEl.replaceWith(input);input.focus();input.select();
+  nameEl.replaceWith(input);item.draggable=false;input.focus();input.select();
   var done=false;
   function finish(commit){
     if(done)return;done=true;
     var name=(input.value||'').trim();
-    input.replaceWith(nameEl);
+    input.replaceWith(nameEl);item.draggable=true;
     if(!commit||!name||name===folder.name)return;
     api('/api/folders',{method:'PUT',body:JSON.stringify({id:id,name:name})}).then(function(r){
       var i=S.folders.findIndex(function(f){return f.id===id;});if(i>=0)S.folders[i]=r.folder;
