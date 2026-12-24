@@ -18,6 +18,7 @@ async function delSource(id){
   try{
     await api('/api/sources/'+encodeURIComponent(id),{method:'DELETE'});
     S.sources=S.sources.filter(function(x){return x.id!==id;});
+    await loadFolders();
     if(S.activeId===id)S.activeId=S.sources[0]?S.sources[0].id:null;
     S.feed='all';S.idx=0;
     var activeSource=curSrc();setChannelName(activeSource?activeSource.name:'订阅源');

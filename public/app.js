@@ -632,9 +632,9 @@ function renderNav(){
   /* Top-level sources first (those without a folderId, or whose folder no longer exists). */
   var folderIds={};folders.forEach(function(f){folderIds[f.id]=1;});
   var top=S.sources.filter(function(s){return !s.folderId||!folderIds[s.folderId];});
-  if(top.length)html+=top.map(sourceRowHTML).join('');
-  /* Then each folder with its children. */
-  folders.forEach(function(f){
+  mixedOrder(top,folders).forEach(function(entry){
+    if(!entry.folder){html+=sourceRowHTML(entry.item);return;}
+    var f=entry.folder;
     var kids=S.sources.filter(function(s){return s.folderId===f.id;});
     html+=folderRowHTML(f,kids.length);
     html+='<div class="folder-children'+(folderIsOpen(f.id)?'':' collapsed')+'" data-folder-children="'+esc(f.id)+'">'+kids.map(sourceRowHTML).join('')+'</div>';
@@ -664,7 +664,7 @@ function renderNav(){
       if(folder){e.preventDefault();renameFolderInline(folder.getAttribute('data-folder'));}
     });
     bindNavDragAndDrop(nav);
-    bindFolderDrag(nav,{url:'/api/folders/order',get:function(){return S.folders;},set:function(v){S.folders=v;},render:function(){save();renderNav();}});
+    bindFolderDrag(nav,{url:'/api/folders/order',items:topSources,get:function(){return S.folders;},set:function(v){S.folders=v;},render:function(){save();renderNav();}});
   }
   if(nav._makeDraggable)nav._makeDraggable();
 }
@@ -679,6 +679,7 @@ function applySourceUpdate(updated){
   var merged=Object.assign({},S.sources[i],updated);
   merged.folderId=updated.folderId||'';
   S.sources[i]=merged;
+  loadFolders().then(renderNav);
 }
 /* Drag & drop: reorder within a level, move a source into a folder, or back to the top level.
    The listeners sit on the whole sidebar (not just the source list) so that dropping a source on
@@ -755,6 +756,15 @@ function bindNavDragAndDrop(nav){
     var rect=item.getBoundingClientRect();
     var before=(e.clientY-rect.top)<rect.height/2;
     var targetFolder=target.folderId||'';
+    if(!targetFolder){
+      var order=mixedOrder(topSources().filter(function(x){return x.id!==dragSrcId;}),S.folders||[]);
+      var at=order.map(function(x){return x.item&&x.item.id;}).indexOf(targetId);
+      if(at>=0){
+        order.splice(before?at:at+1,0,{item:src});
+        S.folders=anchorFolders(order);
+        if(S.folders.length)saveFolderOrder('/api/folders/order',S.folders);
+      }
+    }
     var ids=S.sources.map(function(s){return s.id;}).filter(function(id){return id!==dragSrcId;});
     var idx=ids.indexOf(targetId);
     if(idx<0){dragSrcId=null;return;}
@@ -773,22 +783,48 @@ function bindNavDragAndDrop(nav){
   });
   nav._makeDraggable=function(){$$('#sourceNav .src-item').forEach(function(el){el.draggable=true;});};
 }
-/* 文件夹排序：订阅源和文献分组共用。拖动时用一条插入线标出松手后的落点。 */
+/* 顶层顺序：条目和文件夹混排。文件夹的 before 是它后面那个顶层条目的 id，没有则排在末尾。 */
+function mixedOrder(items,folders){
+  var known={},out=[];
+  items.forEach(function(i){known[i.id]=1;});
+  items.forEach(function(i){
+    folders.forEach(function(f){if(f.before===i.id)out.push({folder:f});});
+    out.push({item:i});
+  });
+  folders.forEach(function(f){if(!f.before||!known[f.before])out.push({folder:f});});
+  return out;
+}
+/* 由混排结果反推每个文件夹的 before，返回按新顺序排列的文件夹。 */
+function anchorFolders(order){
+  var next='',out=[];
+  for(var i=order.length-1;i>=0;i--){
+    if(order[i].item)next=order[i].item.id;
+    else{order[i].folder.before=next;out.unshift(order[i].folder);}
+  }
+  return out;
+}
+function saveFolderOrder(url,folders){
+  var before={};folders.forEach(function(f){before[f.id]=f.before||'';});
+  api(url,{method:'PUT',body:JSON.stringify({ids:folders.map(function(f){return f.id;}),before:before})}).catch(function(err){toast('排序保存失败：'+err.message);});
+}
+/* 文件夹拖拽：订阅源和文献分组共用。可放在任意顶层条目或文件夹之间，插入线标出落点。 */
 function bindFolderDrag(nav,opt){
   var dragId=null,line=null,attr=opt.attr||'data-folder';
   function clear(){
     if(line){line.remove();line=null;}
     Array.prototype.forEach.call(nav.querySelectorAll('.folder-item'),function(el){el.classList.remove('dragging');});
   }
-  /* 每个文件夹连同展开的内容算一整块；指针过了某块的中线，就排到它后面。 */
+  /* 顶层的每一行（文件夹连同展开的内容）是一块；指针过了某块的中线，就排到它后面。 */
   function slot(y){
-    var blocks=Array.prototype.filter.call(nav.querySelectorAll('.folder-item'),function(el){return el.getAttribute(attr)!==dragId;})
-      .map(function(el){
-        var top=el.getBoundingClientRect(),kids=el.nextElementSibling;
-        var bottom=top.bottom;
-        if(kids&&kids.classList.contains('folder-children')&&!kids.classList.contains('collapsed'))bottom=kids.getBoundingClientRect().bottom;
-        return {id:el.getAttribute(attr),top:top.top,bottom:bottom,left:top.left,width:top.width};
-      });
+    var blocks=[];
+    Array.prototype.forEach.call(nav.children,function(el){
+      if(el.classList.contains('folder-children'))return;
+      var isFolder=el.classList.contains('folder-item');
+      if(isFolder&&el.getAttribute(attr)===dragId)return;
+      var r=el.getBoundingClientRect(),bottom=r.bottom,kids=el.nextElementSibling;
+      if(isFolder&&kids&&kids.classList.contains('folder-children')&&!kids.classList.contains('collapsed'))bottom=kids.getBoundingClientRect().bottom;
+      blocks.push({top:r.top,bottom:bottom,left:r.left,width:r.width});
+    });
     if(!blocks.length)return null;
     var at=blocks.filter(function(k){return y>(k.top+k.bottom)/2;}).length;
     var ref=at<blocks.length?blocks[at]:blocks[blocks.length-1];
@@ -817,12 +853,19 @@ function bindFolderDrag(nav,opt){
     e.preventDefault();e.stopPropagation();
     var t=slot(e.clientY),id=dragId;dragId=null;clear();
     if(!t)return;
-    var list=opt.get(),ids=list.map(function(f){return f.id;}).filter(function(x){return x!==id;});
-    ids.splice(t.at,0,id);
-    opt.set(ids.map(function(x){return list.filter(function(f){return f.id===x;})[0];}).filter(Boolean));
-    opt.render();
-    api(opt.url,{method:'PUT',body:JSON.stringify({ids:ids})}).catch(function(err){toast('排序保存失败：'+err.message);});
+    var order=mixedOrder(opt.items(),opt.get());
+    var moved=order.filter(function(x){return x.folder&&x.folder.id===id;})[0];
+    if(!moved)return;
+    order.splice(order.indexOf(moved),1);
+    order.splice(t.at,0,moved);
+    var folders=anchorFolders(order);
+    opt.set(folders);opt.render();
+    saveFolderOrder(opt.url,folders);
   });
+}
+function topSources(){
+  var ids={};(S.folders||[]).forEach(function(f){ids[f.id]=1;});
+  return S.sources.filter(function(s){return !s.folderId||!ids[s.folderId];});
 }
 /* Folder management: create / inline rename / delete (sources are kept, moved to top level). */
 async function loadFolders(){
@@ -2042,6 +2085,7 @@ async function delSource(id){
   try{
     await api('/api/sources/'+encodeURIComponent(id),{method:'DELETE'});
     S.sources=S.sources.filter(function(x){return x.id!==id;});
+    await loadFolders();
     if(S.activeId===id)S.activeId=S.sources[0]?S.sources[0].id:null;
     S.feed='all';S.idx=0;
     var activeSource=curSrc();setChannelName(activeSource?activeSource.name:'订阅源');
@@ -3126,8 +3170,10 @@ function renderLibraryList(){
   var folderIds={};folders.forEach(function(f){folderIds[f.id]=1;});
   /* 顺序与订阅源一致：顶层条目在前，然后每个分组及其中的文献。 */
   var top=docs.filter(function(d){return !d.folderId||!folderIds[d.folderId];});
-  var html=top.map(libDocRowHTML).join('');
-  folders.forEach(function(f){
+  var html='';
+  mixedOrder(top,folders).forEach(function(entry){
+    if(!entry.folder){html+=libDocRowHTML(entry.item);return;}
+    var f=entry.folder;
     var kids=docs.filter(function(d){return d.folderId===f.id;});
     html+=libFolderRowHTML(f,kids.length);
     html+='<div class="folder-children'+(folderIsOpen(f.id)?'':' collapsed')+'" data-lib-folder-children="'+esc(f.id)+'">'+kids.map(libDocRowHTML).join('')+'</div>';
@@ -3164,7 +3210,7 @@ function bindLibNavEvents(nav){
     if(folder){e.preventDefault();renameLibFolderInline(folder.getAttribute('data-lib-folder'));}
   });
   bindLibNavDragAndDrop(nav);
-  bindFolderDrag(nav,{attr:'data-lib-folder',url:'/api/library/folders/order',get:function(){return S.libraryFolders;},set:function(v){S.libraryFolders=v;},render:function(){renderLibraryList();syncLibImportFolderOptions();}});
+  bindFolderDrag(nav,{attr:'data-lib-folder',items:function(){var ids={};(S.libraryFolders||[]).forEach(function(f){ids[f.id]=1;});return S.libraryDocs.filter(function(d){return !d.folderId||!ids[d.folderId];});},url:'/api/library/folders/order',get:function(){return S.libraryFolders;},set:function(v){S.libraryFolders=v;},render:function(){renderLibraryList();syncLibImportFolderOptions();}});
 }
 /* 拖拽归组：拖到分组上 = 移入该分组；拖到某篇文献上 = 和它同组；拖到文献树空白处 = 移到顶层。
    只在 #libraryNav 范围内响应，不拦截订阅源那边的拖放。 */
@@ -3269,6 +3315,7 @@ async function moveLibDoc(docId,folderId){
       merged.folderId=(r.doc&&r.doc.folderId)||'';
       S.libraryDocs[i]=merged;
     }
+    await loadLibraryFolders();
     renderLibraryList();
     toast(folderId?'已移入「'+libFolderName(folderId)+'」':'已移到顶层');
   }catch(e){toast('移动失败：'+e.message);}

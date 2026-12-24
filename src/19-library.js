@@ -92,8 +92,10 @@ function renderLibraryList(){
   var folderIds={};folders.forEach(function(f){folderIds[f.id]=1;});
   /* 顺序与订阅源一致：顶层条目在前，然后每个分组及其中的文献。 */
   var top=docs.filter(function(d){return !d.folderId||!folderIds[d.folderId];});
-  var html=top.map(libDocRowHTML).join('');
-  folders.forEach(function(f){
+  var html='';
+  mixedOrder(top,folders).forEach(function(entry){
+    if(!entry.folder){html+=libDocRowHTML(entry.item);return;}
+    var f=entry.folder;
     var kids=docs.filter(function(d){return d.folderId===f.id;});
     html+=libFolderRowHTML(f,kids.length);
     html+='<div class="folder-children'+(folderIsOpen(f.id)?'':' collapsed')+'" data-lib-folder-children="'+esc(f.id)+'">'+kids.map(libDocRowHTML).join('')+'</div>';
@@ -130,7 +132,7 @@ function bindLibNavEvents(nav){
     if(folder){e.preventDefault();renameLibFolderInline(folder.getAttribute('data-lib-folder'));}
   });
   bindLibNavDragAndDrop(nav);
-  bindFolderDrag(nav,{attr:'data-lib-folder',url:'/api/library/folders/order',get:function(){return S.libraryFolders;},set:function(v){S.libraryFolders=v;},render:function(){renderLibraryList();syncLibImportFolderOptions();}});
+  bindFolderDrag(nav,{attr:'data-lib-folder',items:function(){var ids={};(S.libraryFolders||[]).forEach(function(f){ids[f.id]=1;});return S.libraryDocs.filter(function(d){return !d.folderId||!ids[d.folderId];});},url:'/api/library/folders/order',get:function(){return S.libraryFolders;},set:function(v){S.libraryFolders=v;},render:function(){renderLibraryList();syncLibImportFolderOptions();}});
 }
 /* 拖拽归组：拖到分组上 = 移入该分组；拖到某篇文献上 = 和它同组；拖到文献树空白处 = 移到顶层。
    只在 #libraryNav 范围内响应，不拦截订阅源那边的拖放。 */
@@ -235,6 +237,7 @@ async function moveLibDoc(docId,folderId){
       merged.folderId=(r.doc&&r.doc.folderId)||'';
       S.libraryDocs[i]=merged;
     }
+    await loadLibraryFolders();
     renderLibraryList();
     toast(folderId?'已移入「'+libFolderName(folderId)+'」':'已移到顶层');
   }catch(e){toast('移动失败：'+e.message);}
