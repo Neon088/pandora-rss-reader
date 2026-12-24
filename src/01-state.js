@@ -7,7 +7,7 @@ function save(){try{
   if(S.activeId)store.setItem('rr_active',S.activeId);
 }catch(e){}}
 function toast(msg){var t=$('#toast');if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('show');},1800);}
-function setHealth(ok,txt){var b=$('#updated');if(!b)return;b.classList.toggle('off',!ok);var s=b.querySelector('span');if(s)s.textContent=txt;}
+function setHealth(ok,txt){var b=$('#updated');if(!b)return;b.title=txt;b.classList.toggle('off',!ok);var s=b.querySelector('span');if(s)s.textContent=txt;}
 /* The top-bar source pill was removed (the sidebar lists the sources instead), so
    #channelName no longer exists in the DOM. Writing to it threw
    "Cannot set properties of null (setting 'textContent')" and aborted boot(),

@@ -139,3 +139,17 @@ test('questions are stored with the document and can be deleted', async () => {
   assert.equal(library.removeQa(doc.id, item.id), true);
   assert.deepEqual(library.getDoc(doc.id).qa, []);
 });
+
+test('a library folder keeps its place between documents when the next one is deleted', async () => {
+  const { library } = make();
+  const add = async (text) => (await library.importDocument({ kind: 'web', title: text, blocks: [{ type: 'p', text }] })).doc.id;
+  await add('one'); await add('two'); await add('three');
+  const ids = library.listDocs().map((d) => d.id);
+  const folder = library.addFolder({ name: 'g' });
+  library.reorderFolders([folder.id], { [folder.id]: ids[1] });
+  assert.equal(library.listFolders()[0].before, ids[1]);
+  library.removeDoc(ids[1]);
+  assert.equal(library.listFolders()[0].before, ids[2]);
+  library.removeDoc(ids[2]);
+  assert.equal(library.listFolders()[0].before, undefined);
+});

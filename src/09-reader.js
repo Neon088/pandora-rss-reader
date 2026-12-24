@@ -61,7 +61,7 @@ function updateTools(it,label,isSingle){
       }else{
         /* Standalone mode: the backend calls the configured OpenAI-compatible model. */
         push.title='用「设置 → AI 总结」里配置的模型生成摘要，显示在正文上方';
-        push.onclick=function(){runStandaloneSummary();};
+        push.onclick=function(){apSummarize();};
       }
     }
     if(translate)translate.onclick=translateCurrentArticle;

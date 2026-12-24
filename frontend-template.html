@@ -36,7 +36,7 @@
 .src-item:hover{background:var(--chip)}
 .src-item.active{background:var(--chip);color:var(--text);font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
 .src-ic{width:17px;height:17px;flex:0 0 17px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff}
-.src-del{margin-left:auto;opacity:0;font-size:14px;line-height:1;padding:2px 4px;border-radius:4px}
+.src-del{margin-left:auto;opacity:0;font-size:14px;line-height:1;border-radius:6px}
 .src-item:hover .src-del{opacity:.6}
 .src-del:hover{opacity:1!important;background:var(--danger-soft);color:var(--danger)}
 .src-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -388,8 +388,6 @@ html.focus-full .reader-inner{max-width:min(var(--measure),1100px)}
 .topbar{height:48px;flex-basis:48px;padding:0 12px;gap:8px}
 .topbar .icon-btn{width:32px;height:32px;font-size:18px}
 #markAllReadBtn{white-space:nowrap;font-size:12px;padding:6px 9px}
-#aiChatBtn{white-space:nowrap;font-size:12px;padding:6px 12px;border-radius:9999px;border-color:var(--accent);color:var(--on-accent);background:var(--accent);font-weight:600}
-#aiChatBtn:hover,#aiChatBtn.on{border-color:var(--accent-hover);color:#fff;background:var(--accent-hover)}
 #pushToAiBtn{font-weight:500}
 #backToListBtn{display:none;flex:0 0 auto}
 @media(max-width:900px){
@@ -413,7 +411,6 @@ html.focus-full .reader-inner{max-width:min(var(--measure),1100px)}
   .search-wrap{flex:1 1 auto;margin-left:0}
   .search-wrap .top-search{display:flex;flex:1 1 auto;width:auto;max-width:none;min-width:32px;padding:0 7px}
   .top-search .k,.badge{display:none}
-  #aiChatBtn{font-size:10px;padding:5px 6px;white-space:nowrap}
   .brand span:last-child{display:none}
   .topbar{gap:3px;padding:0 6px}
   #markAllReadBtn{width:32px;overflow:hidden;padding:0;font-size:0}
@@ -425,7 +422,6 @@ html.focus-full .reader-inner{max-width:min(var(--measure),1100px)}
   .topbar .icon-btn{width:28px;flex:0 0 28px}
   .top-search{min-width:20px}
   #markAllReadBtn{width:26px;flex:0 0 26px}
-  #aiChatBtn{font-size:9px;padding:4px 5px;letter-spacing:-.3px}
   .reader-tools .btn{padding:0 8px;font-size:11px}
 }
 /* Left-panel (sidebar + list) font scaling: driven by --list-font-size, default 13px.
@@ -519,7 +515,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
       <button class="top-action" id="themeBtn" type="button" title="切换浅色与深色主题" aria-label="切换浅色与深色主题"><span class="action-icon">◐</span><span class="top-action-label">主题</span></button>
       <button class="top-action" id="settingsBtn" type="button" title="设置" aria-label="设置"><span class="action-icon">⚙</span><span class="top-action-label">设置</span></button>
     </div>
-    <button class="btn ai-chat-btn" id="aiChatBtn" type="button" title="打开 DSH 对话；当前选中的文章会提供给 AI，可直接请 AI 总结或讨论">打开 AI 对话</button>
     <span class="badge health" id="updated"><i></i><span>连接中…</span></span>
   </div>
 
@@ -540,6 +535,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
       <div class="side-item" data-feed="recommended"><span class="ic">✦</span>推荐<span class="cnt" id="cntReco">0</span></div>
       <div class="side-item" data-feed="starred"><span class="ic">⭐</span>收藏<span class="cnt" id="cntStar">0</span></div>
       <div class="side-item" data-feed="unread"><span class="ic">◉</span>未读<span class="cnt" id="cntUnread">0</span></div>
+      <div class="side-item" data-feed="archive"><span class="ic">🕘</span>历史</div>
       <div class="side-title">订阅源 <span class="side-title-actions"><span id="sideNewFolder" title="新建文件夹" aria-label="新建文件夹" role="button" tabindex="0"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 3.5h4.2l1.5 1.7h7.3v7.3h-13z"/><path d="M8 7.3v3.4M6.3 9h3.4"/></svg></span><button type="button" class="side-act" id="sideAdd" title="添加订阅源" aria-label="添加订阅源"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button></span></div>
       <div id="sourceNav"></div>
       <div class="side-title">文献库 <span class="cnt side-total" id="cntLibrary" title="文献总数">0</span><span class="side-title-actions"><span id="libNewFolder" title="新建文献分组" aria-label="新建文献分组" role="button" tabindex="0"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 3.5h4.2l1.5 1.7h7.3v7.3h-13z"/><path d="M8 7.3v3.4M6.3 9h3.4"/></svg></span><button type="button" class="side-act" id="libAdd" title="导入 PDF、电子书、arXiv 论文或网页链接" aria-label="导入文献"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button></span></div>
@@ -557,6 +553,11 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
           <button data-sort="title">标题</button>
         </span>
       </div>
+      <div id="archiveBar" hidden>
+        <div class="ar-dates"><input type="date" id="arFrom" aria-label="开始日期"> – <input type="date" id="arTo" aria-label="结束日期"></div>
+        <div><select id="arSource" aria-label="来源"></select></div>
+        <div><span id="arInfo"></span><button class="btn" id="arMore" type="button" hidden>加载更多</button><select id="arDays" aria-label="清理范围"><option value="180">180 天前</option><option value="90">90 天前</option><option value="30">30 天前</option><option value="365">一年前</option></select><button class="btn" id="arClean" type="button">清理</button></div>
+      </div>
       <div class="list" id="list"><div class="empty"><b>正在加载…</b>从后端读取订阅源</div></div>
     </div>
 
@@ -573,10 +574,13 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
           <button class="btn" id="toolTranslate" type="button" title="用所选引擎翻译当前正文">翻译正文</button>
           <button class="btn" id="toolOpenTranslation" type="button" title="查看当前文章已保存的译本；没有时会提示先翻译">打开已有译本</button>
           <span class="translation-status" id="translationStatus" role="status" aria-live="polite"><i></i><span>未译</span></span>
-          <div class="tools-spacer"></div>
+          <div class="tools-actions">
           <a class="btn primary" id="toolOpen" href="#" target="_blank" rel="noopener">打开原文 ↗</a>
           <button class="btn" id="toolStar">☆ 收藏</button>
           <button class="btn" id="pushToAiBtn" type="button" title="如对话未打开则先打开，再将总结指令和文章资料填入输入框；由你确认后发送">AI 总结</button>
+          <button class="btn" id="apToggle" type="button" title="划线、笔记和提问">标注</button>
+          <button class="btn ai-chat-btn" id="aiChatBtn" type="button" title="打开 DSH 对话；当前选中的文章会提供给 AI，可直接请 AI 总结或讨论">AI 对话</button>
+          </div>
         </div>
         <button class="btn" id="exitFocusBtn"><span class="lbl">退出专注</span> ✕</button>
         <button class="btn" id="outlineBtn" type="button" title="本期目录" aria-label="本期目录">目录</button>
@@ -591,6 +595,14 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
       <div class="reader-inner" id="readerInner"><div class="empty">选择左侧条目开始阅读</div></div>
     </div>
 
+    <div class="resizer" id="apResizer" title="拖动调整宽度，双击复位"></div>
+    <aside class="article-panel" id="articlePanel" aria-label="标注与 AI" hidden>
+      <div class="lib-marks-head lib-tabs"><button type="button" class="lib-tab" data-ap-tab="marks">标注</button><button type="button" class="lib-tab" data-ap-tab="qa">AI</button><button type="button" class="lib-highlight-delete" id="apClose" aria-label="关闭">×</button></div>
+      <div id="apBody"></div>
+      <div id="apNote"><div class="ap-quote" id="apNoteQuote"></div><textarea id="apNoteText" rows="3" placeholder="写笔记"></textarea><button class="btn" id="apSaveNote" type="button">保存笔记</button></div>
+      <div id="apAsk" hidden><button class="btn" id="apSummary" type="button">总结全文</button><textarea id="apQuestion" rows="3" placeholder="就这篇文章提问"></textarea><button class="btn primary" id="apSend" type="button">提问</button></div>
+    </aside>
+    <div class="ap-select" id="apSelect" hidden><button type="button" data-color="yellow" class="hl-yellow" aria-label="黄色划线"></button><button type="button" data-color="green" class="hl-green" aria-label="绿色划线"></button><button type="button" data-color="blue" class="hl-blue" aria-label="蓝色划线"></button><button type="button" data-color="pink" class="hl-pink" aria-label="粉色划线"></button><button type="button" class="btn" data-act="note">写笔记</button><button type="button" class="btn" data-act="ask">问 AI</button></div>
     <div class="resizer translation-resizer" id="translationResizer" title="拖动调整译文栏宽度，双击复位" hidden></div>
     <aside class="translation-panel" id="translationPanel" aria-label="AI 翻译对照" hidden>
       <div class="translation-head">

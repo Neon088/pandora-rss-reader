@@ -507,6 +507,7 @@ async function saveCfg(){
     var r=await api('/api/config',{method:'POST',body:JSON.stringify(body)});
     translationCacheClient.clear();
     var saved=r&&r.config;
+    if(saved&&saved.keysCleared)toast('接口地址换了主机，请重新填写 API Key：'+saved.keysCleared.join('、'));
     await loadCfg();
     if(upstreamProxy)$('#cfgUpstreamProxy').value=upstreamProxy;
     var preferredProvider=saved&&saved.translationProvider?saved.translationProvider:body.translationProvider;

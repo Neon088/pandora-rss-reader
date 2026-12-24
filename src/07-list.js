@@ -2,31 +2,8 @@
 function visible(){
   var a=(S.expanded?S.expandedItems:S.items).slice();
   if(S.feed==='starred')a=a.filter(function(x){return S.starred.has(keyOf(x));});
-  if(S.feed==='unread')a=a.filter(function(x){return !S.read.has(keyOf(x));});
-  if(S.feed==='recommended'){
-    /* Keep every article in the list (do NOT drop read/starred ones): marking an item read must not
-       reshuffle the list under the reader's feet or shift S.idx onto a different article. Rank puts
-       unread/recommended items first and pushes already-read ones to the bottom, but nothing is removed.
-       The ranking is computed once per view session and cached, so clicking through articles does not
-       re-shuffle the list on every render; it refreshes when the view is switched or data reloaded. */
-    if(!S.recoCache||S.recoCacheFor!==S.items){
-      S.recoCache=rankRecommendations(S.items,S.read,S.starred);
-      S.recoCacheFor=S.items;
-    }
-    var ranked=S.recoCache;
-    var rankPos={};ranked.forEach(function(x,i){rankPos[keyOf(x)]=i;});
-    /* Unread items follow the cached recommendation order. Items not in the ranking (already read, or
-       starred) are placed after them in their original S.items order — stable across re-renders, so the
-       article under the reader never shifts when it gets marked read. */
-    var basePos={};a.forEach(function(x,i){basePos[keyOf(x)]=i;});
-    a.sort(function(x,y){
-      var rx=rankPos[keyOf(x)],ry=rankPos[keyOf(y)];
-      if(rx!==undefined&&ry!==undefined)return rx-ry;
-      if(rx!==undefined)return -1;
-      if(ry!==undefined)return 1;
-      return basePos[keyOf(x)]-basePos[keyOf(y)];
-    });
-  }
+  if(S.feed==='unread')a=a.filter(function(x){var k=keyOf(x);return !S.starred.has(k)&&(!S.read.has(k)||(S.keepRead||{})[k]);});
+  if(S.feed==='recommended')a=recommendedList(a);
   if(S.query){var q=S.query.toLowerCase();a=a.filter(function(x){return ((x.title||'')+' '+(x.desc||'')+' '+(x.descZh||'')+' '+(x.lang||'')+' '+(x.group||'')+' '+(x.sourceName||'')).toLowerCase().indexOf(q)>=0;});}
   if(S.feed==='recommended')return a; /* keep the recommendation order (search filter already applied) */
   if(S.expanded){
@@ -43,6 +20,15 @@ function visible(){
     a.sort(function(x,y){var hx=Number(x.stars)||Number(x.clicks)||0,hy=Number(y.stars)||Number(y.clicks)||0;return (hy-hx)||((y.today||0)-(x.today||0))||((x.rank||0)-(y.rank||0));});
   }
   return a;
+}
+/* 推荐结果按本次进入视图时计算一次：点开文章后顺序不动，也不会从列表里消失。 */
+function recommendedList(items){
+  if(!S.recoCache||S.recoCacheFor!==S.items){
+    var seen=new Set(S.read);Object.keys(S.keepRead||{}).forEach(function(k){seen.delete(k);});
+    S.recoCache=rankRecommendations(items,seen,S.starred);
+    S.recoCacheFor=S.items;
+  }
+  return S.recoCache.slice();
 }
 function expandedFrom(it){
   var out=[];
@@ -102,7 +88,7 @@ function folderIsOpen(id){var m=folderOpenMap();return m[id]!==false;}
 function setFolderOpen(id,open){var m=folderOpenMap();m[id]=!!open;try{localStorage.setItem(FOLDER_OPEN_KEY,JSON.stringify(m));}catch(e){}}
 function sourceRowHTML(s){
   /* Clicking the name in the sidebar edits it in place; clicking elsewhere switches source. */
-  return '<div class="src-item'+(s.id===S.activeId?' active':'')+'" data-src="'+esc(s.id)+'">'+
+  return '<div class="src-item'+(s.id===S.activeId&&S.feed==='all'&&!S.allSources?' active':'')+'" data-src="'+esc(s.id)+'">'+
     '<span class="src-ic" style="background:'+esc(sourceColor(s.color))+'">'+esc(s.icon||'S')+'</span>'+
     '<span class="src-name">'+esc(s.name)+'</span>'+
     '<span class="src-del" data-del="'+esc(s.id)+'" title="删除该源">×</span></div>';
@@ -115,16 +101,17 @@ function folderRowHTML(f,count){
     '<span class="folder-del" data-folder-del="'+esc(f.id)+'" title="删除文件夹（源保留）">×</span></div>';
 }
 function renderNav(){
-  $$('#sidebar .side-item[data-feed]').forEach(function(el){el.classList.toggle('active',el.dataset.feed===S.feed);});
+  archiveBar();
+  $$('#sidebar .side-item[data-feed]').forEach(function(el){el.classList.toggle('active',el.dataset.feed===S.feed&&(S.feed!=='all'||!!S.allSources));});
   var nav=$('#sourceNav'); if(!nav)return;
   var folders=Array.isArray(S.folders)?S.folders:[];
   var html='';
   /* Top-level sources first (those without a folderId, or whose folder no longer exists). */
   var folderIds={};folders.forEach(function(f){folderIds[f.id]=1;});
   var top=S.sources.filter(function(s){return !s.folderId||!folderIds[s.folderId];});
-  if(top.length)html+=top.map(sourceRowHTML).join('');
-  /* Then each folder with its children. */
-  folders.forEach(function(f){
+  mixedOrder(top,folders).forEach(function(entry){
+    if(!entry.folder){html+=sourceRowHTML(entry.item);return;}
+    var f=entry.folder;
     var kids=S.sources.filter(function(s){return s.folderId===f.id;});
     html+=folderRowHTML(f,kids.length);
     html+='<div class="folder-children'+(folderIsOpen(f.id)?'':' collapsed')+'" data-folder-children="'+esc(f.id)+'">'+kids.map(sourceRowHTML).join('')+'</div>';
@@ -154,7 +141,7 @@ function renderNav(){
       if(folder){e.preventDefault();renameFolderInline(folder.getAttribute('data-folder'));}
     });
     bindNavDragAndDrop(nav);
-    bindFolderDrag(nav,{url:'/api/folders/order',get:function(){return S.folders;},set:function(v){S.folders=v;},render:function(){save();renderNav();}});
+    bindFolderDrag(nav,{url:'/api/folders/order',items:topSources,get:function(){return S.folders;},set:function(v){S.folders=v;},render:function(){save();renderNav();}});
   }
   if(nav._makeDraggable)nav._makeDraggable();
 }
@@ -169,6 +156,7 @@ function applySourceUpdate(updated){
   var merged=Object.assign({},S.sources[i],updated);
   merged.folderId=updated.folderId||'';
   S.sources[i]=merged;
+  loadFolders().then(renderNav);
 }
 /* Drag & drop: reorder within a level, move a source into a folder, or back to the top level.
    The listeners sit on the whole sidebar (not just the source list) so that dropping a source on
@@ -245,6 +233,15 @@ function bindNavDragAndDrop(nav){
     var rect=item.getBoundingClientRect();
     var before=(e.clientY-rect.top)<rect.height/2;
     var targetFolder=target.folderId||'';
+    if(!targetFolder){
+      var order=mixedOrder(topSources().filter(function(x){return x.id!==dragSrcId;}),S.folders||[]);
+      var at=order.map(function(x){return x.item&&x.item.id;}).indexOf(targetId);
+      if(at>=0){
+        order.splice(before?at:at+1,0,{item:src});
+        S.folders=anchorFolders(order);
+        if(S.folders.length)saveFolderOrder('/api/folders/order',S.folders);
+      }
+    }
     var ids=S.sources.map(function(s){return s.id;}).filter(function(id){return id!==dragSrcId;});
     var idx=ids.indexOf(targetId);
     if(idx<0){dragSrcId=null;return;}
@@ -263,22 +260,48 @@ function bindNavDragAndDrop(nav){
   });
   nav._makeDraggable=function(){$$('#sourceNav .src-item').forEach(function(el){el.draggable=true;});};
 }
-/* 文件夹排序：订阅源和文献分组共用。拖动时用一条插入线标出松手后的落点。 */
+/* 顶层顺序：条目和文件夹混排。文件夹的 before 是它后面那个顶层条目的 id，没有则排在末尾。 */
+function mixedOrder(items,folders){
+  var known={},out=[];
+  items.forEach(function(i){known[i.id]=1;});
+  items.forEach(function(i){
+    folders.forEach(function(f){if(f.before===i.id)out.push({folder:f});});
+    out.push({item:i});
+  });
+  folders.forEach(function(f){if(!f.before||!known[f.before])out.push({folder:f});});
+  return out;
+}
+/* 由混排结果反推每个文件夹的 before，返回按新顺序排列的文件夹。 */
+function anchorFolders(order){
+  var next='',out=[];
+  for(var i=order.length-1;i>=0;i--){
+    if(order[i].item)next=order[i].item.id;
+    else{order[i].folder.before=next;out.unshift(order[i].folder);}
+  }
+  return out;
+}
+function saveFolderOrder(url,folders){
+  var before={};folders.forEach(function(f){before[f.id]=f.before||'';});
+  api(url,{method:'PUT',body:JSON.stringify({ids:folders.map(function(f){return f.id;}),before:before})}).catch(function(err){toast('排序保存失败：'+err.message);});
+}
+/* 文件夹拖拽：订阅源和文献分组共用。可放在任意顶层条目或文件夹之间，插入线标出落点。 */
 function bindFolderDrag(nav,opt){
   var dragId=null,line=null,attr=opt.attr||'data-folder';
   function clear(){
     if(line){line.remove();line=null;}
     Array.prototype.forEach.call(nav.querySelectorAll('.folder-item'),function(el){el.classList.remove('dragging');});
   }
-  /* 每个文件夹连同展开的内容算一整块；指针过了某块的中线，就排到它后面。 */
+  /* 顶层的每一行（文件夹连同展开的内容）是一块；指针过了某块的中线，就排到它后面。 */
   function slot(y){
-    var blocks=Array.prototype.filter.call(nav.querySelectorAll('.folder-item'),function(el){return el.getAttribute(attr)!==dragId;})
-      .map(function(el){
-        var top=el.getBoundingClientRect(),kids=el.nextElementSibling;
-        var bottom=top.bottom;
-        if(kids&&kids.classList.contains('folder-children')&&!kids.classList.contains('collapsed'))bottom=kids.getBoundingClientRect().bottom;
-        return {id:el.getAttribute(attr),top:top.top,bottom:bottom,left:top.left,width:top.width};
-      });
+    var blocks=[];
+    Array.prototype.forEach.call(nav.children,function(el){
+      if(el.classList.contains('folder-children'))return;
+      var isFolder=el.classList.contains('folder-item');
+      if(isFolder&&el.getAttribute(attr)===dragId)return;
+      var r=el.getBoundingClientRect(),bottom=r.bottom,kids=el.nextElementSibling;
+      if(isFolder&&kids&&kids.classList.contains('folder-children')&&!kids.classList.contains('collapsed'))bottom=kids.getBoundingClientRect().bottom;
+      blocks.push({top:r.top,bottom:bottom,left:r.left,width:r.width});
+    });
     if(!blocks.length)return null;
     var at=blocks.filter(function(k){return y>(k.top+k.bottom)/2;}).length;
     var ref=at<blocks.length?blocks[at]:blocks[blocks.length-1];
@@ -307,12 +330,19 @@ function bindFolderDrag(nav,opt){
     e.preventDefault();e.stopPropagation();
     var t=slot(e.clientY),id=dragId;dragId=null;clear();
     if(!t)return;
-    var list=opt.get(),ids=list.map(function(f){return f.id;}).filter(function(x){return x!==id;});
-    ids.splice(t.at,0,id);
-    opt.set(ids.map(function(x){return list.filter(function(f){return f.id===x;})[0];}).filter(Boolean));
-    opt.render();
-    api(opt.url,{method:'PUT',body:JSON.stringify({ids:ids})}).catch(function(err){toast('排序保存失败：'+err.message);});
+    var order=mixedOrder(opt.items(),opt.get());
+    var moved=order.filter(function(x){return x.folder&&x.folder.id===id;})[0];
+    if(!moved)return;
+    order.splice(order.indexOf(moved),1);
+    order.splice(t.at,0,moved);
+    var folders=anchorFolders(order);
+    opt.set(folders);opt.render();
+    saveFolderOrder(opt.url,folders);
   });
+}
+function topSources(){
+  var ids={};(S.folders||[]).forEach(function(f){ids[f.id]=1;});
+  return S.sources.filter(function(s){return !s.folderId||!ids[s.folderId];});
 }
 /* Folder management: create / inline rename / delete (sources are kept, moved to top level). */
 async function loadFolders(){
@@ -409,9 +439,9 @@ function renderList(){
   $('#listCount').textContent=a.length+(S.expanded?' 个项目':' 条')+(S.offline?'（离线快照）':'');
   var countItems=S.expanded?S.expandedItems:allFeedItemsForCounts();
   $('#cntAll').textContent=countItems.length;
-  $('#cntStar').textContent=countItems.filter(function(x){return S.starred.has(keyOf(x));}).length;
-  $('#cntUnread').textContent=countItems.filter(function(x){return !S.read.has(keyOf(x));}).length;
-  $('#cntReco').textContent=rankRecommendations(countItems,S.read,S.starred).length;
+  updateStarCount();
+  $('#cntUnread').textContent=countItems.filter(function(x){var k=keyOf(x);return !S.read.has(k)&&!S.starred.has(k);}).length;
+  $('#cntReco').textContent=(S.feed==='recommended'&&S.recoCache?S.recoCache:rankRecommendations(countItems,S.read,S.starred)).length;
   if(!a.length){
     if(!S.sources.length){
       box.innerHTML='<div class="empty"><b>还没有订阅源</b><br>添加一个 RSS 地址或 RSSHub 路由，就可以开始阅读。<br><button class="btn primary" id="emptyAddSource">添加订阅源</button></div>';

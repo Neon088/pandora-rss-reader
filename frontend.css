@@ -77,7 +77,6 @@
      (they may shrink and the health badge may be clipped) instead of the search
      field being squeezed down to a few pixels. */
   .topbar .top-actions{min-width:0;flex-shrink:1}
-  .topbar #aiChatBtn{min-width:0;flex-shrink:1;overflow:hidden}
   .topbar .badge.health{flex-shrink:1;min-width:0;overflow:hidden}
   /* Below this width the search field is pinned to the sidebar divider, so the
      trailing controls have to give up their labels to leave it room. */
@@ -524,3 +523,50 @@
 .sidebar .folder-item.dragging{opacity:.4}
 .listcol .rt{font-size:calc(var(--list-font-size,13px) + .5px);color:var(--text)}
 .listcol .row:not(.unread) .rt{color:var(--muted)}
+
+/* 删除按钮：固定 24px 点击区，悬停变实心红底，指针盖住 × 也能看出选中了什么。 */
+.sidebar .src-del,.sidebar .folder-del,.sidebar .lib-doc-del{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-top:-3px;margin-bottom:-3px;padding:0;border-radius:6px;font-size:17px;cursor:pointer;transition:background .12s,color .12s,transform .12s}
+.sidebar .src-item:hover .src-del,.sidebar .folder-item:hover .folder-del,.sidebar .lib-doc-item:hover .lib-doc-del{opacity:.85}
+.sidebar .src-del:hover,.sidebar .folder-item .folder-del:hover,.sidebar .lib-doc-del:hover{opacity:1!important;background:var(--danger);color:#fff;transform:scale(1.12)}
+.sidebar .folder-item .lib-folder-rename:hover{background:var(--chip);color:var(--text)}
+.sidebar .src-del:focus-visible,.sidebar .folder-del:focus-visible,.sidebar .lib-doc-del:focus-visible{opacity:1;outline:2px solid var(--accent)}
+/* AI 对话和 AI 总结放在一起，样式一致；打开时高亮。 */
+.reader-tools #aiChatBtn.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-text)}
+
+/* 文章操作（原文、收藏、AI）作为一组：放不下时整组换行并靠右，不会被拆散。 */
+.reader-tools .tools-actions{display:flex;gap:6px;margin-left:auto;align-items:center}
+.reader-tools .tools-left{align-items:center}
+/* 顶栏状态文字过长时省略，不压住按钮。 */
+.topbar #updated{min-width:0;flex:0 1 auto;max-width:260px;overflow:hidden;white-space:nowrap}
+.topbar #updated span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.reader-tools #outlineBtn,.reader-tools #exitFocusBtn{align-self:flex-start}
+
+/* 订阅文章右侧栏、划线浮动条、历史筛选 */
+.article-panel{flex:0 0 320px;min-width:0;display:flex;flex-direction:column;border-left:1px solid var(--border);background:var(--panel)}
+.article-panel[hidden],.ap-select[hidden],#archiveBar[hidden],#apNote[hidden],#apAsk[hidden]{display:none}
+.article-panel #apClose{margin-left:auto}
+#apBody{flex:1;min-height:0;overflow:auto;padding:8px 10px}
+.ap-card{border:1px solid var(--border-soft);border-left:3px solid var(--border);border-radius:7px;padding:8px 10px;margin-bottom:8px;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.ap-card .lib-highlight-delete{float:right}
+.ap-card.hl-yellow{border-left-color:#d9b44a}.ap-card.hl-green{border-left-color:#5fa876}.ap-card.hl-blue{border-left-color:#5b8cc9}.ap-card.hl-pink{border-left-color:#cc7589}
+.ap-quote{color:var(--muted);font-size:12px}
+#apNote,#apAsk{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-top:1px solid var(--border-soft)}
+.article-panel textarea{width:100%;box-sizing:border-box;resize:vertical;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text);font:inherit;font-size:12px;padding:7px 9px}
+.ap-select{position:fixed;z-index:60;display:flex;gap:6px;align-items:center;padding:6px 8px;border:1px solid var(--border);border-radius:9px;background:var(--panel);box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.ap-select button[data-color]{width:19px;height:19px;border:0;border-radius:50%;cursor:pointer}
+.ap-select .hl-yellow{background:#d9b44a}.ap-select .hl-green{background:#5fa876}.ap-select .hl-blue{background:#5b8cc9}.ap-select .hl-pink{background:#cc7589}
+::highlight(ap-yellow){background:rgba(217,180,74,.4)}
+::highlight(ap-green){background:rgba(95,168,118,.4)}
+::highlight(ap-blue){background:rgba(91,140,201,.4)}
+::highlight(ap-pink){background:rgba(204,117,137,.4)}
+#archiveBar{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-bottom:1px solid var(--border-soft);font-size:12px}
+#archiveBar>div{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#archiveBar input,#archiveBar select{min-width:0;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);font:inherit;font-size:12px;padding:3px 6px}
+#archiveBar .ar-dates{flex-wrap:nowrap;gap:4px}
+#archiveBar .ar-dates input{flex:1 1 0;width:0;font-size:11px;padding:3px 4px}
+#arSource{flex:1}
+#arInfo{margin-right:auto;color:var(--muted)}
+.body.library-open .article-panel,.app.focus .article-panel{display:none}
+@media (max-width:900px){.article-panel{position:fixed;right:0;bottom:0;width:100%;height:60vh;z-index:40}}
+#apResizer:has(+ .article-panel[hidden]),.body.library-open #apResizer,.app.focus #apResizer{display:none}
+@media (max-width:900px){#apResizer{display:none}}
