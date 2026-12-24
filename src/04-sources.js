@@ -121,6 +121,7 @@ async function loadFeed(force){
   }
 }
 async function loadGlobalView(force){
+  if(S.feed==='archive')return loadArchive();
   var seq=S.viewLoadSeq=(S.viewLoadSeq||0)+1;
   syncCurrentItem(null);
   var sources=S.sources.slice();

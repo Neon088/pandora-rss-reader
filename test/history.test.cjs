@@ -75,3 +75,19 @@ test('an old index with inline text is migrated without losing anything', () => 
   assert.ok(fs.existsSync(paths.LIBRARY_INDEX_FILE + '.pre-split'));
   assert.deepEqual(createLibrary({ paths }).getDoc('d1').blocks, blocks);
 });
+
+test('history records each item once, filters by date and cleans old entries but keeps annotations', () => {
+  const { createArticleStore } = require('../lib/article-store.cjs');
+  const dir = tmp();
+  const store = createArticleStore(dir);
+  const source = { id: 's1', name: 'a' };
+  const day = 86400000;
+  store.record(source, [{ itemKey: 'old', title: '旧', seenAt: 10 * day }, { itemKey: 'new', title: '新', seenAt: 100 * day }]);
+  store.record(source, [{ itemKey: 'old', title: '旧', seenAt: 100 * day }]);
+  assert.equal(store.query().total, 2);
+  assert.deepEqual(store.query({ from: 50 * day }).items.map((i) => i.itemKey), ['new']);
+  store.changeNotes('old', { title: '旧' }, 'notes', { body: '笔记' });
+  assert.equal(store.clean(50 * day), 1);
+  assert.equal(createArticleStore(dir).query().total, 1);
+  assert.equal(createArticleStore(dir).getNotes('old').notes[0].body, '笔记');
+});

@@ -37,6 +37,7 @@ const { createArticleFetcher, extractArticleText, extractArticleHtml } = require
 const { createReadingState, getItemStateKey, readKeySource } = require('./lib/reading-state.cjs');
 const { createStarredStore } = require('./lib/starred-store.cjs');
 const { createSourceManager } = require('./lib/sources.cjs');
+const { createArticleStore } = require('./lib/article-store.cjs');
 const { createTranslator } = require('./lib/translate.cjs');
 const { createSummarizer } = require('./lib/summarize.cjs');
 const { createCatalog } = require('./lib/catalog.cjs');
@@ -92,7 +93,9 @@ const starredStore = createStarredStore(paths.STARRED_FILE, {
     return { url: raw, title: raw, desc: '收藏时还没有保存内容，点开尝试从原网页读取', sourceId, sourceName: sourceManager.findSource(sourceId)?.name || '', stub: true };
   }
 });
+const articleStore = createArticleStore(paths.DATA_ROOT);
 sourceManager = createSourceManager({
+  onItems: (source, items) => { try { articleStore.record(source, items); } catch (error) { console.warn('[history]', error.message); } },
   paths,
   config,
   feedCache,
@@ -115,6 +118,13 @@ const summarizer = createSummarizer({ config });
    The search index and the chat handler are built on top of the same library instance. */
 const library = createLibrary({ paths, requestPublic: httpClient.requestPublic });
 const librarySearch = createLibrarySearch({ library });
+/* 升级前已经缓存的条目补录进历史（只追加没见过的）。 */
+for (const source of sourceManager.listSources()) {
+  const items = feedCache.readDisk(source.id)?.data?.items;
+  if (!items) continue;
+  try { articleStore.record(source, items.map((item) => ({ ...item, itemKey: item.itemKey || getItemStateKey(source.id, item) }))); }
+  catch (error) { console.warn('[history]', error.message); }
+}
 /* 收藏变化后更新快照，并在后台补抓正文；抓不到不影响收藏本身。 */
 let articleBackfill = Promise.resolve();
 function syncStarred() {
@@ -164,6 +174,10 @@ function startAutoRefresh() {
 
 module.exports = {
   startAutoRefresh,
+  queryHistory: (options) => articleStore.query(options),
+  cleanHistory: (before) => articleStore.clean(before),
+  getArticleNotes: (key) => articleStore.getNotes(key),
+  changeArticleNotes: (key, item, kind, data, removeId) => articleStore.changeNotes(key, item, kind, data, removeId),
   getState: getReaderState,
   getReadingState: readingState.getReadingState,
   importReadingState: afterStarred(readingState.importReadingState),

@@ -553,6 +553,34 @@
 .topbar #updated span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .reader-tools #outlineBtn,.reader-tools #exitFocusBtn{align-self:flex-start}
 
+/* 订阅文章右侧栏、划线浮动条、历史筛选 */
+.article-panel{flex:0 0 320px;min-width:0;display:flex;flex-direction:column;border-left:1px solid var(--border);background:var(--panel)}
+.article-panel[hidden],.ap-select[hidden],#archiveBar[hidden],#apNote[hidden],#apAsk[hidden]{display:none}
+.article-panel #apClose{margin-left:auto}
+#apBody{flex:1;min-height:0;overflow:auto;padding:8px 10px}
+.ap-card{border:1px solid var(--border-soft);border-left:3px solid var(--border);border-radius:7px;padding:8px 10px;margin-bottom:8px;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.ap-card .lib-highlight-delete{float:right}
+.ap-card.hl-yellow{border-left-color:#d9b44a}.ap-card.hl-green{border-left-color:#5fa876}.ap-card.hl-blue{border-left-color:#5b8cc9}.ap-card.hl-pink{border-left-color:#cc7589}
+.ap-quote{color:var(--muted);font-size:12px}
+#apNote,#apAsk{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-top:1px solid var(--border-soft)}
+.article-panel textarea{width:100%;box-sizing:border-box;resize:vertical;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text);font:inherit;font-size:12px;padding:7px 9px}
+.ap-select{position:fixed;z-index:60;display:flex;gap:6px;align-items:center;padding:6px 8px;border:1px solid var(--border);border-radius:9px;background:var(--panel);box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.ap-select button[data-color]{width:19px;height:19px;border:0;border-radius:50%;cursor:pointer}
+.ap-select .hl-yellow{background:#d9b44a}.ap-select .hl-green{background:#5fa876}.ap-select .hl-blue{background:#5b8cc9}.ap-select .hl-pink{background:#cc7589}
+::highlight(ap-yellow){background:rgba(217,180,74,.4)}
+::highlight(ap-green){background:rgba(95,168,118,.4)}
+::highlight(ap-blue){background:rgba(91,140,201,.4)}
+::highlight(ap-pink){background:rgba(204,117,137,.4)}
+#archiveBar{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-bottom:1px solid var(--border-soft);font-size:12px}
+#archiveBar>div{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#archiveBar input,#archiveBar select{min-width:0;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);font:inherit;font-size:12px;padding:3px 6px}
+#arQuery{flex:1}
+#arInfo{margin-right:auto;color:var(--muted)}
+.body.library-open .article-panel,.app.focus .article-panel{display:none}
+@media (max-width:900px){.article-panel{position:fixed;right:0;bottom:0;width:100%;height:60vh;z-index:40}}
+#apResizer:has(+ .article-panel[hidden]),.body.library-open #apResizer,.app.focus #apResizer{display:none}
+@media (max-width:900px){#apResizer{display:none}}
+
 /* ---- compact favourite control in article rows ---- */
 .row .rmain{padding-right:26px}
 .star-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:0 0 24px;margin:0;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:15px;line-height:1;cursor:pointer;opacity:0;z-index:2}
@@ -1077,6 +1105,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
       <div class="side-item" data-feed="recommended"><span class="ic">✦</span>推荐<span class="cnt" id="cntReco">0</span></div>
       <div class="side-item" data-feed="starred"><span class="ic">⭐</span>收藏<span class="cnt" id="cntStar">0</span></div>
       <div class="side-item" data-feed="unread"><span class="ic">◉</span>未读<span class="cnt" id="cntUnread">0</span></div>
+      <div class="side-item" data-feed="archive"><span class="ic">🕘</span>历史</div>
       <div class="side-title">订阅源 <span class="side-title-actions"><span id="sideNewFolder" title="新建文件夹" aria-label="新建文件夹" role="button" tabindex="0"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 3.5h4.2l1.5 1.7h7.3v7.3h-13z"/><path d="M8 7.3v3.4M6.3 9h3.4"/></svg></span><button type="button" class="side-act" id="sideAdd" title="添加订阅源" aria-label="添加订阅源"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button></span></div>
       <div id="sourceNav"></div>
       <div class="side-title">文献库 <span class="cnt side-total" id="cntLibrary" title="文献总数">0</span><span class="side-title-actions"><span id="libNewFolder" title="新建文献分组" aria-label="新建文献分组" role="button" tabindex="0"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 3.5h4.2l1.5 1.7h7.3v7.3h-13z"/><path d="M8 7.3v3.4M6.3 9h3.4"/></svg></span><button type="button" class="side-act" id="libAdd" title="导入 PDF、电子书、arXiv 论文或网页链接" aria-label="导入文献"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button></span></div>
@@ -1093,6 +1122,11 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
           <button data-sort="new">最新</button>
           <button data-sort="title">标题</button>
         </span>
+      </div>
+      <div id="archiveBar" hidden>
+        <div><input type="date" id="arFrom" aria-label="开始日期"> – <input type="date" id="arTo" aria-label="结束日期"></div>
+        <div><select id="arSource" aria-label="来源"></select><input id="arQuery" placeholder="关键词，回车查找"></div>
+        <div><span id="arInfo"></span><button class="btn" id="arMore" type="button" hidden>加载更多</button><select id="arDays" aria-label="清理范围"><option value="180">180 天前</option><option value="90">90 天前</option><option value="30">30 天前</option><option value="365">一年前</option></select><button class="btn" id="arClean" type="button">清理</button></div>
       </div>
       <div class="list" id="list"><div class="empty"><b>正在加载…</b>从后端读取订阅源</div></div>
     </div>
@@ -1114,6 +1148,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
           <a class="btn primary" id="toolOpen" href="#" target="_blank" rel="noopener">打开原文 ↗</a>
           <button class="btn" id="toolStar">☆ 收藏</button>
           <button class="btn" id="pushToAiBtn" type="button" title="如对话未打开则先打开，再将总结指令和文章资料填入输入框；由你确认后发送">AI 总结</button>
+          <button class="btn" id="apToggle" type="button" title="划线、笔记和提问">标注</button>
           <button class="btn ai-chat-btn" id="aiChatBtn" type="button" title="打开 DSH 对话；当前选中的文章会提供给 AI，可直接请 AI 总结或讨论">AI 对话</button>
           </div>
         </div>
@@ -1130,6 +1165,14 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
       <div class="reader-inner" id="readerInner"><div class="empty">选择左侧条目开始阅读</div></div>
     </div>
 
+    <div class="resizer" id="apResizer" title="拖动调整宽度，双击复位"></div>
+    <aside class="article-panel" id="articlePanel" aria-label="标注与 AI" hidden>
+      <div class="lib-marks-head lib-tabs"><button type="button" class="lib-tab" data-ap-tab="marks">标注</button><button type="button" class="lib-tab" data-ap-tab="qa">AI</button><button type="button" class="lib-highlight-delete" id="apClose" aria-label="关闭">×</button></div>
+      <div id="apBody"></div>
+      <div id="apNote"><div class="ap-quote" id="apNoteQuote"></div><textarea id="apNoteText" rows="3" placeholder="写笔记"></textarea><button class="btn" id="apSaveNote" type="button">保存笔记</button></div>
+      <div id="apAsk" hidden><button class="btn" id="apSummary" type="button">总结全文</button><textarea id="apQuestion" rows="3" placeholder="就这篇文章提问"></textarea><button class="btn primary" id="apSend" type="button">提问</button></div>
+    </aside>
+    <div class="ap-select" id="apSelect" hidden><button type="button" data-color="yellow" class="hl-yellow" aria-label="黄色划线"></button><button type="button" data-color="green" class="hl-green" aria-label="绿色划线"></button><button type="button" data-color="blue" class="hl-blue" aria-label="蓝色划线"></button><button type="button" data-color="pink" class="hl-pink" aria-label="粉色划线"></button><button type="button" class="btn" data-act="note">写笔记</button><button type="button" class="btn" data-act="ask">问 AI</button></div>
     <div class="resizer translation-resizer" id="translationResizer" title="拖动调整译文栏宽度，双击复位" hidden></div>
     <aside class="translation-panel" id="translationPanel" aria-label="AI 翻译对照" hidden>
       <div class="translation-head">

@@ -101,6 +101,7 @@ function folderRowHTML(f,count){
     '<span class="folder-del" data-folder-del="'+esc(f.id)+'" title="删除文件夹（源保留）">×</span></div>';
 }
 function renderNav(){
+  archiveBar();
   $$('#sidebar .side-item[data-feed]').forEach(function(el){el.classList.toggle('active',el.dataset.feed===S.feed&&(S.feed!=='all'||!!S.allSources));});
   var nav=$('#sourceNav'); if(!nav)return;
   var folders=Array.isArray(S.folders)?S.folders:[];

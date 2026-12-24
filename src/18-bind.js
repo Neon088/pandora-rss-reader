@@ -1,5 +1,6 @@
 /* ===== 事件绑定与初始化 ===== */
 function bind(){
+  apInit();
   var aiChatBtn=$('#aiChatBtn');
   if(aiChatBtn){
     if(!HAS_HOST_RUNTIME){aiChatBtn.hidden=true;}
