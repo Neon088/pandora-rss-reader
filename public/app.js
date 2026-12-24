@@ -27,6 +27,8 @@ var RR_BUILD='20261215-48';
 try{window.RR_BUILD=RR_BUILD;console.log('[rss-reader] build '+RR_BUILD);}catch(e){}
 window.addEventListener('error',function(e){
   try{
+    /* 浏览器的布局提示（尺寸回调推迟到下一帧），不是脚本故障，不弹给用户。 */
+    if(/^ResizeObserver loop/.test((e&&e.message)||''))return;
     var msg='脚本出错：'+((e&&e.message)||'未知错误')+(e&&e.lineno?(' @'+e.lineno):'');
     var t=$('#toast');if(t){t.textContent=msg;t.classList.add('show');}
     var b=$('#list');if(b&&!String(b.textContent||'').trim())b.innerHTML='<div class="empty"><b>页面脚本异常</b>'+esc(msg)+'</div>';
@@ -2906,6 +2908,7 @@ async function boot(){
   bindTranslationScrollSync();
   makeResizer('sideResizer','sidebar',{min:224,max:2400,varName:'--side-w',key:'rr_side_w',onResize:function(){syncSearchLead();}});
   makeResizer('resizer','listcol',{min:220,max:2400,varName:'--list-w',key:'rr_list_w'});
+  makeResizer('libMarksResizer','libMarksPanel',{min:180,max:520,varName:'--marks-w',key:'rr_marks_w',invert:true});
   makeResizer('outlineResizer','outline',{min:170,max:2400,varName:'--outline-w',key:'rr_outline_w',invert:true});
   makeResizer('translationResizer','translationPanel',{min:220,max:2400,varName:'--translation-w',key:'rr_translation_w',invert:true});
   /* Align the top-bar search field with the sidebar's right edge, and keep it aligned

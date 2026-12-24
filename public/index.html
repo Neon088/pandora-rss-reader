@@ -446,7 +446,7 @@
     .lib-reader{overflow-y:auto}
     .lib-reading-layout{display:block;flex:0 0 auto;overflow:visible}
     .lib-blocks{height:auto;overflow:visible;padding-right:0}
-    .lib-marks-panel{position:static;display:block;flex:none;width:100%;height:auto;max-height:280px;margin-top:16px}
+    .lib-marks-panel{position:static;display:block;flex:none;width:100%!important;height:auto;max-height:280px;margin-top:16px}
   }
   @media(min-width:1200px){
     .repo-title{font-size:24px;line-height:1.33}
@@ -479,6 +479,19 @@
 }
 
 .lib-toc-item.active{background:var(--chip);box-shadow:inset 3px 0 0 var(--accent);color:var(--accent-text);font-weight:600}
+
+/* 文献阅读区的两条拖动条：目录栏、划线栏。 */
+.lib-reading-layout .lib-marks-resizer{margin:0 -12px}
+@media (min-width:900px){
+  .body.library-open.library-toc-open #resizer{display:block}
+}
+@media (max-width:899px){
+  .lib-marks-resizer{display:none}
+}
+@media (min-width:601px){
+  /* 窗口变窄时，拖宽过的划线栏也不能把正文挤没。 */
+  .lib-reading-layout .lib-marks-panel{max-width:55%;min-width:150px}
+}
 
 /* ---- compact favourite control in article rows ---- */
 .row .rmain{padding-right:26px}
@@ -1113,6 +1126,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
       <div class="lib-head" id="libHead"></div>
       <div class="lib-reading-layout">
         <div class="lib-blocks" id="libBlocks"><div class="lib-empty">从左侧文献库选择一篇文献开始阅读</div></div>
+        <div class="resizer lib-marks-resizer" id="libMarksResizer" title="拖动调整划线栏宽度，双击复位"></div>
         <aside class="lib-marks-panel" id="libMarksPanel" aria-label="本书划线">
           <div class="lib-marks-head"><strong>我的划线</strong><span id="libHighlightCount">0</span></div>
           <div class="lib-highlight-list" id="libHighlightList"><div class="lib-marks-empty">还没有划线</div></div>

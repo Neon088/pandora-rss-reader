@@ -27,6 +27,8 @@ var RR_BUILD='20261215-48';
 try{window.RR_BUILD=RR_BUILD;console.log('[rss-reader] build '+RR_BUILD);}catch(e){}
 window.addEventListener('error',function(e){
   try{
+    /* 浏览器的布局提示（尺寸回调推迟到下一帧），不是脚本故障，不弹给用户。 */
+    if(/^ResizeObserver loop/.test((e&&e.message)||''))return;
     var msg='脚本出错：'+((e&&e.message)||'未知错误')+(e&&e.lineno?(' @'+e.lineno):'');
     var t=$('#toast');if(t){t.textContent=msg;t.classList.add('show');}
     var b=$('#list');if(b&&!String(b.textContent||'').trim())b.innerHTML='<div class="empty"><b>页面脚本异常</b>'+esc(msg)+'</div>';
