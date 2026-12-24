@@ -562,7 +562,9 @@
 #archiveBar{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-bottom:1px solid var(--border-soft);font-size:12px}
 #archiveBar>div{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 #archiveBar input,#archiveBar select{min-width:0;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);font:inherit;font-size:12px;padding:3px 6px}
-#arQuery{flex:1}
+#archiveBar .ar-dates{flex-wrap:nowrap;gap:4px}
+#archiveBar .ar-dates input{flex:1 1 0;width:0;font-size:11px;padding:3px 4px}
+#arSource{flex:1}
 #arInfo{margin-right:auto;color:var(--muted)}
 .body.library-open .article-panel,.app.focus .article-panel{display:none}
 @media (max-width:900px){.article-panel{position:fixed;right:0;bottom:0;width:100%;height:60vh;z-index:40}}

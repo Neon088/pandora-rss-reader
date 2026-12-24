@@ -574,7 +574,9 @@
 #archiveBar{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-bottom:1px solid var(--border-soft);font-size:12px}
 #archiveBar>div{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 #archiveBar input,#archiveBar select{min-width:0;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);font:inherit;font-size:12px;padding:3px 6px}
-#arQuery{flex:1}
+#archiveBar .ar-dates{flex-wrap:nowrap;gap:4px}
+#archiveBar .ar-dates input{flex:1 1 0;width:0;font-size:11px;padding:3px 4px}
+#arSource{flex:1}
 #arInfo{margin-right:auto;color:var(--muted)}
 .body.library-open .article-panel,.app.focus .article-panel{display:none}
 @media (max-width:900px){.article-panel{position:fixed;right:0;bottom:0;width:100%;height:60vh;z-index:40}}
@@ -1124,8 +1126,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
         </span>
       </div>
       <div id="archiveBar" hidden>
-        <div><input type="date" id="arFrom" aria-label="开始日期"> – <input type="date" id="arTo" aria-label="结束日期"></div>
-        <div><select id="arSource" aria-label="来源"></select><input id="arQuery" placeholder="关键词，回车查找"></div>
+        <div class="ar-dates"><input type="date" id="arFrom" aria-label="开始日期"> – <input type="date" id="arTo" aria-label="结束日期"></div>
+        <div><select id="arSource" aria-label="来源"></select></div>
         <div><span id="arInfo"></span><button class="btn" id="arMore" type="button" hidden>加载更多</button><select id="arDays" aria-label="清理范围"><option value="180">180 天前</option><option value="90">90 天前</option><option value="30">30 天前</option><option value="365">一年前</option></select><button class="btn" id="arClean" type="button">清理</button></div>
       </div>
       <div class="list" id="list"><div class="empty"><b>正在加载…</b>从后端读取订阅源</div></div>

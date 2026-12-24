@@ -4691,7 +4691,7 @@ async function loadArchive(more){
   var seq=S.viewLoadSeq=(S.viewLoadSeq||0)+1;
   if(!more){ARCHIVE.offset=0;S.idx=0;S.expanded=false;S.expandedItems=[];}
   var from=$('#arFrom').value,to=$('#arTo').value;
-  var qs=new URLSearchParams({offset:String(ARCHIVE.offset),q:$('#arQuery').value,source:$('#arSource').value,
+  var qs=new URLSearchParams({offset:String(ARCHIVE.offset),q:$('#search').value,source:$('#arSource').value,
     from:from?String(new Date(from+'T00:00:00').getTime()):'',to:to?String(new Date(to+'T23:59:59.999').getTime()):''});
   try{
     var r=await api('/api/history?'+qs);
@@ -4713,9 +4713,17 @@ function archiveBar(){
     sel.value=v;
   }
   bar.hidden=!on;
+  var search=$('#search');
+  if(search){search.dataset.normal=search.dataset.normal||search.placeholder;search.placeholder=on?'搜索全部历史记录':search.dataset.normal;}
 }
 function archiveInit(){
-  ['arFrom','arTo','arSource','arQuery'].forEach(function(id){$('#'+id).onchange=function(){loadArchive();};});
+  ['arFrom','arTo','arSource'].forEach(function(id){$('#'+id).onchange=function(){loadArchive();};});
+  /* 历史视图里，顶部搜索框查的是全部历史记录（不只是已加载的这一页）。 */
+  var searchTimer=0;
+  $('#search').addEventListener('input',function(){
+    if(S.feed!=='archive')return;
+    clearTimeout(searchTimer);searchTimer=setTimeout(function(){if(S.feed==='archive')loadArchive();},300);
+  });
   $('#arMore').onclick=function(){loadArchive(true);};
   $('#arClean').onclick=async function(){
     var days=Number($('#arDays').value);
