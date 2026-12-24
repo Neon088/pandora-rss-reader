@@ -3412,10 +3412,30 @@ function libSavePosition(id){
   all[id]=pos;
   try{localStorage.setItem('rr_lib_positions',JSON.stringify(all));}catch(e){}
 }
+/* 目录高亮：正文顶部往下 80px 以内、最靠后的那个章节标题就是当前章节。 */
+function libUpdateTocActive(){
+  var items=document.querySelectorAll('#list .lib-toc-item'),sc=libScroller();
+  if(!items.length||!sc)return;
+  var line=sc.getBoundingClientRect().top+80,active=null;
+  for(var i=0;i<items.length;i++){
+    var el=$('#libBlocks [data-block="'+items[i].getAttribute('data-lib-toc')+'"]');
+    if(!el)continue;
+    if(el.getBoundingClientRect().top>line)break;
+    active=items[i];
+  }
+  var old=$('#list .lib-toc-item.active');
+  if(old===active)return;
+  if(old){old.classList.remove('active');old.removeAttribute('aria-current');}
+  if(active){
+    active.classList.add('active');active.setAttribute('aria-current','location');
+    active.scrollIntoView({block:'nearest'});
+  }
+}
 function libQueueSavePosition(){
   var id=S.libraryDocId;
   clearTimeout(libPositionTimer);
   libPositionTimer=setTimeout(function(){libSavePosition(id);},250);
+  requestAnimationFrame(libUpdateTocActive);
 }
 function libRestorePosition(id){
   var pos=libReadPositions()[id],sc=libScroller();
@@ -3442,6 +3462,7 @@ async function openLibraryDoc(id){
     $('.body').classList.add('library-open');
     renderNav();renderLibraryList();renderLibraryToc();renderLibraryReader();
     libRestorePosition(r.id);
+    libUpdateTocActive();
     /* 有未翻译的段落时自动补译（逐段，带缓存）。 */
     /* 整本书动辄上千段，逐段调用翻译接口既慢又费额度：超过 60 段就不自动翻译，
        等主人点「翻译全文」或选中段落再翻。 */

@@ -465,3 +465,5 @@
   body.qa-docked .lib-reader{padding-right:404px}
   body.qa-docked .lib-reading-layout>:not(.lib-blocks){display:none}
 }
+
+.lib-toc-item.active{background:var(--chip);box-shadow:inset 3px 0 0 var(--accent);color:var(--accent-text);font-weight:600}
