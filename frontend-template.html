@@ -509,6 +509,9 @@ html.focus-full .reader-inner{max-width:min(var(--measure),1100px)}
 .preset-card .pc-desc{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.4}
 .preset-card .pc-cnt{font-size:11px;color:var(--accent-text);margin-top:5px}
 .cat-cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.cat-row{display:flex;gap:8px;align-items:flex-start}
+.cat-row-label{flex:none;font-size:11px;color:var(--muted);padding-top:4px}
+.cat-search input,.cat-search select{border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text);padding:7px 9px;font:inherit;font-size:13px}
 .cat-chip{border:1px solid var(--border);background:var(--chip);color:var(--chip-text);border-radius:14px;padding:3px 10px;font-size:11px;cursor:pointer;white-space:nowrap}
 .cat-chip:hover{border-color:var(--accent)}
 .cat-chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
@@ -711,21 +714,15 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
       </div>
 
       <div class="tab-pane" data-pane="recommended">
-        <section class="cfg-section" aria-labelledby="cfgPresetTitle">
-          <div class="cfg-section-head"><div><h4 id="cfgPresetTitle">按场景一键订阅</h4><p>挑一个场景，展开它的精选源列表后可逐个一键订阅。</p></div><span class="cfg-section-mark">场景</span></div>
-          <div class="preset-grid" id="presetGrid"><div class="cfg-note">正在加载场景…</div></div>
-          <div class="cfg-note" id="presetStatus" style="margin:6px 0"></div>
-          <div class="cfg-list" id="presetResultList"></div>
-          <div class="cfg-pager" id="presetPager" hidden></div>
-        </section>
         <section class="cfg-section" aria-labelledby="cfgCatalogTitle">
-          <div class="cfg-section-head"><div><h4 id="cfgCatalogTitle">搜索订阅源目录</h4><p>收录约 3.9 万条公开 feed，可按名称或关键词搜索、按语言或分类筛选，一键订阅。搜索完全在本地完成。</p></div><span class="cfg-section-mark">目录</span></div>
+          <div class="cfg-section-head"><div><h4 id="cfgCatalogTitle">发现订阅源</h4><p>收录约 3.9 万条公开 feed。搜索，或点一个场景 / 分类，结果都显示在下方。</p></div><span class="cfg-section-mark">目录</span></div>
           <div class="cat-search">
             <input id="catQuery" placeholder="搜索名称或关键词，如：阮一峰、前端、github">
             <select id="catLang"><option value="">全部语言</option><option value="zh">中文</option><option value="en">英文</option><option value="en-US">英语(美)</option></select>
             <button class="btn primary" id="catSearchBtn">搜索</button>
           </div>
-          <div class="cat-cats" id="catCats"></div>
+          <div class="cat-row"><span class="cat-row-label">场景</span><div class="cat-cats" id="presetGrid"></div></div>
+          <div class="cat-row"><span class="cat-row-label">分类</span><div class="cat-cats" id="catCats"></div></div>
           <div class="cfg-note" id="catStatus" style="margin:6px 0">输入关键词开始搜索；留空则按所选语言/分类浏览。</div>
           <div class="cfg-list" id="catResultList"></div>
           <div class="cfg-pager" id="catPager" hidden></div>

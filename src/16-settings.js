@@ -52,10 +52,15 @@ async function loadPresets(){
     var r=await api('/api/presets');
     var list=r.presets||[];
     box.innerHTML=list.map(function(p){
-      return '<button class="preset-card" data-preset="'+esc(p.id)+'"><div class="pc-name">'+esc(p.name)+'</div>'+
-        '<div class="pc-desc">'+esc(p.desc)+'</div><div class="pc-cnt">约 '+p.available+' 个源可选</div></button>';
+      return '<button type="button" class="cat-chip" data-preset="'+esc(p.id)+'" title="'+esc(p.desc)+'">'+esc(p.name)+'</button>';
     }).join('');
-    $$('#presetGrid [data-preset]').forEach(function(b){b.onclick=function(){showPresetFeeds(b.dataset.preset);};});
+    $$('#presetGrid [data-preset]').forEach(function(b){
+      b.onclick=function(){
+        /* 再点一次已选的场景：取消，回到目录浏览。 */
+        if(presetState.id===b.dataset.preset){catState.page=0;runCatalogSearch();}
+        else showPresetFeeds(b.dataset.preset);
+      };
+    });
   }catch(e){box.innerHTML='<div class="cfg-note">场景加载失败：'+esc(e.message)+'</div>';}
 }
 /* ---- 展开列表分页：每页 10 条 ---- */
@@ -76,23 +81,34 @@ function renderPager(el,page,totalPages,onPage){
     onPage(next);
   };
 }
-var presetState={feeds:[],page:0,name:''};
+/* 场景和搜索共用一个结果列表；listSeq 保证后发出的请求不会被先前的覆盖。 */
+var presetState={id:'',feeds:[],page:0,name:''};
+var listSeq=0;
+function markPreset(id){
+  $$('#presetGrid [data-preset]').forEach(function(x){x.classList.toggle('on',x.dataset.preset===id);});
+}
 async function showPresetFeeds(presetId){
-  var status=$('#presetStatus'),list=$('#presetResultList'),pager=$('#presetPager');if(!list)return;
+  var status=$('#catStatus'),list=$('#catResultList'),pager=$('#catPager');if(!list)return;
+  var seq=++listSeq;
+  presetState={id:presetId,feeds:[],page:0,name:presetId};
+  markPreset(presetId);
+  catState.q='';catState.category='';catState.page=0;
+  var input=$('#catQuery');if(input)input.value='';
+  $$('#catCats [data-cat]').forEach(function(x){x.classList.remove('on');});
   list.innerHTML='';
   if(pager){pager.hidden=true;pager.innerHTML='';}
-  presetState={feeds:[],page:0,name:presetId};
-  if(status)status.textContent='正在读取「'+presetId+'」场景的源…';
+  if(status)status.textContent='正在读取场景…';
   try{
     var r=await api('/api/presets/feeds?id='+encodeURIComponent(presetId)+'&perCategory=5');
+    if(seq!==listSeq)return;
     presetState.feeds=r.feeds||[];
     presetState.name=r.name||presetId;
     renderPresetPage();
-  }catch(e){if(status)status.textContent='读取场景失败：'+esc(e.message);}
+  }catch(e){if(seq===listSeq&&status)status.textContent='读取场景失败：'+e.message;}
 }
 /* 只渲染当前页的 10 条；订阅后重渲染本页，按钮会变成「已订阅」。 */
 function renderPresetPage(){
-  var status=$('#presetStatus'),list=$('#presetResultList'),pager=$('#presetPager');
+  var status=$('#catStatus'),list=$('#catResultList'),pager=$('#catPager');
   if(!list)return;
   var feeds=presetState.feeds;
   var totalPages=Math.max(1,Math.ceil(feeds.length/LIST_PAGE_SIZE));
@@ -100,16 +116,17 @@ function renderPresetPage(){
   if(presetState.page<0)presetState.page=0;
   var start=presetState.page*LIST_PAGE_SIZE;
   var slice=feeds.slice(start,start+LIST_PAGE_SIZE);
-  if(status)status.textContent='场景「'+esc(presetState.name)+'」精选 '+feeds.length+' 个源，可一键订阅：';
+  if(status)status.textContent='场景「'+presetState.name+'」精选 '+feeds.length+' 个源，可一键订阅：';
   var byUrl={};S.sources.forEach(function(s){if(s.url&&!byUrl[s.url])byUrl[s.url]=s;});
   list.innerHTML=slice.map(function(f,i){
     var idx=start+i;
     var src=byUrl[f.url];
-    var act=src?'<span class="rec-cat">已订阅</span>':'<button class="btn primary" data-preset-sub="'+idx+'">订阅</button>';
+    var act=src?'<button class="btn" data-preset-un="'+esc(src.id)+'">取消订阅</button>':'<button class="btn primary" data-preset-sub="'+idx+'">订阅</button>';
     return '<div class="rec-item"><div class="rec-main"><div class="rec-name">'+esc(f.name)+'<span class="rec-cat">'+esc(f.category||'')+'</span></div>'+
       '<div class="rec-url">'+esc(f.url)+'</div></div><div class="rec-act">'+act+'</div></div>';
   }).join('');
-  $$('#presetResultList [data-preset-sub]').forEach(function(b){
+  $$('#catResultList [data-preset-un]').forEach(function(b){b.onclick=function(){unsubscribeCatalogFeed(b.dataset.presetUn).then(function(){if(presetState.id)renderPresetPage();});};});
+  $$('#catResultList [data-preset-sub]').forEach(function(b){
     b.onclick=async function(){
       var f=feeds[Number(b.dataset.presetSub)];if(!f)return;
       b.disabled=true;b.textContent='订阅中…';
@@ -117,7 +134,7 @@ function renderPresetPage(){
         await api('/api/sources',{method:'POST',body:JSON.stringify({name:String(f.name||f.url).slice(0,60),type:'rss',url:f.url})});
         await loadSourcesList();
         toast('已订阅：'+f.name);
-        renderPresetPage();
+        if(presetState.id)renderPresetPage();
       }catch(e){b.disabled=false;b.textContent='订阅';toast('订阅失败：'+e.message);}
     };
   });
@@ -157,12 +174,15 @@ function bindCatalogUI(){
 async function runCatalogSearch(){
   var status=$('#catStatus'),list=$('#catResultList'),pager=$('#catPager');
   if(!list)return;
+  var seq=++listSeq;
+  presetState.id='';markPreset('');
   catState.offset=catState.page*catState.limit;
   list.innerHTML='';
   if(status)status.textContent='搜索中…';
   try{
     var qs='q='+encodeURIComponent(catState.q)+'&language='+encodeURIComponent(catState.language)+'&category='+encodeURIComponent(catState.category)+'&limit='+catState.limit+'&offset='+catState.offset;
     var r=await api('/api/catalog/search?'+qs);
+    if(seq!==listSeq)return;
     if(r.error){if(status)status.textContent=r.error;return;}
     catState.total=r.total||0;
     var totalPages=Math.max(1,Math.ceil(catState.total/catState.limit));
@@ -191,7 +211,7 @@ async function runCatalogSearch(){
       b.onclick=function(){var f=(r.items||[]).filter(function(x){return x.id===b.dataset.catSub;})[0];if(f)subscribeCatalogFeed(f,b);};
     });
     $$('#catResultList [data-cat-un]').forEach(function(b){b.onclick=function(){unsubscribeCatalogFeed(b.dataset.catUn).then(function(){runCatalogSearch();});};});
-  }catch(e){if(status)status.textContent='搜索失败：'+esc(e.message);}
+  }catch(e){if(seq===listSeq&&status)status.textContent='搜索失败：'+e.message;}
 }
 async function subscribeCatalogFeed(f,btn){
   if(btn){btn.disabled=true;btn.textContent='订阅中…';}
@@ -199,7 +219,7 @@ async function subscribeCatalogFeed(f,btn){
     var res=await api('/api/sources',{method:'POST',body:JSON.stringify({name:f.name,type:f.type||'rss',url:f.url})});
     S.sources.push(res.source);save();renderNav();renderChannelPop();renderCfgSources();
     toast('已订阅：'+f.name);
-    runCatalogSearch();
+    if(!presetState.id)runCatalogSearch();
   }catch(e){toast('订阅失败：'+e.message);if(btn){btn.disabled=false;btn.textContent='订阅';}}
 }
 async function unsubscribeCatalogFeed(sourceId){
