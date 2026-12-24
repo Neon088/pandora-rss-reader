@@ -860,6 +860,7 @@ function rowHTML(it,i,a){
     '<div class="rmain"><div class="rt">'+title+'</div>'+sub+descHTML+'<div class="rmeta">'+meta+'</div></div></div>';
 }
 function renderList(){
+  if(S.libraryDocId)return; /* 读文献时中间栏是目录（或隐藏），后台刷新不能覆盖它 */
   var a=visible(), box=$('#list'); if(!box)return;
   $('#listCount').textContent=a.length+(S.expanded?' 个项目':' 条')+(S.offline?'（离线快照）':'');
   var countItems=S.expanded?S.expandedItems:allFeedItemsForCounts();
@@ -1970,6 +1971,7 @@ function toggleStar(i){var a=visible(),it=a[i];if(!it)return;var k=keyOf(it),ena
 /* ===== 源切换 ===== */
 function switchSource(id){
   if(!srcById(id))return;
+  if(S.libraryDocId)closeLibraryDoc(false); /* 正在读文献时切源：先退出阅读区 */
   S.mobileReading=false;$('#app .body').classList.remove('reading');
   S.activeId=id;S.feed='all';S.idx=0;S.query='';S.expanded=false;S.expandedItems=[];
   var se=$('#search');if(se)se.value='';
@@ -2789,7 +2791,7 @@ function bind(){
     };
     panel.onclick=function(e){e.stopPropagation();};
   })();
-  $('#refreshBtn').onclick=function(){if(S.feed==='all')loadFeed(true);else loadGlobalView(true);};
+  $('#refreshBtn').onclick=function(){if(S.libraryDocId){toast('正在阅读文献，返回订阅列表后再刷新');return;}if(S.feed==='all')loadFeed(true);else loadGlobalView(true);};
   $('#markAllReadBtn').onclick=function(){if(visible().some(function(it){var k=keyOf(it);return k&&!S.read.has(k);}))markAllVisibleRead();};
   $('#backToListBtn').onclick=function(){S.mobileReading=false;$('#app .body').classList.remove('reading');};
   $('#sideAdd').onclick=openModal;
@@ -3389,6 +3391,40 @@ async function submitLibImport(){
 }
 
 /* ---------- 阅读 ---------- */
+/* ---------- 阅读位置：按文献记在本机浏览器里 ---------- */
+var libPositionTimer=0;
+function libScroller(){
+  var box=$('#libBlocks');
+  return box&&box.scrollHeight>box.clientHeight+4&&getComputedStyle(box).overflowY!=='visible'?box:$('#libReader');
+}
+function libReadPositions(){try{return JSON.parse(localStorage.getItem('rr_lib_positions'))||{};}catch(e){return {};}}
+function libSavePosition(id){
+  if(!id||S.libraryDocId!==id)return;
+  var sc=libScroller();if(!sc)return;
+  var top=sc.getBoundingClientRect().top;
+  var all=libReadPositions();
+  var pos={ratio:sc.scrollTop/Math.max(1,sc.scrollHeight-sc.clientHeight)};
+  var blocks=document.querySelectorAll('#libBlocks [data-block]');
+  for(var i=0;i<blocks.length;i++){
+    var r=blocks[i].getBoundingClientRect();
+    if(r.bottom>top+8){pos.block=blocks[i].getAttribute('data-block');pos.offset=r.top-top;break;}
+  }
+  all[id]=pos;
+  try{localStorage.setItem('rr_lib_positions',JSON.stringify(all));}catch(e){}
+}
+function libQueueSavePosition(){
+  var id=S.libraryDocId;
+  clearTimeout(libPositionTimer);
+  libPositionTimer=setTimeout(function(){libSavePosition(id);},250);
+}
+function libRestorePosition(id){
+  var pos=libReadPositions()[id],sc=libScroller();
+  if(!sc)return;
+  if(!pos){sc.scrollTop=0;return;}
+  var el=pos.block&&$('#libBlocks [data-block="'+pos.block+'"]');
+  if(el)sc.scrollTop+=el.getBoundingClientRect().top-sc.getBoundingClientRect().top-pos.offset;
+  else sc.scrollTop=pos.ratio*(sc.scrollHeight-sc.clientHeight);
+}
 async function openLibraryDoc(id){
   try{
     var sameDoc=S.libraryDocId===id;
@@ -3405,6 +3441,7 @@ async function openLibraryDoc(id){
     document.body.classList.add('library-open');
     $('.body').classList.add('library-open');
     renderNav();renderLibraryList();renderLibraryToc();renderLibraryReader();
+    libRestorePosition(r.id);
     /* 有未翻译的段落时自动补译（逐段，带缓存）。 */
     /* 整本书动辄上千段，逐段调用翻译接口既慢又费额度：超过 60 段就不自动翻译，
        等主人点「翻译全文」或选中段落再翻。 */
@@ -3414,6 +3451,7 @@ async function openLibraryDoc(id){
 /* 关掉文献阅读区。restore=false 表示调用方马上要切到别的订阅视图，这里就不必再恢复上一个视图
    （否则会把上一个视图白白加载一遍）。 */
 function closeLibraryDoc(restore){
+  closeLibQa();
   S.libraryDocId='';S.libraryDoc=null;
   S.libraryTranslations={};S.libraryHighlights=[];S.libraryNotes=[];
   document.body.classList.remove('library-open');
@@ -4002,13 +4040,14 @@ async function exportLibNotes(){
 function openLibQa(){
   var m=$('#libQaModal');if(!m)return;
   m.classList.add('show');
+  document.body.classList.add('qa-docked');
   $('#libQaErr').textContent='';
   var inLibrary=$('#libQaLibrary');
   if(inLibrary)inLibrary.checked=false;
   renderLibQaHistory();
   var input=$('#libQaInput');if(input)input.focus();
 }
-function closeLibQa(){var m=$('#libQaModal');if(m)m.classList.remove('show');}
+function closeLibQa(){var m=$('#libQaModal');if(m)m.classList.remove('show');document.body.classList.remove('qa-docked');}
 function renderLibQaHistory(){
   var box=$('#libQaHistory');if(!box)return;
   if(!S.libraryQaHistory.length){
@@ -4076,6 +4115,8 @@ async function sendLibQa(){
 }
 /* 从问答出处跳到文献里的对应段落。 */
 function libJumpTo(docId,blockId){
+  /* 窄屏放不下侧栏：先收起面板让出正文，对话记录保留。 */
+  if(window.innerWidth<900)closeLibQa();
   function jump(){
     var el=$('#libBlocks [data-block="'+blockId+'"]');
     if(!el)return;
@@ -4199,6 +4240,8 @@ function bindLibrary(){
   var qaClose=$('#libQaClose');if(qaClose)qaClose.onclick=closeLibQa;
   var qaInput=$('#libQaInput');
   if(qaInput)qaInput.onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendLibQa();}};
+  var lr=$('#libReader');
+  if(lr)lr.addEventListener('scroll',libQueueSavePosition,true);
   var backBtn=$('#libBackBtn');if(backBtn)backBtn.onclick=closeLibraryDoc;
   var translateAll=$('#libTranslateAll');if(translateAll)translateAll.onclick=function(){translateLibraryDoc(true);};
   var clearHl=$('#libClearHl');if(clearHl)clearHl.onclick=clearLibHighlights;

@@ -456,3 +456,12 @@
 .lib-move-item:hover{background:var(--chip)}
 .lib-move-item.current{color:var(--muted)}
 .lib-move-hint{padding:6px 8px;color:var(--faint);font-size:11px}
+
+/* 文献问答靠右停靠：不加遮罩，正文让出位置，点引用时能直接看到原文。 */
+@media (min-width:900px){
+  #libQaModal.show{background:transparent;pointer-events:none;justify-content:flex-end;align-items:stretch;padding:8px}
+  #libQaModal .modal{pointer-events:auto;width:380px!important;display:flex;flex-direction:column;overflow:auto}
+  #libQaModal #libQaHistory{flex:1;min-height:120px;max-height:none!important}
+  body.qa-docked .lib-reader{padding-right:404px}
+  body.qa-docked .lib-reading-layout>:not(.lib-blocks){display:none}
+}

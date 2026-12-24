@@ -1,6 +1,7 @@
 /* ===== 源切换 ===== */
 function switchSource(id){
   if(!srcById(id))return;
+  if(S.libraryDocId)closeLibraryDoc(false); /* 正在读文献时切源：先退出阅读区 */
   S.mobileReading=false;$('#app .body').classList.remove('reading');
   S.activeId=id;S.feed='all';S.idx=0;S.query='';S.expanded=false;S.expandedItems=[];
   var se=$('#search');if(se)se.value='';

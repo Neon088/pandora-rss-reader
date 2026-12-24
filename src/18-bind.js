@@ -75,7 +75,7 @@ function bind(){
     };
     panel.onclick=function(e){e.stopPropagation();};
   })();
-  $('#refreshBtn').onclick=function(){if(S.feed==='all')loadFeed(true);else loadGlobalView(true);};
+  $('#refreshBtn').onclick=function(){if(S.libraryDocId){toast('正在阅读文献，返回订阅列表后再刷新');return;}if(S.feed==='all')loadFeed(true);else loadGlobalView(true);};
   $('#markAllReadBtn').onclick=function(){if(visible().some(function(it){var k=keyOf(it);return k&&!S.read.has(k);}))markAllVisibleRead();};
   $('#backToListBtn').onclick=function(){S.mobileReading=false;$('#app .body').classList.remove('reading');};
   $('#sideAdd').onclick=openModal;
