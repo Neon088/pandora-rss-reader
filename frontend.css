@@ -483,7 +483,9 @@
 .lib-qa-pane{flex:1;min-height:0;display:flex;flex-direction:column;padding:8px 10px 10px}
 .lib-qa-pane[hidden],.lib-highlight-list[hidden]{display:none}
 #libQaHistory{flex:1;min-height:80px;overflow:auto}
-.lib-qa-pane textarea{flex:1;min-width:0;resize:none;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text);font:inherit;font-size:12px;padding:7px 9px}
+.lib-qa-pane .lib-qa-form{flex-direction:column}
+.lib-qa-pane .lib-qa-form .btn{align-self:flex-end}
+.lib-qa-pane textarea{width:100%;box-sizing:border-box;resize:vertical;field-sizing:content;min-height:96px;max-height:40vh;line-height:1.6;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text);font:inherit;font-size:12px;padding:7px 9px}
 .lib-qa-all{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11px;color:var(--muted)}
 .lib-qa-q .lib-highlight-delete{float:right}
 @media (max-width:600px){
