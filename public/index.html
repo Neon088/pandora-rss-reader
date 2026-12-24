@@ -89,7 +89,6 @@
      (they may shrink and the health badge may be clipped) instead of the search
      field being squeezed down to a few pixels. */
   .topbar .top-actions{min-width:0;flex-shrink:1}
-  .topbar #aiChatBtn{min-width:0;flex-shrink:1;overflow:hidden}
   .topbar .badge.health{flex-shrink:1;min-width:0;overflow:hidden}
   /* Below this width the search field is pinned to the sidebar divider, so the
      trailing controls have to give up their labels to leave it room. */
@@ -537,6 +536,23 @@
 .listcol .rt{font-size:calc(var(--list-font-size,13px) + .5px);color:var(--text)}
 .listcol .row:not(.unread) .rt{color:var(--muted)}
 
+/* 删除按钮：固定 24px 点击区，悬停变实心红底，指针盖住 × 也能看出选中了什么。 */
+.sidebar .src-del,.sidebar .folder-del,.sidebar .lib-doc-del{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-top:-3px;margin-bottom:-3px;padding:0;border-radius:6px;font-size:17px;cursor:pointer;transition:background .12s,color .12s,transform .12s}
+.sidebar .src-item:hover .src-del,.sidebar .folder-item:hover .folder-del,.sidebar .lib-doc-item:hover .lib-doc-del{opacity:.85}
+.sidebar .src-del:hover,.sidebar .folder-item .folder-del:hover,.sidebar .lib-doc-del:hover{opacity:1!important;background:var(--danger);color:#fff;transform:scale(1.12)}
+.sidebar .folder-item .lib-folder-rename:hover{background:var(--chip);color:var(--text)}
+.sidebar .src-del:focus-visible,.sidebar .folder-del:focus-visible,.sidebar .lib-doc-del:focus-visible{opacity:1;outline:2px solid var(--accent)}
+/* AI 对话和 AI 总结放在一起，样式一致；打开时高亮。 */
+.reader-tools #aiChatBtn.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-text)}
+
+/* 文章操作（原文、收藏、AI）作为一组：放不下时整组换行并靠右，不会被拆散。 */
+.reader-tools .tools-actions{display:flex;gap:6px;margin-left:auto;align-items:center}
+.reader-tools .tools-left{align-items:center}
+/* 顶栏状态文字过长时省略，不压住按钮。 */
+.topbar #updated{min-width:0;flex:0 1 auto;max-width:260px;overflow:hidden;white-space:nowrap}
+.topbar #updated span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.reader-tools #outlineBtn,.reader-tools #exitFocusBtn{align-self:flex-start}
+
 /* ---- compact favourite control in article rows ---- */
 .row .rmain{padding-right:26px}
 .star-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:0 0 24px;margin:0;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:15px;line-height:1;cursor:pointer;opacity:0;z-index:2}
@@ -562,7 +578,7 @@
 .src-item:hover{background:var(--chip)}
 .src-item.active{background:var(--chip);color:var(--text);font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
 .src-ic{width:17px;height:17px;flex:0 0 17px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff}
-.src-del{margin-left:auto;opacity:0;font-size:14px;line-height:1;padding:2px 4px;border-radius:4px}
+.src-del{margin-left:auto;opacity:0;font-size:14px;line-height:1;border-radius:6px}
 .src-item:hover .src-del{opacity:.6}
 .src-del:hover{opacity:1!important;background:var(--danger-soft);color:var(--danger)}
 .src-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -914,8 +930,6 @@ html.focus-full .reader-inner{max-width:min(var(--measure),1100px)}
 .topbar{height:48px;flex-basis:48px;padding:0 12px;gap:8px}
 .topbar .icon-btn{width:32px;height:32px;font-size:18px}
 #markAllReadBtn{white-space:nowrap;font-size:12px;padding:6px 9px}
-#aiChatBtn{white-space:nowrap;font-size:12px;padding:6px 12px;border-radius:9999px;border-color:var(--accent);color:var(--on-accent);background:var(--accent);font-weight:600}
-#aiChatBtn:hover,#aiChatBtn.on{border-color:var(--accent-hover);color:#fff;background:var(--accent-hover)}
 #pushToAiBtn{font-weight:500}
 #backToListBtn{display:none;flex:0 0 auto}
 @media(max-width:900px){
@@ -939,7 +953,6 @@ html.focus-full .reader-inner{max-width:min(var(--measure),1100px)}
   .search-wrap{flex:1 1 auto;margin-left:0}
   .search-wrap .top-search{display:flex;flex:1 1 auto;width:auto;max-width:none;min-width:32px;padding:0 7px}
   .top-search .k,.badge{display:none}
-  #aiChatBtn{font-size:10px;padding:5px 6px;white-space:nowrap}
   .brand span:last-child{display:none}
   .topbar{gap:3px;padding:0 6px}
   #markAllReadBtn{width:32px;overflow:hidden;padding:0;font-size:0}
@@ -951,7 +964,6 @@ html.focus-full .reader-inner{max-width:min(var(--measure),1100px)}
   .topbar .icon-btn{width:28px;flex:0 0 28px}
   .top-search{min-width:20px}
   #markAllReadBtn{width:26px;flex:0 0 26px}
-  #aiChatBtn{font-size:9px;padding:4px 5px;letter-spacing:-.3px}
   .reader-tools .btn{padding:0 8px;font-size:11px}
 }
 /* Left-panel (sidebar + list) font scaling: driven by --list-font-size, default 13px.
@@ -1045,7 +1057,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
       <button class="top-action" id="themeBtn" type="button" title="切换浅色与深色主题" aria-label="切换浅色与深色主题"><span class="action-icon">◐</span><span class="top-action-label">主题</span></button>
       <button class="top-action" id="settingsBtn" type="button" title="设置" aria-label="设置"><span class="action-icon">⚙</span><span class="top-action-label">设置</span></button>
     </div>
-    <button class="btn ai-chat-btn" id="aiChatBtn" type="button" title="打开 DSH 对话；当前选中的文章会提供给 AI，可直接请 AI 总结或讨论">打开 AI 对话</button>
     <span class="badge health" id="updated"><i></i><span>连接中…</span></span>
   </div>
 
@@ -1099,10 +1110,12 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
           <button class="btn" id="toolTranslate" type="button" title="用所选引擎翻译当前正文">翻译正文</button>
           <button class="btn" id="toolOpenTranslation" type="button" title="查看当前文章已保存的译本；没有时会提示先翻译">打开已有译本</button>
           <span class="translation-status" id="translationStatus" role="status" aria-live="polite"><i></i><span>未译</span></span>
-          <div class="tools-spacer"></div>
+          <div class="tools-actions">
           <a class="btn primary" id="toolOpen" href="#" target="_blank" rel="noopener">打开原文 ↗</a>
           <button class="btn" id="toolStar">☆ 收藏</button>
           <button class="btn" id="pushToAiBtn" type="button" title="如对话未打开则先打开，再将总结指令和文章资料填入输入框；由你确认后发送">AI 总结</button>
+          <button class="btn ai-chat-btn" id="aiChatBtn" type="button" title="打开 DSH 对话；当前选中的文章会提供给 AI，可直接请 AI 总结或讨论">AI 对话</button>
+          </div>
         </div>
         <button class="btn" id="exitFocusBtn"><span class="lbl">退出专注</span> ✕</button>
         <button class="btn" id="outlineBtn" type="button" title="本期目录" aria-label="本期目录">目录</button>

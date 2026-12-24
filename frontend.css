@@ -77,7 +77,6 @@
      (they may shrink and the health badge may be clipped) instead of the search
      field being squeezed down to a few pixels. */
   .topbar .top-actions{min-width:0;flex-shrink:1}
-  .topbar #aiChatBtn{min-width:0;flex-shrink:1;overflow:hidden}
   .topbar .badge.health{flex-shrink:1;min-width:0;overflow:hidden}
   /* Below this width the search field is pinned to the sidebar divider, so the
      trailing controls have to give up their labels to leave it room. */
@@ -524,3 +523,20 @@
 .sidebar .folder-item.dragging{opacity:.4}
 .listcol .rt{font-size:calc(var(--list-font-size,13px) + .5px);color:var(--text)}
 .listcol .row:not(.unread) .rt{color:var(--muted)}
+
+/* 删除按钮：固定 24px 点击区，悬停变实心红底，指针盖住 × 也能看出选中了什么。 */
+.sidebar .src-del,.sidebar .folder-del,.sidebar .lib-doc-del{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-top:-3px;margin-bottom:-3px;padding:0;border-radius:6px;font-size:17px;cursor:pointer;transition:background .12s,color .12s,transform .12s}
+.sidebar .src-item:hover .src-del,.sidebar .folder-item:hover .folder-del,.sidebar .lib-doc-item:hover .lib-doc-del{opacity:.85}
+.sidebar .src-del:hover,.sidebar .folder-item .folder-del:hover,.sidebar .lib-doc-del:hover{opacity:1!important;background:var(--danger);color:#fff;transform:scale(1.12)}
+.sidebar .folder-item .lib-folder-rename:hover{background:var(--chip);color:var(--text)}
+.sidebar .src-del:focus-visible,.sidebar .folder-del:focus-visible,.sidebar .lib-doc-del:focus-visible{opacity:1;outline:2px solid var(--accent)}
+/* AI 对话和 AI 总结放在一起，样式一致；打开时高亮。 */
+.reader-tools #aiChatBtn.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-text)}
+
+/* 文章操作（原文、收藏、AI）作为一组：放不下时整组换行并靠右，不会被拆散。 */
+.reader-tools .tools-actions{display:flex;gap:6px;margin-left:auto;align-items:center}
+.reader-tools .tools-left{align-items:center}
+/* 顶栏状态文字过长时省略，不压住按钮。 */
+.topbar #updated{min-width:0;flex:0 1 auto;max-width:260px;overflow:hidden;white-space:nowrap}
+.topbar #updated span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.reader-tools #outlineBtn,.reader-tools #exitFocusBtn{align-self:flex-start}

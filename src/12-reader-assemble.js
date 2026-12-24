@@ -7,11 +7,11 @@ function renderReader(){
   if(summaryState.articleKey&&(!it||summaryState.articleKey!==summaryArticleKey(it)))closeSummaryPanel();
   if(!it){box.innerHTML='<div class="empty">选择左侧条目开始阅读</div>';updateTools(null);return;}
   if(S.expanded){renderSingle(it,a,box);return;}
-  var src=curSrc(); var zh=zhOf(it), en=itemDesc(it);
+  var src=srcById(it.sourceId)||curSrc(); var zh=zhOf(it), en=itemDesc(it);
   var secs=(it.sections&&it.sections.length)?it.sections:null;
   var title=it.name||it.title||'';
   var ownerLine=it.owner?'by <b>'+esc(it.owner)+'</b> · ':'';
-  ownerLine+=esc(S.itemSource||(src?src.name:'')+' 第 '+((it.rank)||(S.idx+1))+' 条');
+  ownerLine+=esc(it.sourceName||S.itemSource||(src?src.name:'')+' 第 '+((it.rank)||(S.idx+1))+' 条');
   if(it.date)ownerLine+=' · '+esc(dateOf(it));
   var stats='';
   if(it.metrics==='clicks'){
@@ -34,7 +34,7 @@ function renderReader(){
   if(it.today)facts.push(['近期增长：+'+fmt(it.today),'Growth: +'+fmt(it.today)]);
   if(it.stars)facts.push(['社区规模：'+fmt(it.stars)+' stars · '+fmt(it.forks||0)+' forks','Community: '+fmt(it.stars)+' stars · '+fmt(it.forks||0)+' forks']);
   if(it.lang)facts.push(['主要语言：'+it.lang,'Primary language: '+it.lang]);
-  facts.push(['来源：'+esc(S.itemSource||(src?src.name:'')),'Source: '+esc(S.itemSource||(src?src.name:''))]);
+  facts.push(['来源：'+esc(it.sourceName||S.itemSource||(src?src.name:'')),'Source: '+esc(it.sourceName||S.itemSource||(src?src.name:''))]);
   var factsHTML=facts.map(function(f){
     return '<li><span class="bi-zh">'+esc(f[0])+'</span><span class="li-en">'+esc(f[1])+'</span></li>';
   }).join('');
@@ -70,7 +70,7 @@ function renderReader(){
              '<div class="readme article-body" id="fullArticleBody"><div class="empty">正在从原文抓取全文…</div></div>';
   }
   box.innerHTML=
-    '<div class="crumb">'+esc(S.itemSource||(src?src.name:'订阅源'))+' <span>›</span> <b>'+esc(title)+'</b></div>'+
+    '<div class="crumb">'+esc(it.sourceName||S.itemSource||(src?src.name:'订阅源'))+' <span>›</span> <b>'+esc(title)+'</b></div>'+
     '<div class="repo-title">'+esc(it.titleZh||title)+'</div>'+
     (it.titleZh&&it.titleZh!==it.name?'<div class="repo-sub">'+esc(it.name)+'</div>':'')+
     (secs?'':'<div class="repo-owner">'+ownerLine+'</div>')+

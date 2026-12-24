@@ -2,31 +2,8 @@
 function visible(){
   var a=(S.expanded?S.expandedItems:S.items).slice();
   if(S.feed==='starred')a=a.filter(function(x){return S.starred.has(keyOf(x));});
-  if(S.feed==='unread')a=a.filter(function(x){return !S.read.has(keyOf(x));});
-  if(S.feed==='recommended'){
-    /* Keep every article in the list (do NOT drop read/starred ones): marking an item read must not
-       reshuffle the list under the reader's feet or shift S.idx onto a different article. Rank puts
-       unread/recommended items first and pushes already-read ones to the bottom, but nothing is removed.
-       The ranking is computed once per view session and cached, so clicking through articles does not
-       re-shuffle the list on every render; it refreshes when the view is switched or data reloaded. */
-    if(!S.recoCache||S.recoCacheFor!==S.items){
-      S.recoCache=rankRecommendations(S.items,S.read,S.starred);
-      S.recoCacheFor=S.items;
-    }
-    var ranked=S.recoCache;
-    var rankPos={};ranked.forEach(function(x,i){rankPos[keyOf(x)]=i;});
-    /* Unread items follow the cached recommendation order. Items not in the ranking (already read, or
-       starred) are placed after them in their original S.items order — stable across re-renders, so the
-       article under the reader never shifts when it gets marked read. */
-    var basePos={};a.forEach(function(x,i){basePos[keyOf(x)]=i;});
-    a.sort(function(x,y){
-      var rx=rankPos[keyOf(x)],ry=rankPos[keyOf(y)];
-      if(rx!==undefined&&ry!==undefined)return rx-ry;
-      if(rx!==undefined)return -1;
-      if(ry!==undefined)return 1;
-      return basePos[keyOf(x)]-basePos[keyOf(y)];
-    });
-  }
+  if(S.feed==='unread')a=a.filter(function(x){var k=keyOf(x);return !S.starred.has(k)&&(!S.read.has(k)||(S.keepRead||{})[k]);});
+  if(S.feed==='recommended')a=recommendedList(a);
   if(S.query){var q=S.query.toLowerCase();a=a.filter(function(x){return ((x.title||'')+' '+(x.desc||'')+' '+(x.descZh||'')+' '+(x.lang||'')+' '+(x.group||'')+' '+(x.sourceName||'')).toLowerCase().indexOf(q)>=0;});}
   if(S.feed==='recommended')return a; /* keep the recommendation order (search filter already applied) */
   if(S.expanded){
@@ -43,6 +20,15 @@ function visible(){
     a.sort(function(x,y){var hx=Number(x.stars)||Number(x.clicks)||0,hy=Number(y.stars)||Number(y.clicks)||0;return (hy-hx)||((y.today||0)-(x.today||0))||((x.rank||0)-(y.rank||0));});
   }
   return a;
+}
+/* 推荐结果按本次进入视图时计算一次：点开文章后顺序不动，也不会从列表里消失。 */
+function recommendedList(items){
+  if(!S.recoCache||S.recoCacheFor!==S.items){
+    var seen=new Set(S.read);Object.keys(S.keepRead||{}).forEach(function(k){seen.delete(k);});
+    S.recoCache=rankRecommendations(items,seen,S.starred);
+    S.recoCacheFor=S.items;
+  }
+  return S.recoCache.slice();
 }
 function expandedFrom(it){
   var out=[];
@@ -102,7 +88,7 @@ function folderIsOpen(id){var m=folderOpenMap();return m[id]!==false;}
 function setFolderOpen(id,open){var m=folderOpenMap();m[id]=!!open;try{localStorage.setItem(FOLDER_OPEN_KEY,JSON.stringify(m));}catch(e){}}
 function sourceRowHTML(s){
   /* Clicking the name in the sidebar edits it in place; clicking elsewhere switches source. */
-  return '<div class="src-item'+(s.id===S.activeId?' active':'')+'" data-src="'+esc(s.id)+'">'+
+  return '<div class="src-item'+(s.id===S.activeId&&S.feed==='all'&&!S.allSources?' active':'')+'" data-src="'+esc(s.id)+'">'+
     '<span class="src-ic" style="background:'+esc(sourceColor(s.color))+'">'+esc(s.icon||'S')+'</span>'+
     '<span class="src-name">'+esc(s.name)+'</span>'+
     '<span class="src-del" data-del="'+esc(s.id)+'" title="删除该源">×</span></div>';
@@ -115,7 +101,7 @@ function folderRowHTML(f,count){
     '<span class="folder-del" data-folder-del="'+esc(f.id)+'" title="删除文件夹（源保留）">×</span></div>';
 }
 function renderNav(){
-  $$('#sidebar .side-item[data-feed]').forEach(function(el){el.classList.toggle('active',el.dataset.feed===S.feed);});
+  $$('#sidebar .side-item[data-feed]').forEach(function(el){el.classList.toggle('active',el.dataset.feed===S.feed&&(S.feed!=='all'||!!S.allSources));});
   var nav=$('#sourceNav'); if(!nav)return;
   var folders=Array.isArray(S.folders)?S.folders:[];
   var html='';
@@ -453,8 +439,8 @@ function renderList(){
   var countItems=S.expanded?S.expandedItems:allFeedItemsForCounts();
   $('#cntAll').textContent=countItems.length;
   updateStarCount();
-  $('#cntUnread').textContent=countItems.filter(function(x){return !S.read.has(keyOf(x));}).length;
-  $('#cntReco').textContent=rankRecommendations(countItems,S.read,S.starred).length;
+  $('#cntUnread').textContent=countItems.filter(function(x){var k=keyOf(x);return !S.read.has(k)&&!S.starred.has(k);}).length;
+  $('#cntReco').textContent=(S.feed==='recommended'&&S.recoCache?S.recoCache:rankRecommendations(countItems,S.read,S.starred)).length;
   if(!a.length){
     if(!S.sources.length){
       box.innerHTML='<div class="empty"><b>还没有订阅源</b><br>添加一个 RSS 地址或 RSSHub 路由，就可以开始阅读。<br><button class="btn primary" id="emptyAddSource">添加订阅源</button></div>';

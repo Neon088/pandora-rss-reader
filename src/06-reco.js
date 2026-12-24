@@ -15,6 +15,12 @@ function recoTokens(text){
   words.forEach(function(w){out.push(w.slice(0,24));});
   return out;
 }
+function recoOpened(){try{return JSON.parse(localStorage.getItem('rr_opened'))||[];}catch(e){return [];}}
+function recoRemember(item){
+  var k=keyOf(item),list=recoOpened().filter(function(x){return x.k!==k;});
+  list.push({k:k,title:String(item.title||'').slice(0,300),desc:String(item.desc||'').slice(0,240),sourceId:item.sourceId||S.activeId||''});
+  try{localStorage.setItem('rr_opened',JSON.stringify(list.slice(-300)));}catch(e){}
+}
 function recoBuildProfile(docs){
   var termWeights={},sourceAffinity={},n=0;
   (docs||[]).slice(-200).forEach(function(d){
@@ -39,13 +45,19 @@ function rankRecommendations(articles,readKeys,starredKeys){
   var readSet={},starSet={};
   (readKeys||[]).forEach(function(k){readSet[k]=1;});
   (starredKeys||[]).forEach(function(k){starSet[k]=1;});
-  var history=[];
-  Object.keys(readSet).forEach(function(k){var a=byKey[k];if(a)history.push(Object.assign({},a,{_later:false}));});
-  Object.keys(starSet).forEach(function(k){var a=byKey[k];if(a)history.push(Object.assign({},a,{_later:true}));});
+  /* 画像来源：真正点开过的文章（不够 5 篇时退回已读记录）+ 收藏（权重更高）。 */
+  var history=typeof recoOpened==='function'?recoOpened():[];
+  if(history.length<RECO_MIN_READ){
+    history=[];
+    Object.keys(readSet).forEach(function(k){var a=byKey[k];if(a)history.push(Object.assign({},a,{_later:false}));});
+  }
+  var saved={};
+  ((typeof S==='object'&&S&&S.savedStars)||[]).forEach(function(x){saved[x.itemKey]=x;});
+  Object.keys(starSet).forEach(function(k){var a=byKey[k]||saved[k];if(a)history.push(Object.assign({},a,{_later:true}));});
   var profile=recoBuildProfile(history);
   var candidates=(articles||[]).filter(function(a){var k=keyOf(a);return !readSet[k]&&!starSet[k];});
   if(profile.readCount<RECO_MIN_READ||!candidates.length){
-    return candidates.slice().sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''));}).slice(0,RECO_LIMIT);
+    return recoSpread(candidates.map(function(a){var ts=Date.parse(a.date||'');return {a:a,sid:String(a.sourceId||''),score:isFinite(ts)?Math.exp(-(Date.now()-ts)/RECO_FRESH_TAU):1e-9};}));
   }
   var N=candidates.length,df={};
   candidates.forEach(function(a){
@@ -68,11 +80,24 @@ function rankRecommendations(articles,readKeys,starredKeys){
     var fresh=isFinite(ts)?Math.exp(-(Date.now()-ts)/RECO_FRESH_TAU):0;
     return {a:a,score:RECO_W_CONTENT*content+RECO_W_SOURCE*aff+RECO_W_FRESH*fresh,sid:String(a.sourceId||'')};
   });
-  scored.sort(function(x,y){return y.score-x.score;});
-  var perSource={},out=[];
-  for(var i=0;i<scored.length&&out.length<RECO_LIMIT;i++){
-    var s=scored[i],k=perSource[s.sid]||0;
-    if(s.score*Math.pow(RECO_SPREAD,k)>0){out.push(s.a);perSource[s.sid]=k+1;}
+  return recoSpread(scored);
+}
+/* 打散：每选中一篇，同一来源剩下的分数打折，避免一个源刷屏。 */
+function recoSpread(scored){
+  var groups={},out=[];
+  scored.forEach(function(s){(groups[s.sid]=groups[s.sid]||[]).push(s);});
+  Object.keys(groups).forEach(function(k){groups[k].sort(function(x,y){return y.score-x.score;});});
+  var used={},next={};
+  while(out.length<RECO_LIMIT){
+    var best=null,bestScore=-1;
+    Object.keys(groups).forEach(function(k){
+      var s=groups[k][next[k]||0];if(!s)return;
+      var score=(s.score+1e-6)*Math.pow(RECO_SPREAD,used[k]||0);
+      if(score>bestScore){bestScore=score;best=k;}
+    });
+    if(best===null)break;
+    out.push(groups[best][next[best]||0].a);
+    next[best]=(next[best]||0)+1;used[best]=(used[best]||0)+1;
   }
   return out;
 }

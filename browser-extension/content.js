@@ -6,6 +6,34 @@
 (function () {
   'use strict';
 
+  /* 订阅结果弹条（放在 Shadow DOM 里，不受网页样式影响）。 */
+  let toastTimer = 0;
+  function showToast(state, title, message) {
+    let host = document.getElementById('pandora-rss-toast');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'pandora-rss-toast';
+      host.attachShadow({ mode: 'open' });
+      document.documentElement.appendChild(host);
+    }
+    const color = { loading: '#888888', ok: '#2e9e5b', error: '#d64545' }[state] || '#888888';
+    host.shadowRoot.innerHTML = '<style>div{position:fixed;top:20px;right:20px;z-index:2147483647;max-width:320px;padding:12px 16px;' +
+      'border-radius:10px;background:#222;color:#fff;font:14px/1.5 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3)}' +
+      'b{display:block}small{opacity:.75;font-size:12px}</style><div role="status"><b></b><small></small></div>';
+    const box = host.shadowRoot.querySelector('div');
+    box.style.borderLeft = '4px solid ' + color;
+    box.querySelector('b').textContent = title;
+    box.querySelector('small').textContent = message || '';
+    clearTimeout(toastTimer);
+    if (state !== 'loading') toastTimer = setTimeout(() => host.remove(), 4500);
+  }
+  chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (message && message.action === 'pandora-toast') {
+      showToast(message.state, message.title, message.message);
+      sendResponse({ shown: true });
+    }
+  });
+
   /* Check if the page has <link rel="alternate" type="application/rss+xml"> or JSON-LD ItemList. */
   function hasSubscribableContent() {
     const rssLinks = document.querySelectorAll('link[rel="alternate"][type*="rss"], link[rel="alternate"][type*="atom"]');
@@ -65,8 +93,7 @@
     btn.addEventListener('click', () => {
       /* Send message to background script to handle subscription. */
       chrome.runtime.sendMessage({ action: 'subscribe', url: window.location.href, title: document.title });
-      btn.textContent = '✓ 已发送';
-      setTimeout(() => { btn.remove(); }, 2000);
+      btn.remove();
     });
 
     document.body.appendChild(btn);

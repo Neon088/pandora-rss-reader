@@ -7,7 +7,7 @@ function bind(){
       aiChatBtn.onclick=function(){try{window.parent.postMessage({type:'pandora-rss-reader:toggle-chat'},window.location.origin);}catch(e){toast('无法打开 AI 对话');}};
       window.addEventListener('message',function(e){
         if(e.source!==window.parent||e.origin!==window.location.origin||!e.data||e.data.type!=='pandora-rss-reader:chat-state')return;
-        aiChatBtn.textContent=e.data.open?'关闭 AI 对话':'打开 AI 对话';
+        aiChatBtn.textContent=e.data.open?'关闭对话':'AI 对话';
         aiChatBtn.classList.toggle('on',!!e.data.open);
         aiChatBtn.setAttribute('aria-pressed',String(!!e.data.open));
         aiChatBtn.title=e.data.error|| (e.data.open?'关闭当前 AI 对话':'打开当前 AI 对话；可让 AI 查询、总结和讨论 RSS 文章');
@@ -16,16 +16,17 @@ function bind(){
   }
   $$('#sidebar .side-item[data-feed]').forEach(function(el){el.onclick=function(){
     var feed=el.dataset.feed;
-    if(feed===S.feed)return;
+    if(feed===S.feed&&(feed!=='all'||S.allSources))return;
+    S.allSources=feed==='all';S.keepRead={};
     /* 从文献阅读视图切到订阅视图：收起阅读区。文献树常驻侧边栏，所以这里不需要再恢复
        上一个视图——紧接着就会加载目标视图。 */
     if(S.feed==='library')closeLibraryDoc(false);
     S.feed=feed;S.idx=0;S.recoCache=null;S.recoCacheFor=null;
     renderNav();
-    setChannelName(feed==='all'?(curSrc()?curSrc().name:'全部订阅'):(feed==='starred'?'全部订阅 · 收藏':feed==='unread'?'全部订阅 · 未读':feed==='recommended'?'为你推荐':'全部订阅'));
+    setChannelName(feed==='all'?'全部订阅':(feed==='starred'?'全部订阅 · 收藏':feed==='unread'?'全部订阅 · 未读':feed==='recommended'?'为你推荐':'全部订阅'));
     setHealth(true,'正在加载'+(feed==='starred'?'收藏':feed==='unread'?'未读':feed==='recommended'?'推荐':'当前源')+'…');
     var box=$('#list');if(box)box.innerHTML='<div class="empty"><b>正在加载…</b>请稍候</div>';
-    if(feed==='all')loadFeed(false);else loadGlobalView(false);
+    loadGlobalView(false);
   };});
   $$('.sort-seg button').forEach(function(b){b.onclick=function(){
     $$('.sort-seg button').forEach(function(x){x.classList.remove('active');});b.classList.add('active');

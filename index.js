@@ -258,7 +258,9 @@ export function apply(ctx, config = {}) {
       return () => { try { reader.cancelBackgroundRefreshes?.() } catch {} }
     }
     const disposeRoutes = webServer.register({ kind: 'prefix', path: API_PREFIX, handler })
+    const stopRefresh = reader.startAutoRefresh?.()
     return () => {
+      try { stopRefresh?.() } catch {}
       try { disposeRoutes?.() } catch {}
       try { reader.cancelBackgroundRefreshes?.() } catch {}
     }

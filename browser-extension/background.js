@@ -31,14 +31,14 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     const url = info.linkUrl || tab.url;
     /* Pass the page title from the actual tab the user clicked — never guess via tabs.query,
        which in a service worker can resolve to an unrelated window's active tab. */
-    subscribeToSite(url, info.linkUrl ? '' : (tab && tab.title) || '');
+    subscribeToSite(url, info.linkUrl ? '' : (tab && tab.title) || '', tab && tab.id);
   }
 });
 
 /* Handle toolbar icon clicks. */
 chrome.action.onClicked.addListener((tab) => {
   if (tab.url && tab.url.startsWith('http')) {
-    subscribeToSite(tab.url, tab.title || '');
+    subscribeToSite(tab.url, tab.title || '', tab.id);
   }
 });
 
@@ -47,14 +47,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.action === 'subscribe' && message.url) {
     /* content.js sends document.title; fall back to sender.tab.title when present. */
     const title = String(message.title || (sender && sender.tab && sender.tab.title) || '');
-    subscribeToSite(message.url, title);
+    subscribeToSite(message.url, title, sender && sender.tab && sender.tab.id);
     sendResponse({ ok: true });
   }
 });
 
 /* Main subscription logic: try feed discovery first, fall back to JSON-LD cards.
    `pageTitle` is the title of the page the user subscribed from (may be empty). */
-async function subscribeToSite(url, pageTitle) {
+async function subscribeToSite(url, pageTitle, tabId) {
+  notifyTabId = tabId;
+  showStatus('loading', '正在订阅…', '');
   console.log('[Pandora RSS] Starting subscription for:', url, '| title:', pageTitle);
   try {
     /* Step 1: Try feed discovery via /api/discover */
@@ -66,7 +68,7 @@ async function subscribeToSite(url, pageTitle) {
     if (discoverData.feeds && discoverData.feeds.length > 0) {
       /* Found RSS feeds — subscribe to ALL of them automatically via POST /api/sources. */
       console.log('[Pandora RSS] Subscribing to', discoverData.feeds.length, 'feeds...');
-      let added = 0, skipped = 0;
+      let added = 0, skipped = 0, existed = 0;
       /* Display name priority: page <title> (passed in) > hostname > feed title. */
       pageTitle = String(pageTitle || '').trim();
 
@@ -83,15 +85,18 @@ async function subscribeToSite(url, pageTitle) {
             body: JSON.stringify({ name: displayName, type: 'rss', url: feed.url })
           });
           if (res.ok) { added++; }
-          else if (res.status === 409) { console.log('[Pandora RSS] Feed already exists, skipping'); }
+          else if (res.status === 409) { existed++; }
           else { skipped++; console.warn('[Pandora RSS] Add failed:', res.status, feed.url); }
         } catch (e) { skipped++; console.warn('[Pandora RSS] Failed to add feed:', feed.url, e); }
       }
       console.log('[Pandora RSS] Added:', added, 'Skipped:', skipped);
       if (added > 0) {
-        showNotification(`已订阅 ${added} 个源`, `成功添加到 Pandora RSS Reader${skipped ? `（${skipped} 个跳过）` : ''}。打开阅读器查看。`);
+        const rest = [existed ? `${existed} 个之前已订阅` : '', skipped ? `${skipped} 个失败` : ''].filter(Boolean).join('，');
+        showStatus('ok', `订阅成功：新增 ${added} 个源`, rest);
+      } else if (existed && !skipped) {
+        showStatus('ok', '已经订阅过了', '阅读器里已有这个网站的源。');
       } else {
-        showNotification('订阅失败', '所有源都无法添加，可能已存在或地址无效。');
+        showStatus('error', '订阅失败', '源地址无法添加，可能无效或阅读器拒绝了请求。');
       }
       return;
     }
@@ -103,26 +108,33 @@ async function subscribeToSite(url, pageTitle) {
     console.log('[Pandora RSS] Cards result:', cardsData);
 
     if (cardsData.cards && cardsData.cards.length > 0) {
-      showNotification(`提取到 ${cardsData.cards.length} 张卡片`, '该网站没有 RSS，但可通过 JSON-LD 查看信息流。已打开设置页。');
+      showStatus('error', '没有订阅成功', `该网站没有 RSS，只找到 ${cardsData.cards.length} 张结构化卡片。已打开阅读器设置页。`);
       openPandoraSettings('sources');
       return;
     }
 
     /* No feeds or cards found. */
-    showNotification('未找到可订阅内容', '该网站既没有 RSS feed，也没有 JSON-LD 结构化数据。');
+    showStatus('error', '订阅失败', '没有找到这个网站的 RSS 源。');
   } catch (error) {
-    showNotification('连接失败', `无法连接到 Pandora RSS Reader (${PANDORA_BASE})。\n\n如果您使用 DSH 插件模式，RSS Reader 不在 8790 端口。\n请在 chrome.storage.sync 中设置 pandoraBase 为正确地址。`);
+    showStatus('error', '订阅失败：连不上阅读器', `请确认 Pandora RSS Reader 已启动（${PANDORA_BASE}）。`);
     console.error('[Pandora RSS] Connection failed to', PANDORA_BASE, ':', error);
   }
 }
 
-/* Show a desktop notification. */
-function showNotification(title, message) {
-  chrome.notifications.create({
-    type: 'basic',
-    iconUrl: 'icon128.png',
-    title: title,
-    message: message
+/* 结果提示：页面内弹条为主，图标角标辅助；页面里弹不了（如浏览器内部页）才用系统通知。 */
+let notifyTabId;
+function showStatus(state, title, message) {
+  const badge = { loading: ['…', '#888888'], ok: ['✓', '#2e9e5b'], error: ['!', '#d64545'] }[state];
+  chrome.action.setBadgeText({ text: badge[0] });
+  chrome.action.setBadgeBackgroundColor({ color: badge[1] });
+  if (state !== 'loading') setTimeout(() => chrome.action.setBadgeText({ text: '' }), 4000);
+  const fallback = () => {
+    if (state === 'loading') return;
+    chrome.notifications.create({ type: 'basic', iconUrl: 'icon128.png', title, message: message || title });
+  };
+  if (notifyTabId === undefined || notifyTabId === null) return fallback();
+  chrome.tabs.sendMessage(notifyTabId, { action: 'pandora-toast', state, title, message }, (reply) => {
+    if (chrome.runtime.lastError || !reply) fallback();
   });
 }
 

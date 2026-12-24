@@ -53,7 +53,10 @@ function writeFeedCache(id,d){
   try{
     var items=(d.items||[]).map(function(item){return Object.assign({},item,{sourceId:id,itemKey:item.itemKey||'v2:'+JSON.stringify([String(id),String(item.id||item.url||item.title||'')])});});
     var s=JSON.stringify({v:FEED_CACHE_V,ts:Date.now(),source:d.source,items:items,updatedAt:d.updatedAt});
-    if(s.length>1800000)return; // keep well inside the localStorage quota
+    while(s.length>1800000&&items.length>10){ // keep well inside the localStorage quota
+      items=items.slice(0,Math.floor(items.length*0.7));
+      s=JSON.stringify({v:FEED_CACHE_V,ts:Date.now(),source:d.source,items:items,updatedAt:d.updatedAt});
+    }
     store.setItem(feedCacheKey(id),s);
   }catch(e){}
 }
@@ -65,6 +68,7 @@ function cacheAge(ts){
   return h<24?(h+' 小时前'):(Math.floor(h/24)+' 天前');
 }
 async function loadFeed(force){
+  if(S.feed==='all'&&S.allSources)return loadGlobalView(force);
   var seq=S.viewLoadSeq=(S.viewLoadSeq||0)+1;
   var src=curSrc();
   if(!src){S.items=[];S.globalItems=[];S.itemSource='';S.offline=false;S.warning='';setHealth(true,'后端已连接 · 尚无订阅源');renderAll();return;}

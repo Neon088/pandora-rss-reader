@@ -1,7 +1,7 @@
 'use strict';
 /* Regression for the recommended-view bug: clicking an article marked it read, which removed it from
    the list and shifted S.idx onto a different article ("click A, see B"), and the list reshuffled on
-   every render. The fix keeps all articles in the list and caches the ranking per view session. */
+   every render. The fix caches the ranking per view session, so reading never removes or moves a listed article. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -33,11 +33,11 @@ function art(id, title, sourceId, date) {
   return { id, itemKey: 'k-' + id, title, desc: title, sourceId, date };
 }
 
-test('marking an item read does NOT remove it from the recommended list', () => {
+test('articles read before entering the view are not recommended, so the list matches the badge', () => {
   const items = [art('a1', '前端文章一', 's1', '2026-12-10'), art('a2', '前端文章二', 's2', '2026-12-11'), art('a3', '园艺文章', 's3', '2026-12-12')];
   const ctx = makeCtx(items, ['k-a1']);
   const before = ctx.visible().map((x) => x.id);
-  assert.equal(before.length, 3, 'all three articles stay listed even though one is read');
+  assert.equal(before.sort().join(), 'a2,a3');
 });
 
 test('the index of each article is stable across re-renders after marking read', () => {
@@ -72,4 +72,10 @@ test('cache is invalidated when the items array is replaced (view switch / reloa
   const out = ctx.visible();
   assert.equal(out.length, 1);
   assert.equal(out[0].id, 'b1');
+});
+
+test('one busy source does not fill the top of the recommendations', () => {
+  const items = [art('a1', 'A', 's1', '2026-12-20'), art('a2', 'B', 's1', '2026-12-20'), art('a3', 'C', 's1', '2026-12-20'), art('b1', 'D', 's2', '2026-12-20')];
+  const out = makeCtx(items, []).visible().map((x) => x.id);
+  assert.ok(out.indexOf('b1') < 2, out.join(','));
 });

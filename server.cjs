@@ -150,7 +150,20 @@ function getReaderState() {
   return { sources: sourceManager.listSources(), health: sourceManager.health(), readingState: readingState.getReadingState() };
 }
 
+/* 定时抓取全部订阅源（独立运行和插件模式都用）；config.json 里 refreshMinutes 设 0 可关闭。返回停止函数。 */
+function startAutoRefresh() {
+  const minutes = Number(config.refreshMinutes ?? 30);
+  if (!(minutes > 0)) return () => {};
+  const run = () => sourceManager.refreshAll().then(syncStarred).catch((error) => console.warn('[refresh]', error.message));
+  const first = setTimeout(run, 10000);
+  const timer = setInterval(run, Math.max(5, minutes) * 60000);
+  first.unref?.();
+  timer.unref?.();
+  return () => { clearTimeout(first); clearInterval(timer); };
+}
+
 module.exports = {
+  startAutoRefresh,
   getState: getReaderState,
   getReadingState: readingState.getReadingState,
   importReadingState: afterStarred(readingState.importReadingState),
@@ -236,13 +249,7 @@ module.exports = {
 if (require.main === module) {
   const server = createStandaloneServer(module.exports, paths.PUBLIC);
   const PORT = Number(process.env.PORT || config.port || 8790);
-  /* 定时抓取全部订阅源；config.json 里 refreshMinutes 设 0 可关闭。 */
-  const minutes = Number(config.refreshMinutes ?? 30);
-  if (minutes > 0) {
-    const run = () => sourceManager.refreshAll().then(syncStarred).catch((error) => console.warn('[refresh]', error.message));
-    setTimeout(run, 10000).unref();
-    setInterval(run, Math.max(5, minutes) * 60000).unref();
-  }
+  startAutoRefresh();
   server.listen(PORT, '127.0.0.1', () => {
     console.log('Pandora RSS Reader -> http://127.0.0.1:' + PORT + '/');
     console.log('sources:', sourceManager.getSourceCount(), '| rsshub:', config.rsshubBase, '| data:', paths.DATA_ROOT);
