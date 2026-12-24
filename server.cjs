@@ -161,6 +161,7 @@ module.exports = {
   /* ---- library API ---- */
   libraryList: library.listDocs,
   libraryFolders: library.listFolders,
+  libraryReorderFolders: library.reorderFolders,
   libraryAddFolder: library.addFolder,
   libraryUpdateFolder: library.updateFolder,
   libraryRemoveFolder: library.removeFolder,

@@ -31,7 +31,7 @@ function libFolderName(id){
 /* 分组 id 以 lf- 开头，订阅源文件夹以 f- 开头，所以折叠状态可以和订阅源共用同一份 localStorage 记录。 */
 function libFolderRowHTML(f,count){
   var open=folderIsOpen(f.id);
-  return '<div class="folder-item'+(open?' open':'')+'" data-lib-folder="'+esc(f.id)+'" title="单击折叠/展开；双击或点 ✎ 重命名">'+
+  return '<div draggable="true" class="folder-item'+(open?' open':'')+'" data-lib-folder="'+esc(f.id)+'" title="单击折叠/展开；双击或点 ✎ 重命名">'+
     '<span class="folder-caret">▶</span><span class="folder-icon">📁</span>'+
     '<span class="folder-name">'+esc(f.name)+'</span><span class="folder-count">'+count+'</span>'+
     '<span class="folder-del lib-folder-rename" data-lib-folder-rename="'+esc(f.id)+'" title="重命名分组">✎</span>'+
@@ -69,7 +69,7 @@ function openLibMoveMenu(docId,anchor){
   m.innerHTML='<div class="lib-move-title">移动到…</div>'+items.map(function(f){
     var cur=(doc.folderId||'')===f.id;
     return '<div class="lib-move-item'+(cur?' current':'')+'" data-move-to="'+esc(f.id)+'">'+esc(f.name)+(cur?' ✓':'')+'</div>';
-  }).join('')+(items.length===1?'<div class="lib-move-hint">还没有分组。点文献库标题旁的 📁+ 新建。</div>':'');
+  }).join('')+(items.length===1?'<div class="lib-move-hint">还没有分组。点文献库标题旁的文件夹图标新建。</div>':'');
   document.body.appendChild(m);
   var r=anchor.getBoundingClientRect();
   m.style.top=Math.min(window.innerHeight-m.offsetHeight-8,r.bottom+4)+'px';
@@ -98,7 +98,7 @@ function renderLibraryList(){
     html+=libFolderRowHTML(f,kids.length);
     html+='<div class="folder-children'+(folderIsOpen(f.id)?'':' collapsed')+'" data-lib-folder-children="'+esc(f.id)+'">'+kids.map(libDocRowHTML).join('')+'</div>';
   });
-  if(!docs.length)html='<div class="lib-side-empty">还没有文献。点下方「导入文献」加入 PDF、arXiv 论文或博客链接。</div>';
+  if(!docs.length&&!folders.length)html='<div class="lib-side-empty">还没有文献。点标题右侧的 + 导入 PDF、电子书、arXiv 论文或网页链接。</div>';
   nav.innerHTML=html;
   bindLibNavEvents(nav);
 }
@@ -130,6 +130,7 @@ function bindLibNavEvents(nav){
     if(folder){e.preventDefault();renameLibFolderInline(folder.getAttribute('data-lib-folder'));}
   });
   bindLibNavDragAndDrop(nav);
+  bindFolderDrag(nav,{attr:'data-lib-folder',url:'/api/library/folders/order',get:function(){return S.libraryFolders;},set:function(v){S.libraryFolders=v;},render:function(){renderLibraryList();syncLibImportFolderOptions();}});
 }
 /* 拖拽归组：拖到分组上 = 移入该分组；拖到某篇文献上 = 和它同组；拖到文献树空白处 = 移到顶层。
    只在 #libraryNav 范围内响应，不拦截订阅源那边的拖放。 */
@@ -194,12 +195,12 @@ function renameLibFolderInline(id){
   if(!item||!nameEl||!folder||item.querySelector('.folder-rename-input'))return;
   var input=document.createElement('input');
   input.className='folder-rename-input';input.type='text';input.value=folder.name;input.maxLength=60;
-  nameEl.replaceWith(input);input.focus();input.select();
+  nameEl.replaceWith(input);item.draggable=false;input.focus();input.select();
   var done=false;
   function finish(commit){
     if(done)return;done=true;
     var name=(input.value||'').trim();
-    input.replaceWith(nameEl);
+    input.replaceWith(nameEl);item.draggable=true;
     if(!commit||!name||name===folder.name)return;
     api('/api/library/folders',{method:'PUT',body:JSON.stringify({id:id,name:name})}).then(function(r){
       var i=S.libraryFolders.findIndex(function(f){return f.id===id;});if(i>=0)S.libraryFolders[i]=r.folder;

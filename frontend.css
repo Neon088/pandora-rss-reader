@@ -491,3 +491,36 @@
 @media (max-width:600px){
   .lib-reading-layout .lib-marks-panel.qa{width:100%!important;max-height:70vh;height:70vh}
 }
+
+/* 侧栏：三个分区用细线隔开，添加操作收进标题栏。 */
+.sidebar .side-title{justify-content:flex-start;margin-top:10px;padding:10px 8px 6px 10px;border-top:1px solid var(--border-soft)}
+.sidebar .side-title:first-child{margin-top:0;border-top:0;padding-top:4px}
+.sidebar .side-title-actions{margin-left:auto;gap:2px}
+.sidebar .side-title-actions [role="button"],.sidebar .side-act{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted);opacity:1;cursor:pointer}
+.sidebar .side-title-actions [role="button"]:hover,.sidebar .side-act:hover{background:var(--chip);color:var(--accent-text)}
+.sidebar .side-total{font-size:11px;font-weight:400;color:var(--faint)}
+.sidebar .side-item .cnt{background:transparent;padding-right:0;color:var(--faint)}
+.sidebar .folder-icon{display:none}
+.sidebar .lib-doc-item .lib-tag{background:transparent;border:1px solid var(--border);color:var(--faint);font-weight:400}
+#sourceNav:empty::after{content:'点右上角的 + 添加订阅源';display:block;padding:4px 10px;font-size:12px;color:var(--faint)}
+
+/* 左侧是导航：底色略深、字重常规、颜色收敛；中间列表是内容：标题保持全亮加粗。 */
+.sidebar{background:color-mix(in srgb,var(--bg) 93%,#000)}
+.sidebar .side-item,.sidebar .src-item,.sidebar .lib-doc-item,.sidebar .folder-item{font-size:calc(var(--list-font-size,13px) - .5px);font-weight:400;color:var(--muted);letter-spacing:.01em}
+.sidebar .folder-item{font-weight:600}
+.sidebar .side-item.active,.sidebar .src-item.active,.sidebar .lib-doc-item.active{color:var(--accent-text);font-weight:600}
+/* 拖动时的插入线：文件夹用浮动线，订阅源画在目标行的上沿或下沿。 */
+.drop-line,.src-item.drop-before::before,.src-item.drop-after::after{content:'';height:3px;border-radius:2px;background:var(--accent);pointer-events:none}
+.drop-line{position:fixed;z-index:50}
+.drop-line::before,.src-item.drop-before::after,.src-item.drop-after::before{content:'';position:absolute;left:-2px;width:5px;height:5px;border:2px solid var(--accent);border-radius:50%;background:var(--bg)}
+.drop-line::before{top:-3px}
+.src-item{position:relative}
+.sidebar .src-item.drop-before,.sidebar .src-item.drop-after{box-shadow:none}
+.src-item.drop-before::before,.src-item.drop-after::after{position:absolute;left:4px;right:4px}
+.src-item.drop-before::before{top:-2px}
+.src-item.drop-before::after{top:-5px}
+.src-item.drop-after::after{bottom:-2px}
+.src-item.drop-after::before{bottom:-5px}
+.sidebar .folder-item.dragging{opacity:.4}
+.listcol .rt{font-size:calc(var(--list-font-size,13px) + .5px);color:var(--text)}
+.listcol .row:not(.unread) .rt{color:var(--muted)}

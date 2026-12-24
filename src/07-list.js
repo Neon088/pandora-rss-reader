@@ -109,7 +109,7 @@ function sourceRowHTML(s){
 }
 function folderRowHTML(f,count){
   var open=folderIsOpen(f.id);
-  return '<div class="folder-item'+(open?' open':'')+'" data-folder="'+esc(f.id)+'" title="单击折叠/展开，双击重命名">'+
+  return '<div draggable="true" class="folder-item'+(open?' open':'')+'" data-folder="'+esc(f.id)+'" title="单击折叠/展开，双击重命名">'+
     '<span class="folder-caret">▶</span><span class="folder-icon">📁</span>'+
     '<span class="folder-name">'+esc(f.name)+'</span><span class="folder-count">'+count+'</span>'+
     '<span class="folder-del" data-folder-del="'+esc(f.id)+'" title="删除文件夹（源保留）">×</span></div>';
@@ -154,6 +154,7 @@ function renderNav(){
       if(folder){e.preventDefault();renameFolderInline(folder.getAttribute('data-folder'));}
     });
     bindNavDragAndDrop(nav);
+    bindFolderDrag(nav,{url:'/api/folders/order',get:function(){return S.folders;},set:function(v){S.folders=v;},render:function(){save();renderNav();}});
   }
   if(nav._makeDraggable)nav._makeDraggable();
 }
@@ -262,6 +263,57 @@ function bindNavDragAndDrop(nav){
   });
   nav._makeDraggable=function(){$$('#sourceNav .src-item').forEach(function(el){el.draggable=true;});};
 }
+/* 文件夹排序：订阅源和文献分组共用。拖动时用一条插入线标出松手后的落点。 */
+function bindFolderDrag(nav,opt){
+  var dragId=null,line=null,attr=opt.attr||'data-folder';
+  function clear(){
+    if(line){line.remove();line=null;}
+    Array.prototype.forEach.call(nav.querySelectorAll('.folder-item'),function(el){el.classList.remove('dragging');});
+  }
+  /* 每个文件夹连同展开的内容算一整块；指针过了某块的中线，就排到它后面。 */
+  function slot(y){
+    var blocks=Array.prototype.filter.call(nav.querySelectorAll('.folder-item'),function(el){return el.getAttribute(attr)!==dragId;})
+      .map(function(el){
+        var top=el.getBoundingClientRect(),kids=el.nextElementSibling;
+        var bottom=top.bottom;
+        if(kids&&kids.classList.contains('folder-children')&&!kids.classList.contains('collapsed'))bottom=kids.getBoundingClientRect().bottom;
+        return {id:el.getAttribute(attr),top:top.top,bottom:bottom,left:top.left,width:top.width};
+      });
+    if(!blocks.length)return null;
+    var at=blocks.filter(function(k){return y>(k.top+k.bottom)/2;}).length;
+    var ref=at<blocks.length?blocks[at]:blocks[blocks.length-1];
+    return {at:at,y:at<blocks.length?ref.top-1:ref.bottom+1,left:ref.left,width:ref.width};
+  }
+  nav.addEventListener('dragstart',function(e){
+    var el=e.target.closest&&e.target.closest('.folder-item');
+    if(!el)return;
+    dragId=el.getAttribute(attr);el.classList.add('dragging');
+    try{e.dataTransfer.setData('text/plain','folder:'+dragId);e.dataTransfer.effectAllowed='move';}catch(err){}
+  });
+  nav.addEventListener('dragend',function(){dragId=null;clear();});
+  nav.addEventListener('dragover',function(e){
+    if(!dragId)return;
+    e.stopPropagation();
+    var t=slot(e.clientY);if(!t)return;
+    e.preventDefault();
+    if(!line){line=document.createElement('div');line.className='drop-line';document.body.appendChild(line);}
+    line.style.top=(t.y-1)+'px';line.style.left=t.left+'px';line.style.width=t.width+'px';
+  });
+  nav.addEventListener('dragleave',function(e){
+    if(line&&!nav.contains(e.relatedTarget)){line.remove();line=null;}
+  });
+  nav.addEventListener('drop',function(e){
+    if(!dragId)return;
+    e.preventDefault();e.stopPropagation();
+    var t=slot(e.clientY),id=dragId;dragId=null;clear();
+    if(!t)return;
+    var list=opt.get(),ids=list.map(function(f){return f.id;}).filter(function(x){return x!==id;});
+    ids.splice(t.at,0,id);
+    opt.set(ids.map(function(x){return list.filter(function(f){return f.id===x;})[0];}).filter(Boolean));
+    opt.render();
+    api(opt.url,{method:'PUT',body:JSON.stringify({ids:ids})}).catch(function(err){toast('排序保存失败：'+err.message);});
+  });
+}
 /* Folder management: create / inline rename / delete (sources are kept, moved to top level). */
 async function loadFolders(){
   try{var r=await api('/api/folders');S.folders=r.folders||[];}catch(e){S.folders=[];}
@@ -285,12 +337,12 @@ function renameFolderInline(id){
   if(!item||!nameEl||!folder||item.querySelector('.folder-rename-input'))return;
   var input=document.createElement('input');
   input.className='folder-rename-input';input.type='text';input.value=folder.name;input.maxLength=60;
-  nameEl.replaceWith(input);input.focus();input.select();
+  nameEl.replaceWith(input);item.draggable=false;input.focus();input.select();
   var done=false;
   function finish(commit){
     if(done)return;done=true;
     var name=(input.value||'').trim();
-    input.replaceWith(nameEl);
+    input.replaceWith(nameEl);item.draggable=true;
     if(!commit||!name||name===folder.name)return;
     api('/api/folders',{method:'PUT',body:JSON.stringify({id:id,name:name})}).then(function(r){
       var i=S.folders.findIndex(function(f){return f.id===id;});if(i>=0)S.folders[i]=r.folder;
