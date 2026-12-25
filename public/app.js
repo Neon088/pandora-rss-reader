@@ -4084,6 +4084,46 @@ async function lib3dRenderPage(page){
   });
   return canvas;
 }
+/* 程序生成暖木桌面纹理：底色加随机木纹条纹和细微噪点，避免纯色平面的塑料感。 */
+function lib3dMakeDeskTexture(T){
+  var c=document.createElement('canvas');c.width=512;c.height=512;
+  var ctx=c.getContext('2d');
+  var grad=ctx.createLinearGradient(0,0,512,512);
+  grad.addColorStop(0,'#5a4433');grad.addColorStop(.5,'#4e3a2b');grad.addColorStop(1,'#43301f');
+  ctx.fillStyle=grad;ctx.fillRect(0,0,512,512);
+  /* 木纹：沿水平方向的长条纹，深浅随机，带轻微弯曲。 */
+  for(var i=0;i<90;i++){
+    var y=Math.random()*512,shade=0.5+Math.random()*0.5;
+    ctx.strokeStyle='rgba(' + Math.round(90*shade) + ',' + Math.round(64*shade) + ',' + Math.round(44*shade) + ',' + (0.12+Math.random()*0.2) + ')';
+    ctx.lineWidth=0.6+Math.random()*2.2;
+    ctx.beginPath();ctx.moveTo(0,y);
+    for(var x=0;x<=512;x+=32)ctx.lineTo(x,y+Math.sin(x*0.02+i)*3+(Math.random()-0.5)*2);
+    ctx.stroke();
+  }
+  /* 细微噪点，打散过于平滑的表面。 */
+  for(var n=0;n<2600;n++){
+    ctx.fillStyle='rgba(0,0,0,' + (Math.random()*0.06) + ')';
+    ctx.fillRect(Math.random()*512,Math.random()*512,1.4,1.4);
+  }
+  var t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;
+  t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2,2);t.anisotropy=4;
+  return t;
+}
+/* 程序生成页堆侧面纹理：密集的细横线模拟一叠纸的边缘层次。 */
+function lib3dMakeStackTexture(T){
+  var c=document.createElement('canvas');c.width=64;c.height=256;
+  var ctx=c.getContext('2d');
+  ctx.fillStyle='#efe8db';ctx.fillRect(0,0,64,256);
+  for(var y=0;y<256;y+=2){
+    var shade=0.82+Math.random()*0.18;
+    ctx.strokeStyle='rgba(' + Math.round(200*shade) + ',' + Math.round(188*shade) + ',' + Math.round(168*shade) + ',0.9)';
+    ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(0,y+Math.random());ctx.lineTo(64,y+Math.random());ctx.stroke();
+  }
+  var t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;
+  t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;
+  return t;
+}
 /* 判断纹理是否仍被当前场景里的某张叶子使用（正面、反面或独占翻转纹理）。 */
 function lib3dLeafUsesTexture(tex){
   return lib3d.leaves.some(function(l){
@@ -4204,32 +4244,53 @@ async function lib3dBuildScene(T){
   renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
   renderer.setSize(stage.clientWidth,stage.clientHeight);
   renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=T.PCFSoftShadowMap;
+  renderer.toneMapping=T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.05;
   stage.appendChild(renderer.domElement);
   var scene=new T.Scene();
-  var camera=new T.PerspectiveCamera(38,stage.clientWidth/stage.clientHeight,1,5000);
-  lib3d.camDist=H*2.1;lib3d.camPitch=0.52;lib3d.camYaw=0;
+  var camera=new T.PerspectiveCamera(26,stage.clientWidth/stage.clientHeight,1,8000);
+  /* 默认俯角约 62°，小 FOV 加远距离减少透视变形，页面接近正对屏幕，阅读优先。 */
+  lib3d.camDist=H*2.7;lib3d.camPitch=1.08;lib3d.camYaw=0;lib3d.camTargetY=H*0.04;
   lib3dUpdateCamera(camera);
-  /* 灯光：一盏主光从右上方来，一盏柔和的补光，加上环境光，让纸面在翻转时有明暗变化。 */
-  var key=new T.DirectionalLight(0xfff4e6,1.35);key.position.set(W*1.2,H*1.6,H*1.1);key.castShadow=true;scene.add(key);
-  var fill=new T.DirectionalLight(0xcfd8ff,.35);fill.position.set(-W,H*0.8,-H*0.6);scene.add(fill);
-  scene.add(new T.AmbientLight(0xffffff,.32));
-  /* 桌面和书的底座。 */
-  var desk=new T.Mesh(new T.PlaneGeometry(W*6,H*4),new T.MeshStandardMaterial({color:0x2b221b,roughness:.95}));
+  /* 灯光：暖色主光从左上方来并投射柔和阴影，冷色补光从右侧补亮纸面，
+     半球光模拟桌面反射的暖色环境光，让纸面有自然的明暗层次。 */
+  var key=new T.DirectionalLight(0xffe9c4,1.6);key.position.set(-W*0.9,H*1.9,H*1.2);key.castShadow=true;
+  key.shadow.mapSize.set(2048,2048);
+  key.shadow.camera.left=-W*1.6;key.shadow.camera.right=W*1.6;
+  key.shadow.camera.top=H*1.6;key.shadow.camera.bottom=-H*1.6;
+  key.shadow.camera.near=1;key.shadow.camera.far=H*6;
+  key.shadow.bias=-0.0004;key.shadow.radius=6;
+  scene.add(key);
+  var fill=new T.DirectionalLight(0xd8e2ff,.45);fill.position.set(W*1.1,H*0.9,-H*0.5);scene.add(fill);
+  scene.add(new T.HemisphereLight(0xfff2df,0x4a3826,.55));
+  /* 桌面：暖木色，带程序生成的木纹和轻微粗糙度变化，书下有接触阴影。 */
+  var deskTex=lib3dMakeDeskTexture(T);
+  var desk=new T.Mesh(new T.PlaneGeometry(W*7,H*5),new T.MeshStandardMaterial({map:deskTex,color:0xffffff,roughness:.82,metalness:0}));
   desk.rotation.x=-Math.PI/2;desk.position.y=-H*0.035;desk.receiveShadow=true;scene.add(desk);
+  lib3d.deskTexture=deskTex;
   /* 书本整体放进一个组，旋转视角时旋转这个组，而不是相机，这样阴影和光照保持稳定。 */
   var book=new T.Group();scene.add(book);
-  var cover=new T.Mesh(new T.BoxGeometry(W*2.1,lib3d.thick*3,H*1.06),new T.MeshStandardMaterial({color:0x6b4a2f,roughness:.8}));
-  cover.position.set(0,-lib3d.thick*1.5,0);cover.receiveShadow=true;cover.castShadow=true;book.add(cover);
-  /* 书脊：一段半圆弧面，让中缝看起来是弧形而不是直角。 */
-  var spine=new T.Mesh(new T.CylinderGeometry(lib3d.thick*6,lib3d.thick*6,H*1.06,18,1,false,0,Math.PI),
-    new T.MeshStandardMaterial({color:0x5a3d27,roughness:.85}));
-  spine.rotation.z=Math.PI/2;spine.rotation.y=Math.PI/2;spine.position.set(0,-lib3d.thick*1.5,0);
+  /* 封面加厚并带内衬，看起来像硬壳精装而不是平板。 */
+  var coverThick=lib3d.thick*7;
+  var cover=new T.Mesh(new T.BoxGeometry(W*2.14,coverThick,H*1.08),new T.MeshStandardMaterial({color:0x5d3f28,roughness:.72,metalness:.04}));
+  cover.position.set(0,-coverThick/2-lib3d.thick,0);cover.receiveShadow=true;cover.castShadow=true;book.add(cover);
+  var liner=new T.Mesh(new T.BoxGeometry(W*2.02,lib3d.thick*1.2,H*1.0),new T.MeshStandardMaterial({color:0x8a6a4a,roughness:.85}));
+  liner.position.set(0,-lib3d.thick*0.4,0);liner.receiveShadow=true;book.add(liner);
+  /* 书脊：半圆弧面贴在中缝下方，弧面朝外，颜色比封面深一档。 */
+  var spine=new T.Mesh(new T.CylinderGeometry(lib3d.thick*7,lib3d.thick*7,H*1.08,24,1,false,0,Math.PI),
+    new T.MeshStandardMaterial({color:0x4a3220,roughness:.8}));
+  spine.rotation.z=Math.PI/2;spine.rotation.y=Math.PI/2;spine.position.set(0,-coverThick/2-lib3d.thick,0);
   book.add(spine);
-  /* 左右两边的页堆：静止时能看到书的厚度，翻到不同位置时厚度会变化。 */
+  /* 左右两边的页堆：侧面用程序生成的纸张层次纹理，顶面保持浅色。 */
+  var stackSideTex=lib3dMakeStackTexture(T);
   var stackMat=new T.MeshStandardMaterial({color:0xf1ebe0,roughness:.95});
-  var leftStack=new T.Mesh(new T.BoxGeometry(W,1,H),stackMat),rightStack=new T.Mesh(new T.BoxGeometry(W,1,H),stackMat);
+  var stackSide=new T.MeshStandardMaterial({map:stackSideTex,roughness:.9});
+  var leftStack=new T.Mesh(new T.BoxGeometry(W,1,H),[stackSide,stackSide,stackMat,stackMat,stackSide,stackSide]);
+  var rightStack=new T.Mesh(new T.BoxGeometry(W,1,H),[stackSide,stackSide,stackMat,stackMat,stackSide,stackSide]);
   leftStack.position.set(-W/2,0,0);rightStack.position.set(W/2,0,0);
   leftStack.castShadow=rightStack.castShadow=true;book.add(leftStack);book.add(rightStack);
+  lib3d.stackTexture=stackSideTex;
   lib3d.three=T;lib3d.renderer=renderer;lib3d.scene=scene;lib3d.camera=camera;lib3d.W=W;lib3d.H=H;
   lib3d.book=book;lib3d.leftStack=leftStack;lib3d.rightStack=rightStack;
   lib3d.leaves=[];
@@ -4238,8 +4299,9 @@ async function lib3dBuildScene(T){
 function lib3dUpdateCamera(camera){
   var c=camera||lib3d.camera;if(!c)return;
   var d=lib3d.camDist,p=lib3d.camPitch,y=lib3d.camYaw;
+  var ty=lib3d.camTargetY||0;
   c.position.set(Math.sin(y)*Math.cos(p)*d,Math.sin(p)*d,Math.cos(y)*Math.cos(p)*d);
-  c.lookAt(0,0,0);
+  c.lookAt(0,ty,0);
 }
 /* 根据当前翻到第几页更新两侧页堆的厚度：没翻过的纸在右边，翻过的在左边。 */
 function lib3dUpdateStacks(){
@@ -4438,6 +4500,8 @@ function libExit3d(restore){
   cancelAnimationFrame(lib3d.raf);
   lib3dClearLeaves();
   lib3d.textures.forEach(function(t){t.dispose();});lib3d.textures=new Map();
+  if(lib3d.deskTexture){lib3d.deskTexture.dispose();lib3d.deskTexture=null;}
+  if(lib3d.stackTexture){lib3d.stackTexture.dispose();lib3d.stackTexture=null;}
   if(lib3d.renderer){try{lib3d.renderer.dispose();}catch(e){}try{lib3d.renderer.forceContextLoss&&lib3d.renderer.forceContextLoss();}catch(e){}lib3d.renderer=null;}
   var st=$('#lib3dStage');if(st)st.innerHTML='';
   var pdf=lib3d.pdf;lib3d.pdf=null;lib3d.cache=new Map();lib3d.scene=null;lib3d.camera=null;
@@ -4493,7 +4557,7 @@ function lib3dPick(cx,cy){
   return ray.intersectObjects(meshes,false).length>0;
 }
 function lib3dResetView(){
-  lib3d.camYaw=0;lib3d.camPitch=.52;lib3dUpdateCamera();
+  lib3d.camYaw=0;lib3d.camPitch=1.08;lib3d.camTargetY=lib3d.H*0.04;lib3dUpdateCamera();
 }
 /* 鼠标或触摸拖拽翻页：按住页面横向拖动，正在翻的叶随手弯曲；松手时超过阈值就翻过去，否则弹回。 */
 var lib3dDrag=null;
