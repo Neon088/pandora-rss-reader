@@ -4286,7 +4286,7 @@ function lib3dClearLeaves(){
     lib3d.book.remove(l.group);
     l.geo.dispose();l.front.material.dispose();l.back.material.dispose();
     if(l.edge){l.edge.geometry.dispose();l.edge.material.dispose();}
-    (l.ownedTextures||[]).forEach(function(t){t.dispose();lib3d.textures.delete(t.image);});
+    (l.ownedTextures||[]).forEach(function(t){t.dispose();});
   });
   lib3d.leaves=[];
 }

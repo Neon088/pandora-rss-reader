@@ -117,3 +117,21 @@ test('退出 3D 时所有纹理被释放且 Map 清空', () => {
   /* c2 flip 独占纹理（clearLeaves 时 dispose）+ c1 正向复用纹理（退出时 dispose）= 2 个。 */
   assert.equal(T.disposed.length, 2, '所有纹理都应被 dispose');
 });
+
+test('释放 flip 叶不会误删同 canvas 的正向复用纹理', () => {
+  const { ctx, T } = makeCtx();
+  const canvas = { name: 'shared' };
+  /* 同一 canvas 先后作为右页正面（复用纹理进 Map）和左页正面（独占翻转纹理）。 */
+  ctx.__run(canvas, null, false);
+  ctx.__run(canvas, null, true);
+  assert.equal(ctx.lib3d.textures.size, 1, 'Map 只应有该 canvas 的正向复用纹理');
+  const shared = ctx.lib3d.textures.get(canvas);
+  assert.ok(shared, '复用纹理应在 Map 中');
+  /* 释放 flip 叶：只 dispose 独占翻转纹理，Map 里的复用纹理必须保留且未被 dispose。 */
+  const flipLeaf = ctx.lib3d.leaves[1];
+  ctx.lib3dClearLeaves();
+  assert.equal(T.disposed.length, 1, '只有独占翻转纹理被 dispose');
+  assert.notEqual(T.disposed[0], shared, '被 dispose 的不是复用纹理');
+  assert.equal(shared._disposed, false, '复用纹理不应被误删');
+  assert.equal(ctx.lib3d.textures.size, 1, '复用纹理仍留在 Map 中');
+});
