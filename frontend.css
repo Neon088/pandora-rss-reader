@@ -332,6 +332,9 @@
   .lib-reader{max-width:none;min-height:0;margin:0;padding:24px 28px 24px;display:flex;flex-direction:column;overflow:hidden}
   .lib-reading-layout{display:flex;flex:1 1 0;align-items:stretch;gap:24px;min-height:0;overflow:hidden}
   .lib-blocks{flex:1 1 auto;min-width:0;height:100%;overflow-y:auto;padding-right:10px}
+  .lib-blocks-col{flex:1 1 auto;min-width:0;height:100%;display:flex;flex-direction:column;min-height:0}
+  .lib-blocks-col .lib-blocks{flex:1 1 auto;height:auto;min-height:0}
+  body.lib-marks-closed .lib-reading-layout .lib-marks-panel,body.lib-marks-closed .lib-reading-layout .lib-marks-resizer{display:none}
   .lib-marks-panel{position:relative;flex:0 0 250px;width:250px;height:100%;max-height:none;box-sizing:border-box;overflow:auto;border:1px solid var(--border-soft);border-radius:10px;background:var(--bg)}
   .lib-marks-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:11px 12px;border-bottom:1px solid var(--border-soft);background:var(--panel);font-size:12px;color:var(--text)}
   .lib-marks-head span{min-width:22px;padding:1px 6px;border-radius:999px;background:var(--chip);color:var(--muted);text-align:center;font-size:11px}
@@ -355,7 +358,7 @@
   .lib-block .src-text{font-size:calc(var(--font-size,16px) * var(--reader-scale,1));line-height:var(--line-height,1.75);color:var(--body);white-space:pre-wrap;overflow-wrap:anywhere}
   .lib-reader[data-document-kind="ebook"] .lib-block{margin-bottom:1.05em;padding-top:3px;padding-bottom:3px}
   .lib-reader[data-document-kind="ebook"] .lib-block .src-text{line-height:1.95;letter-spacing:.01em}
-  .lib-block .zh-text{margin-top:7px;font-size:calc(var(--font-size,16px) * var(--reader-scale,1) * .94);line-height:var(--line-height,1.75);color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+  .lib-block .zh-text{margin-top:7px;padding:6px 9px;border-left:2px solid var(--accent);border-radius:0 6px 6px 0;background:var(--accent-soft);font-size:calc(var(--font-size,16px) * var(--reader-scale,1) * .94);line-height:var(--line-height,1.75);color:var(--body);white-space:pre-wrap;overflow-wrap:anywhere}
   .lib-block .zh-text.pending{color:var(--faint);font-style:italic}
   /* 未翻译段落不占版面；翻译完成后才显示中文对照。 */
   .lib-block .zh-text.empty{display:none}
@@ -432,7 +435,8 @@
     .repo-title{font-size:20px}
     .lib-reader{overflow-y:auto}
     .lib-reading-layout{display:block;flex:0 0 auto;overflow:visible}
-    .lib-blocks{height:auto;overflow:visible;padding-right:0}
+  .lib-blocks{height:auto;overflow:visible;padding-right:0}
+  .lib-blocks-col{height:auto;display:block}
     .lib-marks-panel{position:static;display:block;flex:none;width:100%!important;height:auto;max-height:280px;margin-top:16px}
   }
   @media(min-width:1200px){
@@ -443,6 +447,29 @@
 .lib-pdf-page{position:relative;margin:0 auto 16px;max-width:860px;width:100%;background:#fff;border-radius:6px;box-shadow:0 1px 6px rgba(0,0,0,.18);overflow:hidden}
 .lib-pdf-page canvas{display:block;width:100%;height:auto}
 .lib-pdf-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#bbb;font-size:13px;background:var(--chip)}
+/* 3D 阅读：three.js 渲染的立体书，只覆盖阅读区，工具栏保持可用。 */
+body.lib-3d-open .lib-head,body.lib-3d-open .lib-reading-layout{display:none}
+.lib-3d{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 42%,rgba(255,255,255,.08),transparent 70%),
+    radial-gradient(ellipse at 50% 120%,rgba(0,0,0,.55),transparent 60%),
+    linear-gradient(160deg,#3b2f27 0%,#2a211b 55%,#1d1713 100%)}
+.lib-3d[hidden]{display:none}
+.lib-3d-stage{position:relative;width:100%;height:100%;cursor:grab;touch-action:none}
+.lib-3d-stage.dragging{cursor:grabbing}
+.lib-3d-stage canvas{display:block;width:100%!important;height:100%!important}
+.lib-3d-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:5;width:46px;height:96px;border:1px solid rgba(255,255,255,.14);border-radius:10px;cursor:pointer;
+  background:rgba(255,255,255,.08);color:#f1e9df;font-size:36px;line-height:1;backdrop-filter:blur(6px);
+  box-shadow:0 6px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12);transition:opacity .25s,transform .25s,background .25s;opacity:.55}
+.lib-3d:hover .lib-3d-nav{opacity:1}
+.lib-3d-nav:hover{transform:translateY(-50%) scale(1.06);background:rgba(255,255,255,.16)}
+.lib-3d-nav:disabled{opacity:.12;cursor:default;transform:translateY(-50%)}
+.lib-3d-nav.prev{left:22px}
+.lib-3d-nav.next{right:22px}
+.lib-3d-exit{position:absolute;top:14px;right:18px;z-index:6;background:rgba(30,24,20,.72);color:#f1e9df;border-color:rgba(255,255,255,.16)}
+.lib-3d-hint{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-size:12px;color:rgba(241,233,223,.55);pointer-events:none}
+.lib-3d-pageinfo{position:absolute;top:16px;left:22px;z-index:6;padding:5px 12px;border-radius:999px;background:rgba(30,24,20,.6);color:#f1e9df;font-size:12.5px;font-variant-numeric:tabular-nums;backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.1)}
+@media (max-width:900px){.lib-3d-nav{width:36px;height:72px;font-size:28px}}
 
 /* 文献库：分组重命名按钮、移动按钮与移动菜单 */
 .folder-item .lib-folder-rename{opacity:0;font-size:12px;line-height:1;padding:1px 4px;border-radius:4px}
@@ -492,12 +519,13 @@
 }
 
 /* 侧栏：三个分区用细线隔开，添加操作收进标题栏。 */
-.sidebar .side-title{justify-content:flex-start;margin-top:10px;padding:10px 8px 6px 10px;border-top:1px solid var(--border-soft)}
+.sidebar .side-title{justify-content:flex-start;margin-top:10px;padding:10px 8px 6px 10px;border-top:1px solid var(--border-soft);
+  font-size:calc(var(--list-font-size,13px) + 1.5px);font-weight:700;letter-spacing:.02em;text-transform:none;color:var(--text)}
 .sidebar .side-title:first-child{margin-top:0;border-top:0;padding-top:4px}
 .sidebar .side-title-actions{margin-left:auto;gap:2px}
 .sidebar .side-title-actions [role="button"],.sidebar .side-act{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted);opacity:1;cursor:pointer}
 .sidebar .side-title-actions [role="button"]:hover,.sidebar .side-act:hover{background:var(--chip);color:var(--accent-text)}
-.sidebar .side-total{font-size:11px;font-weight:400;color:var(--faint)}
+.sidebar .side-total{font-size:11px;font-weight:400;color:var(--faint);margin-left:4px}
 .sidebar .side-item .cnt{background:transparent;padding-right:0;color:var(--faint)}
 .sidebar .folder-icon{display:none}
 .sidebar .lib-doc-item .lib-tag{background:transparent;border:1px solid var(--border);color:var(--faint);font-weight:400}
@@ -505,8 +533,8 @@
 
 /* 左侧是导航：底色略深、字重常规、颜色收敛；中间列表是内容：标题保持全亮加粗。 */
 .sidebar{background:color-mix(in srgb,var(--bg) 93%,#000)}
-.sidebar .side-item,.sidebar .src-item,.sidebar .lib-doc-item,.sidebar .folder-item{font-size:calc(var(--list-font-size,13px) - .5px);font-weight:400;color:var(--muted);letter-spacing:.01em}
-.sidebar .folder-item{font-weight:600}
+.sidebar .side-item,.sidebar .src-item,.sidebar .lib-doc-item,.sidebar .folder-item{font-size:calc(var(--list-font-size,13px) - 1.5px);font-weight:400;color:var(--muted);letter-spacing:.01em}
+.sidebar .folder-item{font-weight:600;color:var(--text)}
 .sidebar .side-item.active,.sidebar .src-item.active,.sidebar .lib-doc-item.active{color:var(--accent-text);font-weight:600}
 /* 拖动时的插入线：文件夹用浮动线，订阅源画在目标行的上沿或下沿。 */
 .drop-line,.src-item.drop-before::before,.src-item.drop-after::after{content:'';height:3px;border-radius:2px;background:var(--accent);pointer-events:none}
@@ -570,3 +598,31 @@
 @media (max-width:900px){.article-panel{position:fixed;right:0;bottom:0;width:100%;height:60vh;z-index:40}}
 #apResizer:has(+ .article-panel[hidden]),.body.library-open #apResizer,.app.focus #apResizer{display:none}
 @media (max-width:900px){#apResizer{display:none}}
+.lib-reading-position{flex:0 0 auto;text-align:center;padding:8px 0 2px;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;min-height:24px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lib-icon-btn{padding:5px 8px;display:inline-flex;align-items:center;justify-content:center}
+.lib-icon-btn[aria-expanded="true"]{border-color:var(--accent);color:var(--accent-text);background:var(--accent-soft)}
+.lib-doc-meta{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%}
+.lib-find-bar:not([hidden]){display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0}
+.lib-find-bar input{flex:1;min-width:100px;padding:7px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text)}
+.lib-backup-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.lib-backup-actions label{display:flex;align-items:center;gap:6px;margin:0}
+.lib-backup-file{max-width:260px;font-size:12px}
+.lib-backup-file::file-selector-button{margin-right:6px}
+.lib-backup-info{min-height:18px;overflow-wrap:anywhere}
+::highlight(lib-find-match){background:#f5d66d;color:#241b00}
+::highlight(lib-find-current){background:#ff8b46;color:#201000}
+/* 全部笔记：划线栏的第三个标签页，跨文献查看。 */
+.lib-all-pane{display:flex;flex-direction:column;flex:1;min-height:0;padding:8px}
+.lib-all-pane[hidden]{display:none}
+.lib-all-pane input,.lib-all-pane select{width:100%;box-sizing:border-box;padding:7px 8px;margin:2px 0 6px;border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:6px;font-size:12.5px}
+#libNotesCenterList{overflow:auto;flex:1;min-height:0}
+.lib-center-item{display:block;width:100%;text-align:left;margin:8px 0;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);cursor:pointer}
+.lib-center-item small{display:block;color:var(--muted);margin-bottom:4px}
+/* 阅读状态下拉：外观与旁边的按钮一致。 */
+#libReadingStatus{appearance:none;-webkit-appearance:none;font:inherit;font-size:12px;padding:5px 22px 5px 10px;border:1px solid var(--border);border-radius:6px;
+  background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%236C6A64' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 7px center;
+  color:var(--text);cursor:pointer;line-height:1.4}
+#libReadingStatus:hover{border-color:var(--accent);color:var(--accent-text)}
+#libReadingStatus:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.lib-read-state{color:var(--muted);font-size:12px}
+.zh-text .lib-hl{border-bottom:2px dotted currentColor}

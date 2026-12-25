@@ -15,6 +15,29 @@ function make(requestPublic) {
   return { paths, library: createLibrary({ paths, requestPublic }) };
 }
 
+test('译文划线保存后重新打开仍保留译文和锚点', async () => {
+  const { paths, library } = make();
+  const { doc } = await library.importDocument({ kind: 'web', title: '测试', blocks: [{ text: 'Original text' }] });
+  library.addHighlight(doc.id, { blockId: 'b1', quote: '译文', role: 'translation',
+    language: 'zh-CN', provider: 'openai', translationVersion: '2:abc', translationText: '译文' });
+  const saved = createLibrary({ paths }).getDoc(doc.id).highlights[0];
+  assert.equal(saved.role, 'translation');
+  assert.equal(saved.translationText, '译文');
+  assert.equal(saved.translationVersion, '2:abc');
+});
+
+test('阅读状态与跨文献笔记可持久化查询', async () => {
+  const { paths, library } = make();
+  const { doc } = await library.importDocument({ kind: 'web', title: '文章', blocks: [{ text: '第一段正文' }] });
+  library.updateReadingStatus(doc.id, 'reading', true);
+  library.addNote(doc.id, { blockId: 'b1', body: '笔记内容' });
+  const reopened = createLibrary({ paths });
+  assert.equal(reopened.listDocs()[0].readingStatus, 'reading');
+  assert.ok(reopened.listDocs()[0].lastReadAt);
+  assert.equal(reopened.listAnnotations()[0].body, '笔记内容');
+  assert.equal(reopened.listAnnotations()[0].excerpt, '第一段正文');
+});
+
 test('arXiv import downloads and stores the PDF', async () => {
   const { library } = make(async () => ({ buffer: Buffer.from('%PDF-1.4 test') }));
   const result = await library.importDocument({ kind: 'arxiv', url: '2301.12345' });

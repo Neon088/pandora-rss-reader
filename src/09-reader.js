@@ -71,6 +71,34 @@ function updateTools(it,label,isSingle){
       else openCachedTranslation();
     };
     if(star)star.onclick=function(){toggleStar(S.idx);renderReader();};
+    var later=$('#toolReadLater');
+    if(later)later.onclick=async function(){
+      var it=S.tools&&S.tools.it;if(!it)return;
+      var url=String(it.storyUrl||it.url||it.link||'');
+      var title=String(it.title||it.name||'未命名文章');
+      var source=String(it.sourceName||S.itemSource||'RSS');
+      var existing=(S.libraryDocs||[]).find(function(d){return url&&d.url===url;});
+      if(existing){toast('文章已在文献库');return;}
+      later.disabled=true;
+      try{
+        var payload={kind:'web',url:url,title:title,author:it.author||'',source:source};
+        var parsedUrl;
+        try{parsedUrl=new URL(url);}catch(e){throw new Error('文章没有可用链接');}
+        if(!['http:','https:'].includes(parsedUrl.protocol))throw new Error('文章没有可用链接');
+        try{await api('/api/library/import',{method:'POST',body:JSON.stringify(payload),timeout:120000});}
+        catch(e){
+          var raw=String(it.content||it['content:encoded']||it.contentSnippet||it.desc||it.description||'');
+          if(!raw||!await libConfirm('原文获取失败。是否保存订阅中已有的摘要？','保存摘要'))throw e;
+          var parsed=new DOMParser().parseFromString(raw,'text/html');
+          parsed.querySelectorAll('script,style').forEach(function(el){el.remove();});
+          payload.blocks=Array.from(parsed.body.querySelectorAll('p,li,blockquote')).map(function(el){return {type:'p',text:el.textContent};});
+          if(!payload.blocks.length)payload.blocks=[{type:'p',text:parsed.body.textContent}];
+          await api('/api/library/import',{method:'POST',body:JSON.stringify(payload),timeout:120000});
+        }
+        await loadLibrary(true);toast('已保存到文献库，阅读状态为未读');
+      }catch(e){toast('保存失败：'+e.message);}
+      finally{later.disabled=false;}
+    };
   }
   applyTools();
 }

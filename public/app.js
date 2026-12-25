@@ -1249,6 +1249,34 @@ function updateTools(it,label,isSingle){
       else openCachedTranslation();
     };
     if(star)star.onclick=function(){toggleStar(S.idx);renderReader();};
+    var later=$('#toolReadLater');
+    if(later)later.onclick=async function(){
+      var it=S.tools&&S.tools.it;if(!it)return;
+      var url=String(it.storyUrl||it.url||it.link||'');
+      var title=String(it.title||it.name||'未命名文章');
+      var source=String(it.sourceName||S.itemSource||'RSS');
+      var existing=(S.libraryDocs||[]).find(function(d){return url&&d.url===url;});
+      if(existing){toast('文章已在文献库');return;}
+      later.disabled=true;
+      try{
+        var payload={kind:'web',url:url,title:title,author:it.author||'',source:source};
+        var parsedUrl;
+        try{parsedUrl=new URL(url);}catch(e){throw new Error('文章没有可用链接');}
+        if(!['http:','https:'].includes(parsedUrl.protocol))throw new Error('文章没有可用链接');
+        try{await api('/api/library/import',{method:'POST',body:JSON.stringify(payload),timeout:120000});}
+        catch(e){
+          var raw=String(it.content||it['content:encoded']||it.contentSnippet||it.desc||it.description||'');
+          if(!raw||!await libConfirm('原文获取失败。是否保存订阅中已有的摘要？','保存摘要'))throw e;
+          var parsed=new DOMParser().parseFromString(raw,'text/html');
+          parsed.querySelectorAll('script,style').forEach(function(el){el.remove();});
+          payload.blocks=Array.from(parsed.body.querySelectorAll('p,li,blockquote')).map(function(el){return {type:'p',text:el.textContent};});
+          if(!payload.blocks.length)payload.blocks=[{type:'p',text:parsed.body.textContent}];
+          await api('/api/library/import',{method:'POST',body:JSON.stringify(payload),timeout:120000});
+        }
+        await loadLibrary(true);toast('已保存到文献库，阅读状态为未读');
+      }catch(e){toast('保存失败：'+e.message);}
+      finally{later.disabled=false;}
+    };
   }
   applyTools();
 }
@@ -3167,6 +3195,8 @@ function libDocRowHTML(d){
   return '<div class="lib-doc-item'+(S.libraryDocId===d.id?' active':'')+'" data-lib="'+esc(d.id)+'" draggable="true" title="'+esc(title)+(d.needsOcr?'（待 OCR）':'')+'">'+
     '<span class="lib-doc-ic">'+icon+'</span>'+
     '<span class="lib-doc-name">'+esc(title)+'</span>'+
+    '<span class="lib-read-state" title="'+({unread:'未读',reading:'阅读中',read:'已读'}[d.readingStatus]||'未读')+'">'+
+      ({reading:'◐',read:'✓'}[d.readingStatus]||'')+'</span>'+
     (d.needsOcr?'<span class="lib-tag ocr" title="扫描版 PDF，尚未 OCR，暂无正文">OCR</span>':'')+
     '<span class="lib-doc-del lib-doc-move" data-lib-move="'+esc(d.id)+'" title="移动到分组…（也可以直接拖拽）">📁</span>'+
     '<span class="lib-doc-del" data-lib-del="'+esc(d.id)+'" title="删除该文献">×</span></div>';
@@ -3365,11 +3395,11 @@ async function moveLibDoc(docId,folderId){
   }catch(e){toast('移动失败：'+e.message);}
 }
 /* 页面内确认框（DSH 沙箱会拦 confirm()）。 */
-function libConfirm(message){
+function libConfirm(message,action){
   return new Promise(function(resolve){
     var mask=document.createElement('div');mask.className='modal-mask show';
     mask.innerHTML='<div class="modal"><h3>请确认</h3><p class="hint">'+esc(message)+'</p>'+
-      '<button class="btn" type="button" data-no>取消</button> <button class="btn" type="button" data-yes>确认删除</button></div>';
+      '<button class="btn" type="button" data-no>取消</button> <button class="btn" type="button" data-yes>'+esc(action||'确认删除')+'</button></div>';
     mask.addEventListener('click',function(e){
       var yes=e.target.hasAttribute('data-yes');
       if(!yes&&!e.target.hasAttribute('data-no')&&e.target!==mask)return;
@@ -3777,9 +3807,40 @@ function libUpdateTocActive(){
 }
 function libQueueSavePosition(){
   var id=S.libraryDocId;
+  libUpdateReadingPosition();
   clearTimeout(libPositionTimer);
   libPositionTimer=setTimeout(function(){libSavePosition(id);},250);
   requestAnimationFrame(libUpdateTocActive);
+}
+function libUpdateReadingPosition(){
+  var label=$('#libReadingPosition'),doc=S.libraryDoc,sc=libScroller();
+  if(!label||!doc||!sc)return;
+  if(document.body.classList.contains('lib-3d-open'))return;
+  var top=sc.getBoundingClientRect().top+12;
+  var pages=Array.from(document.querySelectorAll('#libBlocks .lib-pdf-page'));
+  if(pages.length){
+    var current=pages.find(function(el){return el.getBoundingClientRect().bottom>top;})||pages[pages.length-1];
+    label.textContent=current.getAttribute('data-pdf-page')+' / '+pages.length;
+    return;
+  }
+  var max=Math.max(1,sc.scrollHeight-sc.clientHeight);
+  var progress=Math.round(Math.min(1,Math.max(0,sc.scrollTop/max))*100);
+  var chapter='';
+  if(doc.kind==='ebook'){
+    var blocks=Array.from(document.querySelectorAll('#libBlocks .lib-block'));
+    var active=blocks[0]?blocks[0].getAttribute('data-block'):'';
+    blocks.forEach(function(el){if(el.getBoundingClientRect().top<=top)active=el.getAttribute('data-block');});
+
+
+
+
+    var order=new Map((doc.blocks||[]).map(function(b,i){return [b.id,i];}));
+    var tocItems=(doc.toc||[]).slice().sort(function(a,b){return (order.get(a.blockId)??-1)-(order.get(b.blockId)??-1);});
+    tocItems.forEach(function(item){
+      if(order.has(item.blockId)&&order.get(item.blockId)<=(order.get(active)||0))chapter=item.title;
+    });
+  }
+  label.textContent=(chapter?chapter+' · ':'')+progress+'%';
 }
 function libRestorePosition(id){
   var pos=libReadPositions()[id],sc=libScroller();
@@ -3789,15 +3850,24 @@ function libRestorePosition(id){
   if(el)sc.scrollTop+=el.getBoundingClientRect().top-sc.getBoundingClientRect().top-pos.offset;
   else sc.scrollTop=pos.ratio*(sc.scrollHeight-sc.clientHeight);
 }
+var libOpenRequest=0;
+var libStatusWrites=new Map();
 async function openLibraryDoc(id){
+  var request=++libOpenRequest;
   try{
+    var findBar=$('#libFindBar');if(findBar&&!findBar.hidden)$('#libFindClose').click();
     var sameDoc=S.libraryDocId===id;
     var r=await api('/api/library/doc?id='+encodeURIComponent(id));
+    if(request!==libOpenRequest)return;
     if(!sameDoc)S.libViewMode='pages'; /* 每打开一篇新文献都先按原页显示 */
     S.libraryDoc=r;S.libraryDocId=r.id;
+    var status=r.readingStatus==='read'?'read':'reading';
+    updateLibReadingStatus(r.id,status,true);
     if(!sameDoc){S.libraryQaHistory=Array.isArray(r.qa)?r.qa:[];libShowTab('marks');}
     renderLibQaHistory();
     S.libraryTranslations={};
+    libTranslationLanguages={};
+    libTranslationProviders={};
     S.libraryHighlights=Array.isArray(r.highlights)?r.highlights:[];
     S.libraryNotes=Array.isArray(r.notes)?r.notes:[];
     /* 记住打开文献之前所在的订阅视图：文献列表现在常驻侧边栏，没有单独的列表页可回，
@@ -3809,15 +3879,35 @@ async function openLibraryDoc(id){
     renderNav();renderLibraryList();renderLibraryToc();renderLibraryReader();
     libRestorePosition(r.id);
     libUpdateTocActive();
+    await restoreLibTranslationMarks(r);
+    if(request!==libOpenRequest||S.libraryDocId!==r.id)return;
     /* 有未翻译的段落时自动补译（逐段，带缓存）。 */
     /* 整本书动辄上千段，逐段调用翻译接口既慢又费额度：超过 60 段就不自动翻译，
        等主人点「翻译全文」或选中段落再翻。 */
     if((r.blocks||[]).length<=60)translateLibraryDoc(false);
   }catch(e){toast('打开文献失败：'+e.message);}
 }
+async function updateLibReadingStatus(id,status,opened){
+  var previous=libStatusWrites.get(id)||Promise.resolve();
+  var write=previous.catch(function(){}).then(function(){
+    return api('/api/library/status',{method:'POST',body:JSON.stringify({docId:id,status:status,opened:!!opened})});
+  });
+  libStatusWrites.set(id,write);
+  try{
+    var r=await write;
+    var item=(S.libraryDocs||[]).find(function(d){return d.id===id;});
+    if(item)Object.assign(item,r.doc);
+    if(S.libraryDocId===id&&S.libraryDoc)Object.assign(S.libraryDoc,r.doc);
+    renderLibraryList();
+  }catch(e){toast('阅读状态保存失败：'+e.message);}
+  finally{if(libStatusWrites.get(id)===write)libStatusWrites.delete(id);}
+}
 /* 关掉文献阅读区。restore=false 表示调用方马上要切到别的订阅视图，这里就不必再恢复上一个视图
    （否则会把上一个视图白白加载一遍）。 */
 function closeLibraryDoc(restore){
+  ++libOpenRequest;
+  var findBar=$('#libFindBar');if(findBar&&!findBar.hidden)$('#libFindClose').click();
+  if(document.body.classList.contains('lib-3d-open'))libExit3d(false);
   S.libraryDocId='';S.libraryDoc=null;
   S.libraryTranslations={};S.libraryHighlights=[];S.libraryNotes=[];
   document.body.classList.remove('library-open');
@@ -3844,7 +3934,10 @@ function renderLibraryReader(){
   var lr=$('#libReader');if(!lr)return;
   var doc=S.libraryDoc;
   if(!doc){lr.hidden=true;return;}
+  if(document.body.classList.contains('lib-3d-open'))libExit3d(false);
   lr.hidden=false;
+  var status=$('#libReadingStatus');
+  if(status)status.value=doc.readingStatus==='unread'?'reading':(doc.readingStatus||'reading');
   lr.setAttribute('data-document-kind',doc.kind||'');
   var head=$('#libHead');
   if(head){
@@ -3862,6 +3955,8 @@ function renderLibraryReader(){
     vm.textContent=pagesMode?'切换到文字模式':'显示 PDF 原页';
     vm.title=pagesMode?'按抽取 / OCR 出来的文字阅读，可逐段翻译':'按 PDF 原来的页面样子显示';
   }
+  var b3=$('#lib3dBtn');
+  if(b3){b3.hidden=!libCanShowPages(doc)||doc.kind!=='pdf'||document.body.classList.contains('lib-3d-open');b3.title='以立体书的形式翻页阅读';}
   var ta=$('#libTranslateAll');
   if(ta)ta.hidden=pagesMode;
   renderLibBlocks();
@@ -3916,6 +4011,7 @@ async function renderLibPdfPages(doc){
   }
   box.innerHTML=html;
   if(libPdfObserver)libPdfObserver.disconnect();
+  libUpdateReadingPosition();
   libPdfObserver=new IntersectionObserver(function(entries){
     entries.forEach(function(en){
       if(!en.isIntersecting)return;
@@ -3942,6 +4038,473 @@ async function drawLibPdfPage(pdf,el){
   }catch(e){
     el.innerHTML='<div class="lib-empty">第 '+p+' 页渲染失败</div>';
   }
+}
+/* ---- 3D 阅读：用 CSS 3D 变换做双页展开与翻页，页面纹理复用 pdf.js 渲染，不引入新依赖。 ---- */
+/* ---- 3D 阅读（three.js）：纸张是分段网格，翻页时按 Folio bend.js 的铰接链思路连续弯曲。 ---- */
+var lib3d={pdf:null,docId:'',page:1,spread:1,cache:new Map(),turning:false,token:0,three:null,scene:null,camera:null,renderer:null,book:null,leaf:null,leaves:[],textures:new Map(),raf:0,
+  thick:0,camDist:0,camPitch:.52,camYaw:0,leftStack:null,rightStack:null,rotating:null,sel:null,marks:[],textLayer:{},hover:null};
+var lib3dThreePromise=null;
+function libLoadThree(){
+  if(lib3dThreePromise)return lib3dThreePromise;
+  var runtime=window.__RSS_READER__||{},base=runtime.base||'';
+  lib3dThreePromise=import(base+'/static/vendor/three-loader.mjs').then(function(mod){
+    var T=mod&&mod.default?mod.default:window.__THREE__;
+    if(!T||!T.WebGLRenderer)throw new Error('three.js 未正确加载');
+    return T;
+  }).catch(function(e){lib3dThreePromise=null;throw new Error('three.js 加载失败：'+((e&&e.message)||e));});
+  return lib3dThreePromise;
+}
+function lib3dSpreadCount(total){return Math.ceil(total/2);}
+/* 把某一页渲染成 canvas 作为纹理来源；缓存 canvas，超过范围返回 null。 */
+async function lib3dRenderPage(page){
+  if(!page)return null;
+  if(lib3d.cache.has(page))return lib3d.cache.get(page);
+  var pdf=lib3d.pdf,token=lib3d.token;
+  var pg=await pdf.getPage(page);
+  var base=pg.getViewport({scale:1});
+  /* 按页面原始比例渲染到 1400px 高，作为 3D 纸张的纹理。 */
+  var targetH=1400,scale=targetH/base.height;
+  var vp=pg.getViewport({scale:scale});
+  var canvas=document.createElement('canvas');
+  canvas.width=Math.round(vp.width);canvas.height=Math.round(vp.height);
+  var ctx=canvas.getContext('2d');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+  await pg.render({canvasContext:ctx,viewport:vp}).promise;
+  if(token!==lib3d.token){canvas.width=0;return null;}
+  lib3d.cache.set(page,canvas);
+  Array.from(lib3d.cache.keys()).forEach(function(k){if(Math.abs(k-lib3d.page)>6)lib3d.cache.delete(k);});
+  return canvas;
+}
+/* 一张「叶」：正面和反面各贴一页，沿横向 SEG 段弯曲。t=0 平放在右侧，t=1 平放在左侧。 */
+var LIB3D_SEG=28;
+function lib3dMakeLeaf(T,W,H){
+  var cols=LIB3D_SEG+1;
+  var geo=new T.PlaneGeometry(W,H,LIB3D_SEG,1);
+  /* PlaneGeometry 的顶点按行排列，只有两行，每行 cols 个。把 uv 和位置索引记住。 */
+  var pos=geo.attributes.position;
+  /* 正面和反面各一个 mesh，共享同一份几何体，弯曲时一起变形。 */
+  var front=new T.Mesh(geo,new T.MeshStandardMaterial({roughness:.92,side:T.FrontSide}));
+  var back=new T.Mesh(geo,new T.MeshStandardMaterial({roughness:.92,side:T.BackSide}));
+  front.castShadow=true;front.receiveShadow=true;
+  var group=new T.Group();group.add(front);group.add(back);
+  /* PlaneGeometry 在 x-y 平面；绕 x 轴转 -90° 让纸平铺在桌面上，局部 +y 变成世界 -z，局部 +z 变成世界 +y。 */
+  group.rotation.x=-Math.PI/2;
+  /* 记住每一列原始的 y（两行），弯曲时在此基础上叠加下垂，避免重复累加。 */
+  var baseY=new Float32Array(pos.count);
+  for(var i=0;i<pos.count;i++)baseY[i]=pos.getY(i);
+  return {front:front,back:back,group:group,W:W,H:H,cols:cols,pos:pos,geo:geo,baseY:baseY};
+}
+/* 纸张侧边：把弯曲后每一列的上下边缘连成一条窄带，翻页时能看到纸的厚度。 */
+function lib3dMakeEdge(T,leaf){
+  var n=leaf.cols,geo=new T.BufferGeometry();
+  var arr=new Float32Array(n*2*3);
+  geo.setAttribute('position',new T.BufferAttribute(arr,3));
+  var idx=[];
+  for(var i=0;i<n-1;i++){var a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
+  geo.setIndex(idx);
+  var mesh=new T.Mesh(geo,new T.MeshStandardMaterial({color:0xf3eee4,roughness:.9,side:T.DoubleSide}));
+  leaf.group.add(mesh);leaf.edge=mesh;leaf.edgeArr=arr;
+  return mesh;
+}
+function lib3dUpdateEdge(leaf,thick){
+  if(!leaf.edge)return;
+  var pos=leaf.pos,arr=leaf.edgeArr,n=leaf.cols;
+  for(var i=0;i<n;i++){
+    var x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+    arr[i*6]=x;arr[i*6+1]=y;arr[i*6+2]=z;
+    arr[i*6+3]=x;arr[i*6+4]=y;arr[i*6+5]=z-thick;
+  }
+  leaf.edge.geometry.attributes.position.needsUpdate=true;
+  leaf.edge.geometry.computeVertexNormals();
+}
+/* 核心：按进度 t 和弯曲量 bend 重排顶点。
+   每段角度在「右平躺」(0) 与「左平躺」(π) 之间插值，并向自由边缘叠加滞后弯曲，再把角度积分成 x,z。 */
+function lib3dBendLeaf(leaf,t,bend,sag){
+  var pos=leaf.pos,cols=leaf.cols,W=leaf.W;
+  var angle=new Float32Array(cols),x=new Float32Array(cols),z=new Float32Array(cols);
+  for(var i=0;i<cols;i++){
+    var u=i/(cols-1);
+    /* 边缘滞后：自由边缘比书脊晚转，形成纸的弧度；中段弯曲最强。 */
+    var lag=bend*Math.pow(u,1.5)*Math.sin(Math.PI*Math.min(1,Math.max(0,t)));
+    var tt=Math.max(0,Math.min(1,t-lag));
+    angle[i]=Math.PI*tt;
+  }
+  /* 从书脊向外积分。t=0 向 +x 展开（右页），t=1 向 -x 展开（左页）。 */
+  x[0]=0;z[0]=0;
+  for(var i=1;i<cols;i++){
+    var ds=W/(cols-1);
+    var a=(angle[i-1]+angle[i])/2;
+    x[i]=x[i-1]+Math.cos(a)*ds;
+    z[i]=z[i-1]+Math.sin(a)*ds;
+  }
+  /* 重力下垂：自由边缘在半空时往下垂一点，落下时恢复。 */
+  var air=Math.sin(Math.PI*t);
+  for(var i=0;i<cols;i++){
+    var u=i/(cols-1);
+    var dy=leaf.baseY[i],dy2=leaf.baseY[i+cols];
+    pos.setXYZ(i,x[i],dy,z[i]-sag*air*u*u);
+    pos.setXYZ(i+cols,x[i],dy2,z[i]-sag*air*u*u);
+  }
+  pos.needsUpdate=true;
+  leaf.geo.computeVertexNormals();
+  lib3dUpdateEdge(leaf,lib3d.thick||0);
+}
+/* 一页的纹理：正面用 front，反面用 back（镜像）。 */
+function lib3dLeafMaterial(T,front,back){
+  function tex(c){
+    if(!c)return null;
+    /* pdf.js 画布的原点在左上，PlaneGeometry 的 v=0 在底部，所以要翻转 Y。 */
+    var t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.flipY=true;return t;
+  }
+  /* 反面纹理：左右翻转，这样从背面看到的内容方向正确。 */
+  var backMap=tex(back);
+  if(backMap){backMap.wrapS=T.RepeatWrapping;backMap.repeat.x=-1;backMap.offset.x=1;}
+  return {frontMap:tex(front),backMap:backMap};
+}
+async function lib3dBuildScene(T){
+  var stage=$('#lib3dStage'),panel=$('#lib3d');
+  stage.innerHTML='';
+  /* 纸张按 PDF 第一页的实际比例贴满舞台高度的 86%，宽度由比例推算。 */
+  var first=await lib3d.pdf.getPage(1),fv=first.getViewport({scale:1});
+  var ratio=fv.height/fv.width;
+  var H=stage.clientHeight*0.86,W=H/ratio;
+  lib3d.thick=H*0.004;
+  var renderer=new T.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  renderer.setSize(stage.clientWidth,stage.clientHeight);
+  renderer.shadowMap.enabled=true;
+  stage.appendChild(renderer.domElement);
+  var scene=new T.Scene();
+  var camera=new T.PerspectiveCamera(38,stage.clientWidth/stage.clientHeight,1,5000);
+  lib3d.camDist=H*2.1;lib3d.camPitch=0.52;lib3d.camYaw=0;
+  lib3dUpdateCamera(camera);
+  /* 灯光：一盏主光从右上方来，一盏柔和的补光，加上环境光，让纸面在翻转时有明暗变化。 */
+  var key=new T.DirectionalLight(0xfff4e6,1.35);key.position.set(W*1.2,H*1.6,H*1.1);key.castShadow=true;scene.add(key);
+  var fill=new T.DirectionalLight(0xcfd8ff,.35);fill.position.set(-W,H*0.8,-H*0.6);scene.add(fill);
+  scene.add(new T.AmbientLight(0xffffff,.32));
+  /* 桌面和书的底座。 */
+  var desk=new T.Mesh(new T.PlaneGeometry(W*6,H*4),new T.MeshStandardMaterial({color:0x2b221b,roughness:.95}));
+  desk.rotation.x=-Math.PI/2;desk.position.y=-H*0.035;desk.receiveShadow=true;scene.add(desk);
+  /* 书本整体放进一个组，旋转视角时旋转这个组，而不是相机，这样阴影和光照保持稳定。 */
+  var book=new T.Group();scene.add(book);
+  var cover=new T.Mesh(new T.BoxGeometry(W*2.1,lib3d.thick*3,H*1.06),new T.MeshStandardMaterial({color:0x6b4a2f,roughness:.8}));
+  cover.position.set(0,-lib3d.thick*1.5,0);cover.receiveShadow=true;cover.castShadow=true;book.add(cover);
+  /* 书脊：一段半圆弧面，让中缝看起来是弧形而不是直角。 */
+  var spine=new T.Mesh(new T.CylinderGeometry(lib3d.thick*6,lib3d.thick*6,H*1.06,18,1,false,0,Math.PI),
+    new T.MeshStandardMaterial({color:0x5a3d27,roughness:.85}));
+  spine.rotation.z=Math.PI/2;spine.rotation.y=Math.PI/2;spine.position.set(0,-lib3d.thick*1.5,0);
+  book.add(spine);
+  /* 左右两边的页堆：静止时能看到书的厚度，翻到不同位置时厚度会变化。 */
+  var stackMat=new T.MeshStandardMaterial({color:0xf1ebe0,roughness:.95});
+  var leftStack=new T.Mesh(new T.BoxGeometry(W,1,H),stackMat),rightStack=new T.Mesh(new T.BoxGeometry(W,1,H),stackMat);
+  leftStack.position.set(-W/2,0,0);rightStack.position.set(W/2,0,0);
+  leftStack.castShadow=rightStack.castShadow=true;book.add(leftStack);book.add(rightStack);
+  lib3d.three=T;lib3d.renderer=renderer;lib3d.scene=scene;lib3d.camera=camera;lib3d.W=W;lib3d.H=H;
+  lib3d.book=book;lib3d.leftStack=leftStack;lib3d.rightStack=rightStack;
+  lib3d.leaves=[];
+  lib3dAnimateLoop();
+}
+function lib3dUpdateCamera(camera){
+  var c=camera||lib3d.camera;if(!c)return;
+  var d=lib3d.camDist,p=lib3d.camPitch,y=lib3d.camYaw;
+  c.position.set(Math.sin(y)*Math.cos(p)*d,Math.sin(p)*d,Math.cos(y)*Math.cos(p)*d);
+  c.lookAt(0,0,0);
+}
+/* 根据当前翻到第几页更新两侧页堆的厚度：没翻过的纸在右边，翻过的在左边。 */
+function lib3dUpdateStacks(){
+  var b=lib3d.book;if(!b||!lib3d.pdf)return;
+  var total=lib3dSpreadCount(lib3d.pdf.numPages),done=lib3d.spread-1,rest=total-done;
+  var per=Math.min(lib3d.H*0.03,lib3d.thick*2.2),maxH=lib3d.H*0.18;
+  var lh=Math.min(maxH,Math.max(lib3d.thick,done*per)),rh=Math.min(maxH,Math.max(lib3d.thick,rest*per));
+  lib3d.leftStack.scale.y=lh;lib3d.leftStack.position.y=lh/2;
+  lib3d.rightStack.scale.y=rh;lib3d.rightStack.position.y=rh/2;
+}
+function lib3dAnimateLoop(){
+  cancelAnimationFrame(lib3d.raf);
+  function frame(){
+    lib3d.raf=requestAnimationFrame(frame);
+    if(!lib3d.renderer)return;
+    lib3d.renderer.render(lib3d.scene,lib3d.camera);
+  }
+  frame();
+}
+function lib3dAddLeaf(front,back,t,bend,sag,flip){
+  var T=lib3d.three;if(!T)return null;
+  var leaf=lib3dMakeLeaf(T,lib3d.W,lib3d.H);
+  lib3dMakeEdge(T,leaf);
+  var maps=lib3dLeafMaterial(T,front,back);
+  /* 左页的顶点向 -x 展开，几何相当于镜像，从上方看到的是反面材质；纹理需左右翻转才能正向阅读。 */
+  leaf.back.material.map=maps.backMap;leaf.back.material.needsUpdate=true;
+  var frontMesh=leaf.front;
+  if(flip){
+    frontMesh=leaf.back;
+    if(maps.frontMap){maps.frontMap.wrapS=T.RepeatWrapping;maps.frontMap.repeat.x=-1;maps.frontMap.offset.x=1;maps.frontMap.needsUpdate=true;}
+  }
+  frontMesh.material.map=maps.frontMap;frontMesh.material.needsUpdate=true;
+  if(maps.frontMap)lib3d.textures.set(maps.frontMap.uuid,maps.frontMap);
+  if(maps.backMap)lib3d.textures.set(maps.backMap.uuid,maps.backMap);
+  lib3dBendLeaf(leaf,t,bend,sag);
+  /* 静止的叶子贴在页堆顶面，翻页中的叶子略微抬高。 */
+  var stackY=t===0?(lib3d.rightStack?lib3d.rightStack.position.y+lib3d.rightStack.scale.y/2:lib3d.thick):0;
+  var stackL=t===1?(lib3d.leftStack?lib3d.leftStack.position.y+lib3d.leftStack.scale.y/2:lib3d.thick):0;
+  leaf.group.position.y=Math.max(lib3d.thick*2,stackY,stackL)+(t>0&&t<1?lib3d.thick*3:0);
+  lib3d.book.add(leaf.group);
+  lib3d.leaves.push(leaf);
+  return leaf;
+}
+function lib3dClearLeaves(){lib3d.leaves.forEach(function(l){lib3d.book.remove(l.group);l.geo.dispose();l.front.material.dispose();l.back.material.dispose();if(l.edge){l.edge.geometry.dispose();l.edge.material.dispose();}});lib3d.leaves=[];}
+async function lib3dShow(spread,animate){
+  var pdf=lib3d.pdf;
+  if(!pdf||lib3d.turning)return;
+  var spreads=lib3dSpreadCount(pdf.numPages);
+  spread=Math.max(1,Math.min(spreads,spread));
+  var left=spread*2-1,right=spread*2;
+  var dir=spread>lib3d.spread?1:(spread<lib3d.spread?-1:0);
+  var token=++lib3d.token;
+  lib3d.turning=!!(animate&&dir);
+  var imgs={};
+  var pages=[left,right];
+  if(lib3d.turning)pages.push(left-dir*2,right-dir*2);
+  await Promise.all(pages.map(async function(p){imgs[p]=await lib3dRenderPage(p);}));
+  if(token!==lib3d.token)return;
+  var prevSpread=lib3d.spread;
+  /* 正在翻的叶需要的旧页：在更新 spread 之前先把它们渲染出来。 */
+  if(lib3d.turning){
+    var oldPages=dir>0?[prevSpread*2]:[prevSpread*2-1];
+    await Promise.all(oldPages.map(async function(p){if(!imgs[p])imgs[p]=await lib3dRenderPage(p);}));
+    if(token!==lib3d.token)return;
+  }
+  lib3d.spread=spread;lib3d.page=left;
+  var info=$('#lib3dPageInfo');
+  if(info)info.textContent=(right<=pdf.numPages?'第 '+left+'–'+right+' 页':'第 '+left+' 页')+' · 共 '+pdf.numPages+' 页';
+  var pv=$('#lib3dPrev'),nx=$('#lib3dNext');
+  if(pv)pv.disabled=spread<=1;
+  if(nx)nx.disabled=spread>=spreads;
+  if(!lib3d.turning||!animate){lib3dPaintStatic(imgs,left,right);return;}
+  /* 翻页：正在翻的那张叶从一侧转到另一侧，其余叶静止。 */
+  var turningLeaf,staticFront,staticBack,turningFront,turningBack;
+  if(dir>0){
+    /* 向后翻：当前右页（prevRight）是叶的正面，翻过去后背面是新左页。 */
+    turningFront=imgs[prevSpread*2];turningBack=imgs[left];
+    staticFront=imgs[right];staticBack=null;
+    lib3dClearLeaves();
+    var rightLeaf=lib3dAddLeaf(staticFront,null,0,0,0);
+    turningLeaf=lib3dAddLeaf(turningFront,turningBack,0,0.35,lib3d.H*0.06);
+  }else{
+    /* 向前翻：复用向后翻的动画，但页面对调。开始时右侧显示新右页，翻过去后左侧显示原左页。 */
+    turningFront=imgs[prevSpread*2-1];turningBack=imgs[right];
+    lib3dClearLeaves();
+    lib3dAddLeaf(imgs[left],null,1,0,0,true);
+    turningLeaf=lib3dAddLeaf(turningFront,turningBack,0,0.35,lib3d.H*0.06);
+  }
+  await lib3dAnimateTurn(turningLeaf,1,token);
+  if(token!==lib3d.token)return;
+  lib3d.turning=false;
+  lib3dPaintStatic(imgs,left,right);
+}
+function lib3dPaintStatic(imgs,left,right){
+  lib3dClearLeaves();
+  if(imgs[left])lib3dAddLeaf(imgs[left],null,1,0,0,true);
+  if(imgs[right])lib3dAddLeaf(imgs[right],null,0,0,0);
+}
+/* 逐帧驱动翻页，带轻微过冲回弹。 */
+function lib3dAnimateTurn(leaf,dir,token){
+  if(!leaf)return Promise.resolve(false);
+  return new Promise(function(resolve){
+    var start=null,DUR=820;
+    function frame(ts){
+      if(token!==lib3d.token){resolve(false);return;}
+      if(start===null)start=ts;
+      var p=Math.min(1,(ts-start)/DUR);
+      var back=1.08,e=p<1?1+(back+1)*Math.pow(p-1,3)+back*Math.pow(p-1,2):1;
+      var t=dir>0?e:1-e;
+      var air=Math.sin(Math.PI*Math.min(1,Math.max(0,t)));
+      lib3dBendLeaf(leaf,t,0.45*air,lib3d.H*0.07*air);
+      if(p<1)requestAnimationFrame(frame);else resolve(true);
+    }
+    requestAnimationFrame(frame);
+  });
+}
+async function libEnter3d(){
+  var doc=S.libraryDoc;
+  if(!doc||!libCanShowPages(doc)){toast('3D 阅读只支持有原件的 PDF');return;}
+  var stage=$('#lib3dStage'),panel=$('#lib3d');
+  if(!stage||!panel)return;
+  var pages=Array.from(document.querySelectorAll('#libBlocks .lib-pdf-page'));
+  var sc=libScroller(),top=sc?sc.getBoundingClientRect().top+12:0;
+  var current=pages.find(function(el){return el.getBoundingClientRect().bottom>top;})||pages[0];
+  lib3d.entryPage=current?Number(current.getAttribute('data-pdf-page'))||1:1;
+  panel.hidden=false;
+  document.body.classList.add('lib-3d-open');
+  $('#lib3dBtn').hidden=true;
+  stage.innerHTML='<div class="lib-empty">正在准备 3D 阅读…</div>';
+  lib3d.token++;lib3d.docId=doc.id;lib3d.cache=new Map();lib3d.pdf=null;lib3d.turning=false;
+  try{
+    var runtime=window.__RSS_READER__||{},base=runtime.base||'',headers={};
+    if(runtime.token)headers['x-pandora-rss-reader-token']=runtime.token;
+    var r=await fetch(base+'/api/library/file?id='+encodeURIComponent(doc.id),{headers:headers});
+    if(!r.ok)throw new Error('无法加载 PDF 原件');
+    var pdfjs=await libLoadPdfJs();
+    lib3d.pdf=await pdfjs.getDocument({data:new Uint8Array(await r.arrayBuffer())}).promise;
+    var T=await libLoadThree();
+    if(lib3d.docId!==doc.id)return;
+    await lib3dBuildScene(T);
+    var target=Math.ceil(lib3d.entryPage/2);
+    await lib3dOpenBook(target);
+    if(lib3d.docId!==doc.id)return;
+    lib3dBindDrag();
+    lib3dBindRotate();
+  }catch(e){
+    stage.innerHTML='<div class="lib-empty">3D 阅读初始化失败：'+esc(e.message)+'</div>';
+  }
+}
+/* 进入 3D 时的展开动画：书本先是合上的，封面翻开后再显示当前页。 */
+async function lib3dOpenBook(target){
+  var T=lib3d.three;if(!T||!lib3d.book)return lib3dShow(target,false);
+  var W=lib3d.W,H=lib3d.H;
+  /* 合上的书：一个扁盒子，盖在右半边。 */
+  var closed=new T.Group();
+  var block=new T.Mesh(new T.BoxGeometry(W,lib3d.H*0.12,H),new T.MeshStandardMaterial({color:0xf4efe5,roughness:.95}));
+  block.position.set(W/2,lib3d.H*0.06,0);closed.add(block);
+  var lid=new T.Mesh(new T.BoxGeometry(W,lib3d.thick*3,H*1.02),new T.MeshStandardMaterial({color:0x6b4a2f,roughness:.8}));
+  lid.position.set(W/2,lib3d.H*0.12+lib3d.thick*1.5,0);lid.castShadow=true;closed.add(lid);
+  lib3d.book.add(closed);
+  lib3d.leftStack.visible=lib3d.rightStack.visible=false;
+  await new Promise(function(resolve){
+    var start=null,DUR=900;
+    function frame(ts){
+      if(!lib3d.book){resolve();return;}
+      if(start===null)start=ts;
+      var p=Math.min(1,(ts-start)/DUR),e=1-Math.pow(1-p,3);
+      /* 封面绕书脊翻开，页块随之变成左右两堆。 */
+      lid.rotation.z=-Math.PI*e;
+      lid.position.set(Math.cos(Math.PI*e)*W/2,lib3d.H*0.12+Math.sin(Math.PI*e)*W/2+lib3d.thick*1.5,0);
+      block.scale.x=1-e*0.5;block.position.x=W/2*(1-e);
+      block.scale.y=1-e*0.9;block.position.y=lib3d.H*0.06*(1-e*0.9);
+      if(p<1)requestAnimationFrame(frame);else resolve();
+    }
+    requestAnimationFrame(frame);
+  });
+  lib3d.book.remove(closed);
+  block.geometry.dispose();lid.geometry.dispose();
+  lib3d.leftStack.visible=lib3d.rightStack.visible=true;
+  await lib3dShow(target,false);
+}
+function libExit3d(restore){
+  var panel=$('#lib3d');
+  if(!panel||panel.hidden)return;
+  lib3dDrag=null;
+  panel.hidden=true;
+  document.body.classList.remove('lib-3d-open');
+  var btn=$('#lib3dBtn');if(btn)btn.hidden=false;
+  lib3d.token++;lib3d.turning=false;
+  cancelAnimationFrame(lib3d.raf);
+  lib3dClearLeaves();
+  lib3d.textures.forEach(function(t){t.dispose();});lib3d.textures=new Map();
+  if(lib3d.renderer){try{lib3d.renderer.dispose();}catch(e){}try{lib3d.renderer.forceContextLoss&&lib3d.renderer.forceContextLoss();}catch(e){}lib3d.renderer=null;}
+  var st=$('#lib3dStage');if(st)st.innerHTML='';
+  var pdf=lib3d.pdf;lib3d.pdf=null;lib3d.cache=new Map();lib3d.scene=null;lib3d.camera=null;
+  if(pdf){try{pdf.destroy();}catch(e){}}
+  if(restore===false)return;
+  var target=$('#libBlocks [data-pdf-page="'+lib3d.page+'"]');
+  if(target)target.scrollIntoView({block:'start'});
+  libUpdateReadingPosition();
+}
+function lib3dOnKey(e){
+  var panel=$('#lib3d');
+  if(!panel||panel.hidden)return;
+  if(e.key==='Escape'){e.preventDefault();libExit3d();return;}
+  if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT'))return;
+  if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();lib3dShow(lib3d.spread+1,true);}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();lib3dShow(lib3d.spread-1,true);}
+}
+/* 视角旋转：按住舞台空白处拖动，旋转书本组；双击复位。 */
+var lib3dRotDrag=null;
+function lib3dBindRotate(){
+  var stage=$('#lib3dStage');
+  if(!stage||stage._lib3dRot)return;
+  stage._lib3dRot=true;
+  stage.addEventListener('pointerdown',function(e){
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    /* 按在书页上则翻页，按在书页外的桌面空白处则旋转视角。 */
+    var hit=lib3dPick(e.clientX,e.clientY);
+    if(hit)return;
+    lib3dRotDrag={x:e.clientX,y:e.clientY,yaw:lib3d.camYaw,pitch:lib3d.camPitch};
+  });
+  stage.addEventListener('pointermove',function(e){
+    var d=lib3dRotDrag;if(!d)return;
+    var dx=(e.clientX-d.x)/stage.clientWidth,dy=(e.clientY-d.y)/stage.clientHeight;
+    lib3d.camYaw=d.yaw+dx*1.6;
+    lib3d.camPitch=Math.max(.12,Math.min(1.35,d.pitch+dy*1.2));
+    lib3dUpdateCamera();
+    stage.classList.add('rotating');
+  });
+  function end(){lib3dRotDrag=null;stage.classList.remove('rotating');}
+  stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
+  stage.addEventListener('dblclick',function(){lib3dResetView();});
+  var reset=$('#lib3dResetBtn');if(reset&&!reset._lib3d){reset._lib3d=true;reset.onclick=function(){lib3dResetView();};}
+  var rot=$('#lib3dRotateBtn');if(rot&&!rot._lib3d){rot._lib3d=true;rot.onclick=function(){lib3d.camYaw+=Math.PI/6;lib3dUpdateCamera();};}
+}
+/* 判断屏幕坐标是否落在某张纸的范围内，返回 true/false。 */
+function lib3dPick(cx,cy){
+  var T=lib3d.three,stage=$('#lib3dStage');
+  if(!T||!lib3d.camera||!stage)return false;
+  var r=stage.getBoundingClientRect();
+  var ndc=new T.Vector2(((cx-r.left)/r.width)*2-1,-((cy-r.top)/r.height)*2+1);
+  var ray=new T.Raycaster();ray.setFromCamera(ndc,lib3d.camera);
+  var meshes=[];lib3d.leaves.forEach(function(l){meshes.push(l.front,l.back);});
+  return ray.intersectObjects(meshes,false).length>0;
+}
+function lib3dResetView(){
+  lib3d.camYaw=0;lib3d.camPitch=.52;lib3dUpdateCamera();
+}
+/* 鼠标或触摸拖拽翻页：按住页面横向拖动，正在翻的叶随手弯曲；松手时超过阈值就翻过去，否则弹回。 */
+var lib3dDrag=null;
+function lib3dBindDrag(){
+  var stage=$('#lib3dStage');
+  if(!stage||stage._lib3dDrag)return;
+  stage._lib3dDrag=true;
+  function start(x){
+    if(!lib3d.pdf||lib3d.turning)return;
+    lib3dDrag={x:x,dx:0,width:stage.clientWidth/2,active:false,leaf:null,dir:0,target:0};
+    stage.classList.add('dragging');
+  }
+  async function move(x){
+    var d=lib3dDrag;if(!d)return;
+    d.dx=x-d.x;
+    if(!d.active){
+      if(Math.abs(d.dx)<8)return;
+      d.active=true;d.dir=d.dx<0?1:-1;
+      if(d.dir>0&&lib3d.spread>=lib3dSpreadCount(lib3d.pdf.numPages)){lib3dDrag=null;stage.classList.remove('dragging');return;}
+      if(d.dir<0&&lib3d.spread<=1){lib3dDrag=null;stage.classList.remove('dragging');return;}
+      d.target=d.dir>0?lib3d.spread+1:lib3d.spread-1;
+      /* 准备正在翻的叶：正面是当前侧的页，背面是目标侧的页。 */
+      var pdf=lib3d.pdf,imgs={};
+      if(d.dir>0){imgs.a=await lib3dRenderPage(lib3d.spread*2);imgs.b=await lib3dRenderPage(d.target*2-1);}
+      else{imgs.a=await lib3dRenderPage(d.target*2);imgs.b=await lib3dRenderPage(lib3d.spread*2-1);}
+      lib3dClearLeaves();
+      lib3dAddLeaf(imgs[d.dir>0?'a':'b'],null,d.dir>0?1:0,0,0,d.dir>0);
+      d.leaf=lib3dAddLeaf(imgs.a,imgs.b,0,0,0);
+      if(!d.leaf){lib3dDrag=null;stage.classList.remove('dragging');return;}
+    }
+    if(!d.leaf)return;
+    var ratio=Math.min(1,Math.abs(d.dx)/d.width);
+    var t=ratio;
+    var air=Math.sin(Math.PI*t);
+    lib3dBendLeaf(d.leaf,t,0.5*air,lib3d.H*0.08*air);
+  }
+  function end(){
+    var d=lib3dDrag;lib3dDrag=null;
+    stage.classList.remove('dragging');
+    if(!d||!d.active)return;
+    var ratio=Math.abs(d.dx)/d.width;
+    if(ratio>0.22)lib3dShow(d.target,true);
+    else lib3dShow(lib3d.spread,false);
+  }
+  stage.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'&&e.button!==0)return;try{stage.setPointerCapture(e.pointerId);}catch(err){}start(e.clientX);});
+  stage.addEventListener('pointermove',function(e){move(e.clientX);});
+  stage.addEventListener('pointerup',end);
+  stage.addEventListener('pointercancel',end);
 }
 /* 待 OCR 的文献在阅读页顶部显示一个 OCR 按钮；已配置视觉模型时才可用。 */
 function syncLibOcrButton(){
@@ -4057,6 +4620,7 @@ function renderLibBlocks(){
   }).join('');
   box.innerHTML=html;
   renderLibMarks();
+  libUpdateReadingPosition();
 }
 
 /* The RSS list column becomes the book outline while an ebook is open. */
@@ -4101,9 +4665,12 @@ function renderLibMarks(){
       var sourceBlock=(S.libraryDoc.blocks||[]).find(function(b){return b.id===id;});
       if(sourceBlock)srcEl.innerHTML=(sourceBlock.page?'<span class="page-tag">p'+sourceBlock.page+'</span>':'')+esc(sourceBlock.text);
       /* 在原文里把划线原文包成 <mark>，方便点击定位。 */
-      marks.filter(function(m){return m.kind!=='note'&&m.quote;}).forEach(function(m){
+      function paintMarks(element,role){
+      if(!element)return;
+      marks.filter(function(m){return m.kind!=='note'&&m.quote&&(m.role||'source')===role&&
+        (role!=='translation'||m.translationVersion===libTranslationVersion(element.textContent));}).forEach(function(m){
         try{
-          var walker=document.createTreeWalker(srcEl,NodeFilter.SHOW_TEXT,null);
+          var walker=document.createTreeWalker(element,NodeFilter.SHOW_TEXT,null);
           var nodes=[],joined='',node;
           while((node=walker.nextNode())){
             if(!node.data)continue;
@@ -4134,23 +4701,38 @@ function renderLibMarks(){
           }
         }catch(e){}
       });
+      }
+      paintMarks(srcEl,'source');
+      var zhEl=el.querySelector('[data-role="zh"]');
+      if(zhEl){
+        zhEl.textContent=S.libraryTranslations[id]||'';
+        paintMarks(zhEl,'translation');
+      }
     }
   });
   renderLibHighlightPanel();
+  libFindPaint();
+}
+/* A stable fingerprint of the displayed translation prevents stale marks
+   from being painted onto a different translation. */
+function libTranslationVersion(text){
+  var h=2166136261,s=String(text||'');
+  for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}
+  return s.length+':'+(h>>>0).toString(16);
 }
 function renderLibHighlightPanel(){
   var list=$('#libHighlightList'),count=$('#libHighlightCount');
   if(!list)return;
   var highlights=Array.isArray(S.libraryHighlights)?S.libraryHighlights:[];
   var notes=Array.isArray(S.libraryNotes)?S.libraryNotes:[];
-  var items=highlights.map(function(item){return {kind:'highlight',id:item.id,blockId:item.blockId,text:item.quote,createdAt:item.createdAt};})
+  var items=highlights.map(function(item){return {kind:'highlight',id:item.id,blockId:item.blockId,text:item.quote,role:item.role,createdAt:item.createdAt};})
     .concat(notes.map(function(item){return {kind:'note',id:item.id,blockId:item.blockId,text:item.body,createdAt:item.createdAt};}))
     .sort(function(a,b){return Number(b.createdAt||0)-Number(a.createdAt||0);});
   if(count)count.textContent=String(items.length);
   if(!items.length){list.innerHTML='<div class="lib-marks-empty">还没有划线或笔记。选中文字后可添加。</div>';return;}
   list.innerHTML=items.map(function(item){
     var date=item.createdAt?new Date(item.createdAt).toLocaleDateString():'未记录日期';
-    var kindLabel=item.kind==='note'?'笔记':'划线';
+    var kindLabel=item.kind==='note'?'笔记':item.role==='translation'?'译文划线':'划线';
     var delAttr=item.kind==='note'?'data-panel-note-del':'data-panel-hl-del';
     return '<div class="lib-highlight-item '+(item.kind==='note'?'is-note':'is-highlight')+'">'+
       '<button class="lib-highlight-jump" type="button" data-lib-mark-jump="'+item.kind+'" data-mark-id="'+esc(item.id)+'">'+
@@ -4164,6 +4746,43 @@ function renderLibHighlightPanel(){
 
 /* ---------- 翻译（逐段，走现有翻译引擎） ---------- */
 var libTranslateToken=0;
+var libTranslationLanguages={};
+var libTranslationProviders={};
+async function restoreLibTranslationMarks(doc){
+  var marks=S.libraryHighlights.filter(function(h){return h.role==='translation';});
+  var seen=new Set();
+  for(var h of marks){
+    var key=[h.blockId,h.language,h.provider].join(':');
+    if(seen.has(key))continue;
+    seen.add(key);
+    if(!await restoreLibTranslationItem(h,doc))return;
+  }
+  if(S.libraryDocId===doc.id&&marks.length)renderLibMarks();
+}
+async function restoreLibTranslationItem(h,doc){
+  doc=doc||S.libraryDoc;
+  var block=(doc&&doc.blocks||[]).find(function(b){return b.id===h.blockId;});
+  if(!block||!doc||S.libraryDocId!==doc.id)return false;
+  try{
+    if(h.translationText&&libTranslationVersion(h.translationText)===h.translationVersion){
+      S.libraryTranslations[block.id]=h.translationText;
+      libTranslationLanguages[block.id]=h.language||'';
+      libTranslationProviders[block.id]=h.provider||'';
+      return true;
+    }
+    var r=await api('/api/translate',{method:'POST',body:JSON.stringify({
+      text:block.text,provider:h.provider,targetLanguage:h.language,cacheOnly:true
+    })});
+    if(S.libraryDocId!==doc.id)return false;
+    if(r.text&&libTranslationVersion(r.text)===h.translationVersion){
+      S.libraryTranslations[block.id]=r.text;
+      libTranslationLanguages[block.id]=h.language||'';
+      libTranslationProviders[block.id]=h.provider||'';
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
 async function translateLibraryDoc(all){
   var doc=S.libraryDoc;
   if(!doc||!Array.isArray(doc.blocks)||!doc.blocks.length)return;
@@ -4189,6 +4808,8 @@ async function translateLibraryDoc(all){
       var text=String((r&&r.text)||'').trim();
       if(text){
         S.libraryTranslations[block.id]=text;
+        libTranslationLanguages[block.id]=target;
+        libTranslationProviders[block.id]=provider;
         var el=$('#libBlocks [data-block="'+block.id+'"] [data-role="zh"]');
         if(el){el.textContent=text;el.classList.remove('empty');}
       }
@@ -4201,6 +4822,7 @@ async function translateLibraryDoc(all){
     if(btn)btn.textContent='翻译中 '+done+'/'+pending.length+'…';
   }
   if(token!==libTranslateToken)return;
+  if(S.libraryDocId===doc.id)renderLibMarks();
   if(btn){btn.disabled=false;btn.textContent='翻译全文';}
   if(S.libraryDocId!==doc.id)return;
   toast(done?('已翻译 '+done+' 段'):'没有需要翻译的段落');
@@ -4222,11 +4844,18 @@ function libOnSelection(){
   if(!sel||sel.isCollapsed||!sel.rangeCount){libHideSelectBar();return;}
   var block=closestBlock(sel.anchorNode);
   if(!block||!S.libraryDocId){libHideSelectBar();return;}
+  function textRole(node){
+    var el=node&&(node.nodeType===1?node:node.parentElement);
+    var field=el&&el.closest('[data-role="src"],[data-role="zh"]');
+    return field&&block.contains(field)?field:null;
+  }
+  var field=textRole(sel.anchorNode);
+  if(!field||field!==textRole(sel.focusNode)){libHideSelectBar();return;}
   var text=String(sel.toString()||'').trim();
   if(text.length<2){libHideSelectBar();return;}
   if(closestBlock(sel.focusNode)!==block){libHideSelectBar();return;}
   /* 记录锚点：原话 + 前后 32 字，重渲染后靠前后文重新定位（TextQuote 思路）。 */
-  var srcEl=block.querySelector('[data-role="src"]');
+  var srcEl=field;
   var full=srcEl?String(srcEl.textContent||''):'';
   var idx=full.indexOf(text);
   try{
@@ -4235,6 +4864,10 @@ function libOnSelection(){
   }catch(e){}
   libSelection={
     blockId:block.getAttribute('data-block'),
+    role:field.getAttribute('data-role')==='zh'?'translation':'source',
+    language:libTranslationLanguages[block.getAttribute('data-block')]||'',
+    provider:libTranslationProviders[block.getAttribute('data-block')]||'',
+    translationVersion:field.getAttribute('data-role')==='zh'?libTranslationVersion(full):'',
     quote:text,
     prefix:idx>0?full.slice(Math.max(0,idx-32),idx):'',
     suffix:idx>=0?full.slice(idx+text.length,idx+text.length+32):''
@@ -4255,7 +4888,9 @@ async function saveLibHighlight(color,note){
   try{
     var r=await api('/api/library/highlight',{method:'POST',body:JSON.stringify({
       docId:S.libraryDocId,
-      highlight:{blockId:libSelection.blockId,quote:libSelection.quote,prefix:libSelection.prefix,suffix:libSelection.suffix,color:color,note:note||''}
+      highlight:{blockId:libSelection.blockId,quote:libSelection.quote,prefix:libSelection.prefix,suffix:libSelection.suffix,color:color,note:note||'',
+        role:libSelection.role,language:libSelection.language,provider:libSelection.provider,translationVersion:libSelection.translationVersion,
+        translationText:libSelection.role==='translation'?S.libraryTranslations[libSelection.blockId]:''}
     })});
     S.libraryHighlights.unshift(r.highlight);
     libHideSelectBar();
@@ -4267,7 +4902,9 @@ async function saveLibHighlight(color,note){
 async function saveLibNote(body){
   if(!libSelection||!S.libraryDocId)return;
   try{
-    var r=await api('/api/library/note',{method:'POST',body:JSON.stringify({docId:S.libraryDocId,note:{blockId:libSelection.blockId,body:body}})});
+    var r=await api('/api/library/note',{method:'POST',body:JSON.stringify({docId:S.libraryDocId,note:{
+      blockId:libSelection.blockId,body:body,role:libSelection.role,quote:libSelection.quote,language:libSelection.language
+    }})});
     S.libraryNotes.unshift(r.note);
     libHideSelectBar();
     window.getSelection().removeAllRanges();
@@ -4360,16 +4997,35 @@ async function exportLibNotes(){
   if(doc.author)lines.push('作者：'+doc.author);
   if(doc.url)lines.push('原文：'+doc.url);
   lines.push('');
+  var blocksById=new Map((doc.blocks||[]).map(function(b){return [b.id,b];}));
+  function appendQuote(blockId,fallback){
+    var block=blocksById.get(blockId);
+    if(block&&block.page)lines.push('第 '+block.page+' 页');
+    var quote=String((block&&block.text)||fallback||'');
+    if(quote)lines.push.apply(lines,quote.split(/\r?\n/).map(function(line){return '> '+line;}));
+    else lines.push('（原文段落已不可用）');
+  }
   if(S.libraryHighlights.length){
     lines.push('## 划线');
     S.libraryHighlights.forEach(function(h){
-      lines.push('- ['+(h.blockId||'?')+']「'+h.quote+'」'+(h.note?' — '+h.note:''));
+      if(h.role==='translation'){
+        lines.push('译文划线'+(h.language?' ('+h.language+')':''));
+        lines.push('> '+String(h.quote||'').replace(/\n/g,'\n> '));
+      }else appendQuote(h.blockId,h.quote);
+      if(h.note)lines.push('批注：'+h.note);
+      lines.push('');
     });
     lines.push('');
   }
   if(S.libraryNotes.length){
     lines.push('## 笔记');
-    S.libraryNotes.forEach(function(n){lines.push('- ['+(n.blockId||'?')+'] '+n.body);});
+    S.libraryNotes.forEach(function(n){
+      if(n.role==='translation'){
+        lines.push('译文笔记'+(n.language?' ('+n.language+')':''));
+        if(n.quote)lines.push('> '+String(n.quote).replace(/\n/g,'\n> '));
+      }else appendQuote(n.blockId,'');
+      lines.push('笔记：'+n.body,'');
+    });
     lines.push('');
   }
   if(!S.libraryHighlights.length&&!S.libraryNotes.length)lines.push('（还没有划线或笔记）');
@@ -4405,15 +5061,18 @@ async function exportLibNotes(){
 /* ---------- AI 问答 ---------- */
 function libShowTab(name){
   var panel=$('#libMarksPanel');if(!panel)return;
-  var qa=name==='qa';
+  var qa=name==='qa',all=name==='all';
   panel.classList.toggle('qa',qa);
-  $('#libHighlightList').hidden=qa;
+  panel.classList.toggle('all',all);
+  $('#libHighlightList').hidden=qa||all;
   $('#libQaPane').hidden=!qa;
+  var allPane=$('#libAllPane');if(allPane)allPane.hidden=!all;
   $$('#libMarksPanel .lib-tab').forEach(function(b){
     var on=b.getAttribute('data-lib-tab')===name;
     b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));
   });
   if(qa){var box=$('#libQaHistory');if(box)box.scrollTop=box.scrollHeight;}
+  if(all&&typeof window.loadLibNotesCenter==='function')window.loadLibNotesCenter();
 }
 function openLibQa(){
   libShowTab('qa');
@@ -4449,11 +5108,14 @@ function libRenderAnswer(text,sources){
   var html=esc(String(text||'')).replace(/\n/g,'<br>');
   html=html.replace(/\[S(\d+)\]/g,function(m,n){
     var s=(sources||[])[Number(n)-1];
-    var jump=s&&s.docId?(esc(s.docId)+'|'+esc(s.blockId||'')):'';
+    if(!s||!s.docId||!s.blockId)return m;
+    var jump=esc(s.docId)+'|'+esc(s.blockId);
     return '<span class="lib-cite" data-lib-jump="'+jump+'">'+m+'</span>';
   });
   html=html.replace(/\[((?:p\d+-)?b\d+)\]/g,function(m,id){
-    var docId=(sources&&sources.length&&sources[0].docId)||S.libraryDocId||'';
+    var source=(sources||[]).find(function(s){return s.blockId===id&&s.docId===S.libraryDocId;});
+    if(!source)return m;
+    var docId=source.docId;
     var jump=docId?(esc(docId)+'|'+esc(id)):'';
     return '<span class="lib-cite" data-lib-jump="'+jump+'">'+m+'</span>';
   });
@@ -4510,16 +5172,21 @@ async function removeLibQa(qaId){
   }catch(e){toast('删除失败：'+e.message);}
 }
 /* 从问答出处跳到文献里的对应段落。 */
-function libJumpTo(docId,blockId){
+async function libJumpTo(docId,blockId){
   function jump(){
+    if(!S.libraryDoc||S.libraryDoc.id!==docId)return;
+    if(libViewMode(S.libraryDoc)==='pages'){S.libViewMode='text';renderLibraryReader();}
     var el=$('#libBlocks [data-block="'+blockId+'"]');
     if(!el)return;
-    el.scrollIntoView({behavior:'smooth',block:'center'});
+    if(typeof libFindReveal==='function')libFindReveal((function(){var r=document.createRange();r.selectNodeContents(el);return r;})());
+    else el.scrollIntoView({behavior:'smooth',block:'center'});
     el.classList.add('hl-active');
     setTimeout(function(){el.classList.remove('hl-active');},2200);
   }
   if(S.libraryDoc&&S.libraryDoc.id===docId){jump();return;}
-  openLibraryDoc(docId).then(function(){setTimeout(jump,350);});
+  await openLibraryDoc(docId);
+  if(S.libraryDocId!==docId)return;
+  jump();
 }
 
 /* ---------- 译文栏跟随正文滚动（左右同步滚动） ----------
@@ -4591,7 +5258,197 @@ function bindTranslationScrollSync(){
 }
 
 /* ---------- 事件绑定 ---------- */
+var libFindState={query:'',ranges:[],index:-1,docId:''};
+function libFindOffsets(text,query,limit){
+  if(!query)return [];
+  var escaped=String(query).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  var re=new RegExp(escaped,'giu'),out=[],match;
+  while(out.length<limit&&(match=re.exec(text)))out.push([match.index,match.index+match[0].length]);
+  return out;
+}
+function libFindPaint(){
+  var bar=$('#libFindBar'),count=$('#libFindCount');
+  if(!bar||bar.hidden)return;
+  var state=libFindState,previous=state.index;
+  state.ranges=[];
+  if(state.query&&S.libraryDocId){
+    var fields=document.querySelectorAll('#libBlocks [data-role="src"], #libBlocks [data-role="zh"]');
+    for(var field of fields){
+      var walker=document.createTreeWalker(field,NodeFilter.SHOW_TEXT,null),nodes=[],text='',node;
+      while((node=walker.nextNode())){
+        if(node.parentElement&&node.parentElement.closest('.page-tag'))continue;
+        nodes.push({node:node,start:text.length});text+=node.data;
+      }
+      var offsets=libFindOffsets(text,state.query,5000-state.ranges.length);
+      offsets.forEach(function(pair){
+        var start=null,end=null;
+        for(var rec of nodes){
+          if(!start&&pair[0]>=rec.start&&pair[0]<rec.start+rec.node.length)start=[rec.node,pair[0]-rec.start];
+          if(pair[1]>rec.start&&pair[1]<=rec.start+rec.node.length){end=[rec.node,pair[1]-rec.start];break;}
+        }
+        if(start&&end){var range=document.createRange();range.setStart(...start);range.setEnd(...end);state.ranges.push(range);}
+      });
+      if(state.ranges.length>=5000)break;
+    }
+  }
+  state.index=state.ranges.length?Math.min(Math.max(previous,0),state.ranges.length-1):-1;
+  if(window.CSS&&CSS.highlights&&window.Highlight){
+    CSS.highlights.set('lib-find-match',new Highlight(...state.ranges));
+    if(state.index>=0)CSS.highlights.set('lib-find-current',new Highlight(state.ranges[state.index]));
+    else CSS.highlights.delete('lib-find-current');
+  }
+  document.querySelectorAll('#libBlocks .lib-find-fallback').forEach(function(el){el.classList.remove('lib-find-fallback');});
+  if(state.index>=0&&!(window.CSS&&CSS.highlights&&window.Highlight)){
+    var parent=state.ranges[state.index].startContainer.parentElement;
+    if(parent)parent.classList.add('lib-find-fallback');
+  }
+  if(count)count.textContent=state.index<0?'0 个匹配':(state.index+1)+' / '+state.ranges.length+(state.ranges.length===5000?'+':'');
+}
+function libFindMove(delta){
+  var s=libFindState;if(!s.ranges.length)return;
+  s.index=(s.index+delta+s.ranges.length)%s.ranges.length;
+  libFindPaint();
+  libFindReveal(s.ranges[s.index]);
+}
+function libFindReveal(range){
+  if(!range)return;
+  var sc=libScroller(),rect=range.getBoundingClientRect();
+  if(sc&&rect.height){
+    var viewport=sc.getBoundingClientRect();
+    sc.scrollBy({top:rect.top-viewport.top-(sc.clientHeight-rect.height)/2,behavior:'smooth'});
+  }else if(range.startContainer.parentElement){
+    range.startContainer.parentElement.scrollIntoView({block:'center',behavior:'smooth'});
+  }
+}
+function bindLibFind(){
+  var btn=$('#libFindBtn'),bar=$('#libFindBar'),input=$('#libFindInput');
+  if(!btn||!bar||!input)return;
+  function close(){
+    bar.hidden=true;btn.setAttribute('aria-expanded','false');input.value='';
+    libFindState={query:'',ranges:[],index:-1,docId:''};
+    if(window.CSS&&CSS.highlights){CSS.highlights.delete('lib-find-match');CSS.highlights.delete('lib-find-current');}
+    document.querySelectorAll('#libBlocks .lib-find-fallback').forEach(function(el){el.classList.remove('lib-find-fallback');});
+  }
+  btn.onclick=function(){
+    if(!bar.hidden){close();return;}
+    if(!S.libraryDoc)return;
+    bar.hidden=false;btn.setAttribute('aria-expanded','true');
+    if(libViewMode(S.libraryDoc)==='pages'){S.libViewMode='text';renderLibraryReader();}
+    input.focus();libFindPaint();
+  };
+  input.oninput=function(){
+    libFindState.query=input.value.trim();libFindState.index=-1;libFindPaint();
+    libFindReveal(libFindState.ranges[0]);
+  };
+  input.onkeydown=function(e){
+    if(e.key==='Escape'){e.preventDefault();close();btn.focus();}
+    if(e.key==='Enter'){e.preventDefault();libFindMove(e.shiftKey?-1:1);}
+  };
+  $('#libFindPrev').onclick=function(){libFindMove(-1);};
+  $('#libFindNext').onclick=function(){libFindMove(1);};
+  $('#libFindClose').onclick=close;
+}
+function bindLibNotesCenter(){
+  var btn=$('#libNotesCenterBtn'),query=$('#libNotesCenterQuery');
+  var select=$('#libNotesCenterDoc'),list=$('#libNotesCenterList'),count=$('#libNotesCenterCount');
+  if(!query||!select||!list)return;
+  var items=[];
+  window.loadLibNotesCenter=loadLibNotesCenter;
+  function render(){
+    var q=query.value.trim().toLocaleLowerCase(),id=select.value;
+    var matches=items.filter(function(item){
+      return (!id||item.docId===id)&&(!q||[item.title,item.body,item.quote,item.excerpt,item.note].join(' ').toLocaleLowerCase().includes(q));
+    });
+    if(count)count.textContent=String(items.length);
+    list.innerHTML=matches.length?matches.map(function(item){
+      return '<button type="button" class="lib-center-item" data-center-doc="'+esc(item.docId)+'" data-center-block="'+esc(item.blockId||'')+'" data-center-id="'+esc(item.id)+'">'+
+        '<small>'+esc(item.title||'未命名')+' · '+(item.kind==='note'?'笔记':'划线')+(item.page?' · 第 '+item.page+' 页':'')+'</small>'+
+        esc([item.quote||item.excerpt,item.body||item.note].filter(Boolean).join(' · '))+'</button>';
+    }).join(''):'<div class="lib-marks-empty">没有匹配的笔记或划线</div>';
+  }
+  var loading=null;
+  async function loadLibNotesCenter(){
+    if(loading)return loading;
+    query.value='';select.value='';list.textContent='加载中…';
+    loading=(async function(){
+    try{
+      var r=await api('/api/library/annotations');
+      items=Array.isArray(r.items)?r.items:[];
+      var docs=new Map(items.map(function(item){return [item.docId,item.title];}));
+      select.innerHTML='<option value="">全部文献</option>'+Array.from(docs).map(function(pair){
+        return '<option value="'+esc(pair[0])+'">'+esc(pair[1]||'未命名')+'</option>';
+      }).join('');
+      render();query.focus();
+    }catch(e){list.textContent='加载失败：'+e.message;}
+    finally{loading=null;}
+    })();
+    return loading;
+  }
+  if(btn)btn.onclick=function(){
+    document.body.classList.remove('lib-marks-closed');
+    var tg=$('#libMarksToggle');if(tg)tg.setAttribute('aria-expanded','true');
+    try{localStorage.setItem('rr_lib_marks_closed','0');}catch(e){}
+    libShowTab('all');
+    loadLibNotesCenter();
+  };
+  query.oninput=render;select.onchange=render;
+  list.onclick=async function(e){
+    var item=e.target.closest('[data-center-doc]');if(!item)return;
+    var annotation=items.find(function(x){return x.id===item.getAttribute('data-center-id');});
+    await libJumpTo(item.getAttribute('data-center-doc'),item.getAttribute('data-center-block'));
+    if(annotation&&annotation.role==='translation'&&S.libraryDocId===annotation.docId){
+      var restored=await restoreLibTranslationItem(annotation);
+      if(!restored){toast('这条译文标注对应的译本已不存在，请重新翻译后再定位');return;}
+      renderLibMarks();
+      var mark=Array.from(document.querySelectorAll('#libBlocks mark.lib-hl')).find(function(el){return el.getAttribute('data-hl')===annotation.id;});
+      if(mark)libFindReveal((function(){var r=document.createRange();r.selectNodeContents(mark);return r;})());
+    }
+  };
+}
+function bindLibBackup(){
+  var exp=$('#libBackupExport'),file=$('#libBackupFile'),restore=$('#libBackupRestore'),info=$('#libBackupInfo');
+  if(!exp||!file||!restore||!info)return;
+  var selected=null;
+  exp.onclick=async function(){
+    exp.disabled=true;info.textContent='正在准备备份…';
+    try{
+      var data=await api('/api/backup/export',{timeout:120000});
+      var url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+      var a=document.createElement('a');a.href=url;a.download='pandora-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+      setTimeout(function(){URL.revokeObjectURL(url);},60000);
+      info.textContent='备份下载已触发，请检查下载位置。';
+    }catch(e){info.textContent='备份失败：'+e.message;}
+    finally{exp.disabled=false;}
+  };
+  file.onchange=async function(){
+    selected=null;restore.disabled=true;
+    if(!file.files[0])return;
+    info.textContent='正在检查备份…';
+    try{
+      var data=JSON.parse(await file.files[0].text());
+      var r=await api('/api/backup/inspect',{method:'POST',body:JSON.stringify(data),timeout:120000});
+      selected=data;restore.disabled=false;
+      info.textContent='备份时间 '+(r.info.createdAt||'未知')+' · '+r.info.files+' 个文件 · '+Math.round(r.info.bytes/1024)+' KB';
+    }catch(e){info.textContent='备份检查失败：'+e.message;}
+  };
+  restore.onclick=async function(){
+    if(!selected||!await libConfirm('恢复将在重启后替换当前数据。现有数据会另存副本。继续？','准备恢复'))return;
+    restore.disabled=true;
+    try{
+      await api('/api/backup/stage',{method:'POST',body:JSON.stringify(selected),timeout:120000});
+      info.textContent='恢复已准备完成。请关闭并重启 Pandora，使恢复生效。';
+      selected=null;file.disabled=true;
+    }catch(e){info.textContent='恢复准备失败：'+e.message;restore.disabled=false;}
+  };
+}
 function bindLibrary(){
+  bindLibFind();
+  bindLibNotesCenter();
+  bindLibBackup();
+  var readingStatus=$('#libReadingStatus');
+  if(readingStatus)readingStatus.onchange=function(){
+    if(S.libraryDocId)updateLibReadingStatus(S.libraryDocId,readingStatus.value,false);
+  };
   var libAdd=$('#libAdd');if(libAdd)libAdd.onclick=openLibImport;
   var importGo=$('#libImportGo');if(importGo)importGo.onclick=submitLibImport;
   var importCancel=$('#libImportCancel');if(importCancel)importCancel.onclick=closeLibImport;
@@ -4638,7 +5495,6 @@ function bindLibrary(){
   if(lr)lr.addEventListener('scroll',libQueueSavePosition,true);
   var backBtn=$('#libBackBtn');if(backBtn)backBtn.onclick=closeLibraryDoc;
   var translateAll=$('#libTranslateAll');if(translateAll)translateAll.onclick=function(){translateLibraryDoc(true);};
-  var clearHl=$('#libClearHl');if(clearHl)clearHl.onclick=clearLibHighlights;
   var exportBtn=$('#libExportBtn');if(exportBtn)exportBtn.onclick=exportLibNotes;
   var tocBox=$('#list');
   if(tocBox&&!tocBox._libTocBound){
@@ -4651,12 +5507,30 @@ function bindLibrary(){
       if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
     });
   }
-  var askBtn=$('#libAskBtn');if(askBtn)askBtn.onclick=openLibQa;
+  var marksToggle=$('#libMarksToggle');
+  function syncMarksToggle(){
+    var closed=document.body.classList.contains('lib-marks-closed');
+    if(marksToggle)marksToggle.setAttribute('aria-expanded',String(!closed));
+  }
+  if(marksToggle)marksToggle.onclick=function(){
+    document.body.classList.toggle('lib-marks-closed');
+    syncMarksToggle();
+    try{localStorage.setItem('rr_lib_marks_closed',document.body.classList.contains('lib-marks-closed')?'1':'0');}catch(e){}
+    setTimeout(function(){if(S.libraryDocId)libUpdateReadingPosition();},50);
+  };
+  try{if(localStorage.getItem('rr_lib_marks_closed')==='1')document.body.classList.add('lib-marks-closed');}catch(e){}
+  syncMarksToggle();
   var vm=$('#libViewMode');
   if(vm)vm.onclick=function(){
     S.libViewMode=(libViewMode(S.libraryDoc)==='pages')?'text':'pages';
     renderLibraryReader();
   };
+  var b3=$('#lib3dBtn');
+  if(b3)b3.onclick=libEnter3d;
+  var ex3=$('#lib3dExit');if(ex3)ex3.onclick=function(){libExit3d();};
+  var pv3=$('#lib3dPrev');if(pv3)pv3.onclick=function(){lib3dShow(lib3d.spread-1,true);};
+  var nx3=$('#lib3dNext');if(nx3)nx3.onclick=function(){lib3dShow(lib3d.spread+1,true);};
+  if(!window.__lib3dKeyBound){window.__lib3dKeyBound=true;document.addEventListener('keydown',lib3dOnKey);}
   /* 「新建分组」按钮：鼠标点或键盘 Enter / 空格都可以。 */
   var newFolder=$('#libNewFolder');
   if(newFolder){
@@ -4718,7 +5592,7 @@ function bindLibrary(){
   var highlightList=$('#libHighlightList');
   if(highlightList&&!highlightList._libHighlightBound){
     highlightList._libHighlightBound=true;
-    highlightList.addEventListener('click',function(e){
+    highlightList.addEventListener('click',async function(e){
       var delHl=e.target.closest&&e.target.closest('[data-panel-hl-del]');
       if(delHl){deleteLibHighlight(delHl.getAttribute('data-panel-hl-del'));return;}
       var delNote=e.target.closest&&e.target.closest('[data-panel-note-del]');
@@ -4728,11 +5602,23 @@ function bindLibrary(){
       var id=jump.getAttribute('data-mark-id'),kind=jump.getAttribute('data-lib-mark-jump');
       var item=(kind==='note'?S.libraryNotes:S.libraryHighlights).find(function(x){return x.id===id;});
       if(!item)return;
+      if(item.role==='translation'&&item.translationText){
+        S.libraryTranslations[item.blockId]=item.translationText;
+        libTranslationLanguages[item.blockId]=item.language||'';
+        libTranslationProviders[item.blockId]=item.provider||'';
+        renderLibMarks();
+      }
+      if(item.role==='translation'&&!item.translationText){
+        var translated=await restoreLibTranslationItem(item);
+        if(!translated){toast('这条译文划线对应的译本已不存在，请重新翻译后再定位');return;}
+        renderLibMarks();
+      }
       var block=Array.from(document.querySelectorAll('#libBlocks .lib-block')).find(function(el){return el.getAttribute('data-block')===item.blockId;});
       var mark=kind==='note'?null:Array.from(document.querySelectorAll('#libBlocks mark.lib-hl')).find(function(el){return el.getAttribute('data-hl')===id;});
       var target=mark||block;
       if(!target)return;
-      target.scrollIntoView({behavior:'smooth',block:'center'});
+      if(typeof libFindReveal==='function')libFindReveal((function(){var r=document.createRange();r.selectNodeContents(target);return r;})());
+      else target.scrollIntoView({behavior:'smooth',block:'center'});
       if(block){block.classList.add('lib-jump-active');setTimeout(function(){block.classList.remove('lib-jump-active');},1400);}
     });
   }

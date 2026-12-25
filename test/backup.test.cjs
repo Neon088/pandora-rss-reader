@@ -1,0 +1,94 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { collectBackup, inspectBackup, stageBackup, applyStagedBackup } = require('../lib/backup.cjs');
+
+test('备份包含嵌套原件，预览后重启恢复保留原数据副本', () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'pandora-backup-'));
+  try {
+    const root = path.join(temp, 'data');
+    fs.mkdirSync(path.join(root, 'library'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'library', 'book.pdf'), Buffer.from([1, 2, 3]));
+    const snapshot = collectBackup(root);
+    assert.equal(inspectBackup(snapshot).files, 1);
+    fs.writeFileSync(path.join(root, 'current.txt'), 'current');
+    stageBackup(root, snapshot);
+    assert.ok(fs.existsSync(path.join(root, 'current.txt')));
+    applyStagedBackup(root);
+    assert.deepEqual(fs.readFileSync(path.join(root, 'library', 'book.pdf')), Buffer.from([1, 2, 3]));
+    assert.ok(fs.readdirSync(temp).some((name) => name.startsWith('data.before-restore-')));
+  } finally { fs.rmSync(temp, { recursive: true, force: true }); }
+});
+
+test('独立进程启动时应用待恢复数据并保留当前副本', async () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'pandora-backup-restart-'));
+  try {
+    const root = path.join(temp, 'data');
+    fs.mkdirSync(root);
+    fs.writeFileSync(path.join(root, 'sources.json'), '[]');
+    const snapshot = collectBackup(root);
+    fs.writeFileSync(path.join(root, 'sources.json'), '[{"id":"after"}]');
+    stageBackup(root, snapshot);
+    const script = "const backup=require('./lib/backup.cjs');backup.applyStagedBackup(process.argv[1]);";
+    const result = require('node:child_process').spawnSync(process.execPath, ['-e', script, root], { cwd: path.join(__dirname, '..'), encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(fs.readFileSync(path.join(root, 'sources.json'), 'utf8'), '[]');
+    assert.ok(fs.readdirSync(temp).some((name) => name.startsWith('data.before-restore-')));
+    assert.ok(!fs.existsSync(root + '.restore-staging'));
+  } finally { fs.rmSync(temp, { recursive: true, force: true }); }
+});
+
+test('拒绝不完整的备份条目', () => {
+  assert.throws(() => inspectBackup({ format: 'pandora-data-v1', files: [{ path: '', data: '' }] }));
+});
+
+function entry(file, data = 'x') {
+  return { format: 'pandora-data-v1', files: [{ path: file, data: Buffer.from(data).toString('base64') }] };
+}
+
+test('拒绝跨平台路径、Windows 设备名和大小写重复路径', () => {
+  for (const file of ['../escape', '/absolute', 'C:\\escape', 'C:/escape', 'folder\\file', 'folder:stream', 'CON', 'aux.txt', 'COM1', 'lpt9.log', 'bad.', 'bad ', 'a//b']) {
+    assert.throws(() => inspectBackup(entry(file)), undefined, file);
+  }
+  const duplicate = entry('Folder/One');
+  duplicate.files.push({ ...duplicate.files[0], path: 'folder/one' });
+  assert.throws(() => inspectBackup(duplicate), /路径无效/);
+});
+
+test('拒绝损坏的 Base64 和超限条目，不遗留恢复目录', () => {
+  assert.throws(() => inspectBackup({ format: 'pandora-data-v1', files: [{ path: 'ok.txt', data: '%%%%' }] }), /内容不完整/);
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'pandora-backup-invalid-'));
+  try {
+    const root = path.join(temp, 'data');
+    fs.mkdirSync(root);
+    assert.throws(() => stageBackup(root, entry('../escape')), /路径无效/);
+    assert.deepEqual(fs.readdirSync(temp), ['data']);
+  } finally { fs.rmSync(temp, { recursive: true, force: true }); }
+});
+
+test('符号链接和目录条目不能进入备份', (t) => {
+  if (process.platform === 'win32') { t.skip('Windows 创建符号链接需要额外权限'); return; }
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'pandora-backup-link-'));
+  try {
+    const root = path.join(temp, 'data');
+    fs.mkdirSync(root);
+    fs.writeFileSync(path.join(root, 'secret.txt'), 'secret');
+    fs.symlinkSync(path.join(root, 'secret.txt'), path.join(root, 'link'));
+    assert.throws(() => collectBackup(root), /符号链接/);
+  } finally { fs.rmSync(temp, { recursive: true, force: true }); }
+});
+
+test('拒绝总大小和文件数量超限的备份', () => {
+  assert.throws(() => inspectBackup({ format: 'pandora-data-v1', files: [{ path: 'big.bin', data: { length: Math.ceil(256 * 1024 * 1024 / 3) * 4 + 4 } }] }), /条目不完整/);
+  const total = { format: 'pandora-data-v1', files: [] };
+  for (let i = 0; i < 3; i += 1) total.files.push({ path: 'part-' + i, data: { length: Math.ceil(128 * 1024 * 1024 / 3) * 4 } });
+  assert.throws(() => inspectBackup(total), /条目不完整/);
+  const tooMany = { format: 'pandora-data-v1', files: [] };
+  for (let i = 0; i < 100000; i += 1) tooMany.files.push({ path: 'file-' + i, data: Buffer.from('x').toString('base64') });
+  assert.equal(inspectBackup(tooMany).files, 100000);
+  tooMany.files.push({ path: 'overflow', data: Buffer.from('x').toString('base64') });
+  assert.throws(() => inspectBackup(tooMany), /数量超过上限/);
+});

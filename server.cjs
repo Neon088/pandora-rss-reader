@@ -27,6 +27,7 @@
  *   standalone-server  standalone HTTP server (admission check + static files + routes)
  */
 const { resolvePaths, migrateLegacyStandaloneData } = require('./lib/data-files.cjs');
+const backup = require('./lib/backup.cjs');
 const { createConfigStore } = require('./lib/config.cjs');
 const { createHttpClient } = require('./lib/net/request.cjs');
 const { createProxyTester } = require('./lib/net/proxy-test.cjs');
@@ -49,6 +50,7 @@ const { createLibraryChat } = require('./lib/library-chat.cjs');
 const { createOcr } = require('./lib/ocr.cjs');
 
 const paths = resolvePaths(__dirname, process.env);
+backup.applyStagedBackup(paths.DATA_ROOT);
 migrateLegacyStandaloneData(paths);
 
 /* Static feed catalog: read-only bundled data, loaded and indexed once. */
@@ -238,6 +240,11 @@ module.exports = {
   extractArticleHtml,
   /* ---- library API ---- */
   libraryList: library.listDocs,
+  backupExport: () => backup.collectBackup(paths.DATA_ROOT),
+  backupInspect: backup.inspectBackup,
+  backupStage: (data) => backup.stageBackup(paths.DATA_ROOT, data),
+  libraryAnnotations: library.listAnnotations,
+  libraryUpdateReadingStatus: library.updateReadingStatus,
   libraryFolders: library.listFolders,
   libraryReorderFolders: library.reorderFolders,
   libraryAddFolder: library.addFolder,
