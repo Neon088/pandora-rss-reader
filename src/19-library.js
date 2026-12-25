@@ -922,8 +922,24 @@ async function lib3dRenderPage(page){
   await pg.render({canvasContext:ctx,viewport:vp}).promise;
   if(token!==lib3d.token){canvas.width=0;return null;}
   lib3d.cache.set(page,canvas);
-  Array.from(lib3d.cache.keys()).forEach(function(k){if(Math.abs(k-lib3d.page)>6)lib3d.cache.delete(k);});
+  /* 清理离当前页太远的缓存画布，并同步释放纹理 Map 里不再被任何叶子引用的纹理，
+     避免长时间翻页时纹理对象随翻过的页面持续累积。 */
+  Array.from(lib3d.cache.keys()).forEach(function(k){
+    if(Math.abs(k-lib3d.page)<=6)return;
+    var canvas=lib3d.cache.get(k);
+    lib3d.cache.delete(k);
+    var tex=lib3d.textures.get(canvas);
+    if(tex&&!lib3dLeafUsesTexture(tex))tex.dispose();
+    lib3d.textures.delete(canvas);
+  });
   return canvas;
+}
+/* 判断纹理是否仍被当前场景里的某张叶子使用（正面、反面或独占翻转纹理）。 */
+function lib3dLeafUsesTexture(tex){
+  return lib3d.leaves.some(function(l){
+    return (l.front.material.map===tex)||(l.back.material.map===tex)||
+      (l.ownedTextures||[]).some(function(t){return t===tex;});
+  });
 }
 /* 一张「叶」：正面和反面各贴一页，沿横向 SEG 段弯曲。t=0 平放在右侧，t=1 平放在左侧。 */
 var LIB3D_SEG=28;
@@ -999,17 +1015,32 @@ function lib3dBendLeaf(leaf,t,bend,sag){
   leaf.geo.computeVertexNormals();
   lib3dUpdateEdge(leaf,lib3d.thick||0);
 }
-/* 一页的纹理：正面用 front，反面用 back（镜像）。 */
-function lib3dLeafMaterial(T,front,back){
+/* 一页的纹理：正面用 front，反面用 back（镜像）。同一页面 canvas 复用同一纹理对象，避免重复创建。
+   flip（左页）时正面要贴到反面网格并左右翻转，这种纹理是独占的、不进复用 Map，由调用方负责释放。 */
+function lib3dLeafMaterial(T,front,back,flip){
   function tex(c){
     if(!c)return null;
+    /* 同一 canvas 已有纹理就复用，防止翻页时同一页重复建纹理导致 Map 膨胀。 */
+    if(lib3d.textures.has(c))return lib3d.textures.get(c);
     /* pdf.js 画布的原点在左上，PlaneGeometry 的 v=0 在底部，所以要翻转 Y。 */
-    var t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.flipY=true;return t;
+    var t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.flipY=true;
+    lib3d.textures.set(c,t);return t;
   }
-  /* 反面纹理：左右翻转，这样从背面看到的内容方向正确。 */
-  var backMap=tex(back);
-  if(backMap){backMap.wrapS=T.RepeatWrapping;backMap.repeat.x=-1;backMap.offset.x=1;}
-  return {frontMap:tex(front),backMap:backMap};
+  /* flip 正面纹理：左右翻转，独占，不进 Map。 */
+  var frontMap=null;
+  if(flip&&front){
+    frontMap=new T.CanvasTexture(front);
+    frontMap.colorSpace=T.SRGBColorSpace;frontMap.anisotropy=4;frontMap.flipY=true;
+    frontMap.wrapS=T.RepeatWrapping;frontMap.repeat.x=-1;frontMap.offset.x=1;frontMap.needsUpdate=true;
+  }else frontMap=tex(front);
+  /* 反面纹理：左右翻转，这样从背面看到的内容方向正确。反面用独立纹理对象，repeat 与正面不同。 */
+  var backMap=null;
+  if(back){
+    backMap=lib3d.textures.has(back)?lib3d.textures.get(back):null;
+    if(!backMap){backMap=new T.CanvasTexture(back);backMap.colorSpace=T.SRGBColorSpace;backMap.anisotropy=4;backMap.flipY=true;
+      backMap.wrapS=T.RepeatWrapping;backMap.repeat.x=-1;backMap.offset.x=1;lib3d.textures.set(back,backMap);}
+  }
+  return {frontMap:frontMap,backMap:backMap};
 }
 async function lib3dBuildScene(T){
   var stage=$('#lib3dStage'),panel=$('#lib3d');
@@ -1082,17 +1113,13 @@ function lib3dAddLeaf(front,back,t,bend,sag,flip){
   var T=lib3d.three;if(!T)return null;
   var leaf=lib3dMakeLeaf(T,lib3d.W,lib3d.H);
   lib3dMakeEdge(T,leaf);
-  var maps=lib3dLeafMaterial(T,front,back);
-  /* 左页的顶点向 -x 展开，几何相当于镜像，从上方看到的是反面材质；纹理需左右翻转才能正向阅读。 */
-  leaf.back.material.map=maps.backMap;leaf.back.material.needsUpdate=true;
-  var frontMesh=leaf.front;
-  if(flip){
-    frontMesh=leaf.back;
-    if(maps.frontMap){maps.frontMap.wrapS=T.RepeatWrapping;maps.frontMap.repeat.x=-1;maps.frontMap.offset.x=1;maps.frontMap.needsUpdate=true;}
-  }
+  var maps=lib3dLeafMaterial(T,front,back,flip);
+  /* 左页的顶点向 -x 展开，几何相当于镜像，从上方看到的是反面材质；正面贴到反面网格上。
+     flip 正面纹理是独占的（不进复用 Map），记入 ownedTextures，随叶子释放一起 dispose。 */
+  var frontMesh=flip?leaf.back:leaf.front;
   frontMesh.material.map=maps.frontMap;frontMesh.material.needsUpdate=true;
-  if(maps.frontMap)lib3d.textures.set(maps.frontMap.uuid,maps.frontMap);
-  if(maps.backMap)lib3d.textures.set(maps.backMap.uuid,maps.backMap);
+  leaf.back.material.map=maps.backMap;leaf.back.material.needsUpdate=true;
+  if(flip&&maps.frontMap)leaf.ownedTextures=[maps.frontMap];
   lib3dBendLeaf(leaf,t,bend,sag);
   /* 静止的叶子贴在页堆顶面，翻页中的叶子略微抬高。 */
   var stackY=t===0?(lib3d.rightStack?lib3d.rightStack.position.y+lib3d.rightStack.scale.y/2:lib3d.thick):0;
@@ -1102,7 +1129,17 @@ function lib3dAddLeaf(front,back,t,bend,sag,flip){
   lib3d.leaves.push(leaf);
   return leaf;
 }
-function lib3dClearLeaves(){lib3d.leaves.forEach(function(l){lib3d.book.remove(l.group);l.geo.dispose();l.front.material.dispose();l.back.material.dispose();if(l.edge){l.edge.geometry.dispose();l.edge.material.dispose();}});lib3d.leaves=[];}
+/* 释放所有叶子：几何、材质、叶子独占的翻转纹理，并清理 Map 里不再被剩余叶子引用的纹理。
+   复用纹理（正向/反面共享）只在退出 3D 时统一 dispose，避免误删仍被引用的对象。 */
+function lib3dClearLeaves(){
+  lib3d.leaves.forEach(function(l){
+    lib3d.book.remove(l.group);
+    l.geo.dispose();l.front.material.dispose();l.back.material.dispose();
+    if(l.edge){l.edge.geometry.dispose();l.edge.material.dispose();}
+    (l.ownedTextures||[]).forEach(function(t){t.dispose();});
+  });
+  lib3d.leaves=[];
+}
 async function lib3dShow(spread,animate){
   var pdf=lib3d.pdf;
   if(!pdf||lib3d.turning)return;
