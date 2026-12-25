@@ -7,23 +7,46 @@
  * cache-first app.js would keep serving a stale bundle after every rebuild — the reader would
  * silently run old code (and could stay stuck on "正在加载…" if that old bundle was broken).
  */
-const CACHE_NAME = 'pandora-rss-v2';
-const STATIC_ASSETS = [
+const CACHE_NAME = 'pandora-rss-v3';
+/* Core assets: the app shell and small vendor libs. A failure here means the app cannot run,
+   so install aborts if any of them cannot be cached. */
+const CORE_ASSETS = [
   '/',
   '/index.html',
   '/static/app.js',
   '/static/vendor/marked.umd.js',
   '/static/vendor/purify.min.js',
-  /* pdf.js is large; it is fetched on demand by the library view rather than pre-cached, so it is
-     deliberately absent from STATIC_ASSETS (the /static/ prefix rule below still caches it once
-     fetched). */
   '/manifest.json'
 ];
+/* Optional assets: large or on-demand libraries (Three.js, pdf.js). Caching them makes 3D reading
+   work offline, but a failure here must NOT block install — the app still runs online and fetches
+   them lazily. Each is cached individually and failures are logged, not thrown. */
+const OPTIONAL_ASSETS = [
+  '/static/vendor/three-loader.mjs',
+  '/static/vendor/three.module.min.js',
+  /* pdf.js stays out of core: it is fetched on demand by the library view. Listed here so it is
+     pre-cached when possible, but its absence never breaks install. */
+  '/static/vendor/pdf-loader.mjs',
+  '/static/vendor/pdf.min.mjs',
+  '/static/vendor/pdf.worker.min.mjs'
+];
 
-/* Install: pre-cache static assets. */
+/* Install: cache core assets (abort on failure), then best-effort cache optional assets. */
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.addAll(CORE_ASSETS).then(() =>
+        Promise.all(
+          OPTIONAL_ASSETS.map((url) =>
+            cache.add(url).catch((err) => {
+              /* Optional asset missing or failed: log and continue. Install must not fail because
+                 a large library could not be cached. */
+              console.warn('[sw] optional asset not cached:', url, err && err.message);
+            })
+          )
+        )
+      )
+    ).then(() => self.skipWaiting())
   );
 });
 
