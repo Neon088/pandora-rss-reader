@@ -749,14 +749,14 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 
 <div class="tab-pane" data-pane="backup">
   <h3>备份与恢复</h3>
-  <p>备份包含订阅、配置、文献原件、正文、笔记和翻译缓存。备份文件可能包含 API 凭据，请保存在可信位置。</p>
+  <p>备份包含订阅、设置、历史记录、文献原件、正文、笔记和翻译缓存；不含 API Key、密码和订阅缓存。恢复时沿用本机已有的密钥。</p>
   <div class="lib-backup-actions">
     <button class="btn" id="libBackupExport" type="button">下载完整备份</button>
-    <label>选择备份文件 <input class="lib-backup-file" id="libBackupFile" type="file" accept=".json,application/json"></label>
+    <label>选择备份文件 <input class="lib-backup-file" id="libBackupFile" type="file" accept=".pandora-backup,.json"></label>
     <button class="btn" id="libBackupRestore" type="button" disabled>准备恢复</button>
   </div>
   <p class="lib-backup-info" id="libBackupInfo" role="status"></p>
-  <p>备份内容上限为 256 MiB。恢复将在应用重启时生效，现有数据会保留为单独副本。请先下载当前备份。</p>
+  <p>备份上限为 4 GiB。恢复将在应用重启时生效，现有数据会保留为单独副本。请先下载当前备份。</p>
 </div>
 <div class="tab-pane active" data-pane="sources">
         <div class="cfg-note">源列表保存在后端的 <b>sources.json</b>，重启后仍在。后端代理拉取，所以不受浏览器跨域限制。</div>
@@ -805,6 +805,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
           <div class="cfg-section-head"><div><h4 id="cfgFeedTitle">订阅源连接</h4><p>RSSHub 地址只用于类型为「RSSHub 路由」的订阅源；缓存时间影响所有订阅源。</p></div><span class="cfg-section-mark">内容获取</span></div>
           <div class="cfg-row"><label>RSSHub 地址</label><input id="cfgRsshub" placeholder="http://127.0.0.1:1200"></div>
           <div class="cfg-row"><label>缓存时长（分钟）</label><input id="cfgCache" type="number" min="1" max="1440" value="5"></div>
+          <div class="cfg-row"><label>文献自动翻译</label><label class="cfg-check"><input type="checkbox" id="cfgLibAutoTranslate"> 打开不超过 60 段的文献时自动翻译（会调用翻译接口，勾选后立即生效）</label></div>
         </section>
         <section class="cfg-section" aria-labelledby="cfgProxyTitle">
           <div class="cfg-section-head"><div><h4 id="cfgProxyTitle">上游代理</h4><p>抓取 RSSHub、GitHub 或文章正文失败时，可通过 HTTP 或 SOCKS5 代理访问外网；留空表示不使用代理。</p></div><span class="cfg-section-mark">可选</span></div>

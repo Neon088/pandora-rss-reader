@@ -19,8 +19,8 @@ test('文献阅读工作流通过 HTTP 保存、查询和备份', async () => {
     libraryImport: library.importDocument, libraryAddNote: library.addNote,
     libraryAddHighlight: library.addHighlight, libraryAnnotations: library.listAnnotations,
     libraryUpdateReadingStatus: library.updateReadingStatus,
-    backupExport: () => backup.collectBackup(temp),
-    backupInspect: backup.inspectBackup, backupStage: (data) => backup.stageBackup(temp, data)
+    backupExport: (res) => backup.writeBackupStream(temp, res),
+    backupInspect: (req) => backup.receiveBackup(temp, req, false), backupStage: (req) => backup.receiveBackup(temp, req, true)
   };
   const server = createStandaloneServer(reader, path.join(__dirname, '..', 'public'));
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -44,10 +44,11 @@ test('文献阅读工作流通过 HTTP 保存、查询和备份', async () => {
     assert.equal(items[0].body, '阅读笔记');
     assert.equal(items[0].page, 12);
     assert.equal((await request('library')).docs[0].readingStatus, 'read');
-    const snapshot = await request('backup/export');
-    const { info } = await request('backup/inspect', snapshot);
+    const snapshot = Buffer.from(await (await fetch(base + '/api/backup/export')).arrayBuffer());
+    const upload = async (route) => (await fetch(base + '/api/' + route, { method: 'POST', body: snapshot })).json();
+    const { info } = await upload('backup/inspect');
     assert.ok(info.files > 0);
-    await request('backup/stage', snapshot);
+    await upload('backup/stage');
     assert.ok(fs.existsSync(temp + '.restore-staging'));
   } finally {
     await new Promise((resolve) => server.close(resolve));

@@ -240,9 +240,9 @@ module.exports = {
   extractArticleHtml,
   /* ---- library API ---- */
   libraryList: library.listDocs,
-  backupExport: () => backup.collectBackup(paths.DATA_ROOT),
-  backupInspect: backup.inspectBackup,
-  backupStage: (data) => backup.stageBackup(paths.DATA_ROOT, data),
+  backupExport: (destination) => backup.writeBackupStream(paths.DATA_ROOT, destination),
+  backupInspect: (source) => backup.receiveBackup(paths.DATA_ROOT, source, false),
+  backupStage: (source) => backup.receiveBackup(paths.DATA_ROOT, source, true),
   libraryAnnotations: library.listAnnotations,
   libraryUpdateReadingStatus: library.updateReadingStatus,
   libraryFolders: library.listFolders,

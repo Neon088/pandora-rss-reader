@@ -1089,6 +1089,8 @@ function libRestorePosition(id){
 }
 var libOpenRequest=0;
 var libStatusWrites=new Map();
+/* 打开短文献时是否自动翻译：默认关闭，在设置里开启（只存在本机浏览器）。 */
+function libAutoTranslate(){try{return localStorage.getItem('rr_lib_autotranslate')==='1';}catch(e){return false;}}
 async function openLibraryDoc(id){
   var request=++libOpenRequest;
   try{
@@ -1122,7 +1124,7 @@ async function openLibraryDoc(id){
     /* 有未翻译的段落时自动补译（逐段，带缓存）。 */
     /* 整本书动辄上千段，逐段调用翻译接口既慢又费额度：超过 60 段就不自动翻译，
        等主人点「翻译全文」或选中段落再翻。 */
-    if((r.blocks||[]).length<=60)translateLibraryDoc(false);
+    if(libAutoTranslate()&&(r.blocks||[]).length<=60)translateLibraryDoc(false);
   }catch(e){toast('打开文献失败：'+e.message);}
 }
 async function updateLibReadingStatus(id,status,opened){
@@ -3594,12 +3596,19 @@ function bindLibBackup(){
   var exp=$('#libBackupExport'),file=$('#libBackupFile'),restore=$('#libBackupRestore'),info=$('#libBackupInfo');
   if(!exp||!file||!restore||!info)return;
   var selected=null;
+  /* 备份是二进制流，不能走只收发 JSON 的 api()。 */
+  async function backupRequest(path,options){
+    var runtime=window.__RSS_READER__||{},headers={};
+    if(runtime.token)headers['x-pandora-rss-reader-token']=runtime.token;
+    var r=await fetch((runtime.base||'')+path,Object.assign({headers:headers},options||{}));
+    if(!r.ok){var j=await r.json().catch(function(){return {};});throw new Error(j.error||('HTTP '+r.status));}
+    return r;
+  }
   exp.onclick=async function(){
     exp.disabled=true;info.textContent='正在准备备份…';
     try{
-      var data=await api('/api/backup/export',{timeout:120000});
-      var url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
-      var a=document.createElement('a');a.href=url;a.download='pandora-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+      var url=URL.createObjectURL(await (await backupRequest('/api/backup/export')).blob());
+      var a=document.createElement('a');a.href=url;a.download='pandora-backup-'+new Date().toISOString().slice(0,10)+'.pandora-backup';a.click();
       setTimeout(function(){URL.revokeObjectURL(url);},60000);
       info.textContent='备份下载已触发，请检查下载位置。';
     }catch(e){info.textContent='备份失败：'+e.message;}
@@ -3610,9 +3619,8 @@ function bindLibBackup(){
     if(!file.files[0])return;
     info.textContent='正在检查备份…';
     try{
-      var data=JSON.parse(await file.files[0].text());
-      var r=await api('/api/backup/inspect',{method:'POST',body:JSON.stringify(data),timeout:120000});
-      selected=data;restore.disabled=false;
+      var r=await (await backupRequest('/api/backup/inspect',{method:'POST',body:file.files[0]})).json();
+      selected=file.files[0];restore.disabled=false;
       info.textContent='备份时间 '+(r.info.createdAt||'未知')+' · '+r.info.files+' 个文件 · '+Math.round(r.info.bytes/1024)+' KB';
     }catch(e){info.textContent='备份检查失败：'+e.message;}
   };
@@ -3620,7 +3628,7 @@ function bindLibBackup(){
     if(!selected||!await libConfirm('恢复将在重启后替换当前数据。现有数据会另存副本。继续？','准备恢复'))return;
     restore.disabled=true;
     try{
-      await api('/api/backup/stage',{method:'POST',body:JSON.stringify(selected),timeout:120000});
+      await backupRequest('/api/backup/stage',{method:'POST',body:selected});
       info.textContent='恢复已准备完成。请关闭并重启 Pandora，使恢复生效。';
       selected=null;file.disabled=true;
     }catch(e){info.textContent='恢复准备失败：'+e.message;restore.disabled=false;}

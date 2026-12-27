@@ -1,6 +1,11 @@
 /* ===== 事件绑定与初始化 ===== */
 function bind(){
   apInit();
+  var autoTr=$('#cfgLibAutoTranslate');
+  if(autoTr){
+    autoTr.checked=libAutoTranslate();
+    autoTr.onchange=function(){try{localStorage.setItem('rr_lib_autotranslate',autoTr.checked?'1':'0');}catch(e){}};
+  }
   var aiChatBtn=$('#aiChatBtn');
   if(aiChatBtn){
     if(!HAS_HOST_RUNTIME){aiChatBtn.hidden=true;}

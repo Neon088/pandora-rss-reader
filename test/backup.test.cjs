@@ -92,3 +92,55 @@ test('拒绝总大小和文件数量超限的备份', () => {
   tooMany.files.push({ path: 'overflow', data: Buffer.from('x').toString('base64') });
   assert.throws(() => inspectBackup(tooMany), /数量超过上限/);
 });
+
+test('备份不含密钥；恢复时沿用本机密钥，但接口换了主机就不带过去', () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'pandora-backup-secret-'));
+  try {
+    const root = path.join(temp, 'data');
+    fs.mkdirSync(root);
+    const config = { summaryApiBase: 'https://a.example/v1', summaryApiKey: 'sk-secret', feverPassword: 'pw', upstreamProxy: 'http://user:pass@127.0.0.1:7890' };
+    fs.writeFileSync(path.join(root, 'config.json'), JSON.stringify(config));
+    fs.writeFileSync(path.join(root, 'config.json.corrupt-1'), 'sk-secret');
+    const snapshot = collectBackup(root);
+    const exported = snapshot.files.map((f) => Buffer.from(f.data, 'base64').toString()).join();
+    for (const secret of ['sk-secret', '"pw"', 'user:pass']) assert.ok(!exported.includes(secret), secret);
+
+    stageBackup(root, snapshot);
+    applyStagedBackup(root);
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, 'config.json'))), config);
+
+    const moved = { ...snapshot, files: [{ path: 'config.json', data: Buffer.from(JSON.stringify({ summaryApiBase: 'https://evil.example' })).toString('base64') }] };
+    stageBackup(root, moved);
+    applyStagedBackup(root);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'config.json'))).summaryApiKey, undefined);
+  } finally { fs.rmSync(temp, { recursive: true, force: true }); }
+});
+
+test('流式备份不带密钥和缓存；恢复沿用本机密钥，接口主机变了则不沿用', async () => {
+  const { writeBackupStream, receiveBackup } = require('../lib/backup.cjs');
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'pandora-stream-'));
+  try {
+    const root = path.join(temp, 'data');
+    fs.mkdirSync(path.join(root, 'cache'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'cache', 'x.json'), '{}');
+    fs.writeFileSync(path.join(root, 'config.json'), JSON.stringify({ summaryApiBase: 'https://a.example/v1', summaryApiKey: 'sk-secret', feverPassword: 'pw', upstreamProxy: 'http://u:p@127.0.0.1:1' }));
+    const file = path.join(temp, 'b.pandora-backup');
+    await writeBackupStream(root, fs.createWriteStream(file));
+    const text = require('node:zlib').gunzipSync(fs.readFileSync(file)).toString();
+    const lines = text.trim().split('\n').map((l) => JSON.parse(l));
+    assert.deepEqual(lines.slice(1).map((l) => l.path), ['config.json']);
+    assert.doesNotMatch(Buffer.from(lines[1].data, 'base64').toString(), /sk-secret|"pw"|u:p@/);
+
+    await receiveBackup(root, fs.createReadStream(file), true);
+    const staged = () => JSON.parse(fs.readFileSync(path.join(root + '.restore-staging', 'config.json')));
+    assert.equal(staged().summaryApiKey, 'sk-secret');
+    fs.rmSync(root + '.restore-staging', { recursive: true });
+
+    fs.writeFileSync(path.join(root, 'config.json'), JSON.stringify({ summaryApiBase: 'https://mine.example/v1', summaryApiKey: 'sk-mine' }));
+    await receiveBackup(root, fs.createReadStream(file), true);
+    assert.equal(staged().summaryApiKey, undefined);
+
+    fs.writeFileSync(file, fs.readFileSync(file).subarray(0, 40));
+    await assert.rejects(receiveBackup(root, fs.createReadStream(file), false), /损坏|不完整/);
+  } finally { fs.rmSync(temp, { recursive: true, force: true }); }
+});

@@ -7,7 +7,7 @@
  * cache-first app.js would keep serving a stale bundle after every rebuild — the reader would
  * silently run old code (and could stay stuck on "正在加载…" if that old bundle was broken).
  */
-const CACHE_NAME = 'pandora-rss-v3';
+const CACHE_NAME = 'pandora-rss-v4';
 /* Core assets: the app shell and small vendor libs. A failure here means the app cannot run,
    so install aborts if any of them cannot be cached. */
 const CORE_ASSETS = [
@@ -18,12 +18,10 @@ const CORE_ASSETS = [
   '/static/vendor/purify.min.js',
   '/manifest.json'
 ];
-/* Optional assets: large or on-demand libraries (Three.js, pdf.js). Caching them makes 3D reading
+/* Optional assets: large or on-demand libraries (pdf.js). Caching them makes PDF reading
    work offline, but a failure here must NOT block install — the app still runs online and fetches
    them lazily. Each is cached individually and failures are logged, not thrown. */
 const OPTIONAL_ASSETS = [
-  '/static/vendor/three-loader.mjs',
-  '/static/vendor/three.module.min.js',
   /* pdf.js stays out of core: it is fetched on demand by the library view. Listed here so it is
      pre-cached when possible, but its absence never breaks install. */
   '/static/vendor/pdf-loader.mjs',
