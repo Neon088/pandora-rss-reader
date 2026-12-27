@@ -257,6 +257,7 @@ module.exports = {
   libraryFile: library.originalFile,
   libraryAddHighlight: library.addHighlight,
   libraryRemoveHighlight: library.removeHighlight,
+  libraryUpdateHighlight: library.updateHighlight,
   libraryAddNote: library.addNote,
   libraryAddQa: library.addQa,
   libraryRemoveQa: library.removeQa,
@@ -264,6 +265,8 @@ module.exports = {
   libraryAsk: libraryChat.askLibrary,
   libraryChatDoc: libraryChat.askDocument,
   libraryOcr: ocr.runOcr,
+  libraryOcrSnippet: ocr.runSnippetOcr,
+  ocrLanguages: ocr.listWinRtLanguages,
   librarySearch: (query, limit) => { librarySearch.invalidate(); return librarySearch.rank(query, { limit }); }
 };
 

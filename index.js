@@ -171,6 +171,11 @@ export function apply(ctx, config = {}) {
   let reader
   try {
     const corePath = require.resolve('./server.cjs')
+    /* 插件热重载时同时清掉 lib/*.cjs 的 require 缓存，否则只清 server.cjs 仍会复用内存里的旧 library.cjs。 */
+    const libRoot = join(PACKAGE_DIR, 'lib')
+    for (const key of Object.keys(require.cache)) {
+      if (key.startsWith(libRoot + '\\') || key.startsWith(libRoot + '/')) delete require.cache[key]
+    }
     delete require.cache[corePath]
     reader = require(corePath)
   }

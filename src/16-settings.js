@@ -384,6 +384,44 @@ function syncOcrProtocol(){
     ?'<b>接口格式：</b>Anthropic Messages（图片以 base64 <code>source</code> block 传入，<code>x-api-key</code> 请求头）。地址可填到 <code>/v1</code> 为止。识别结果按段落切块写回文献，清除「待 OCR」标记。'
     :'<b>接口格式：</b>OpenAI Chat Completions（图片以 <code>image_url</code> data URL 传入，Bearer Key）。任何支持看图的 OpenAI 兼容端点都可以。识别结果按段落切块写回文献，清除「待 OCR」标记。';
 }
+/* 按识别引擎显示/隐藏 AI 模型配置：只有明确选择「AI 视觉模型」时才展示，本地下方不显示 AI 字段。 */
+function syncOcrEngineUi(){
+  var engine=$('#cfgOcrEngine')?$('#cfgOcrEngine').value:'auto';
+  var aiBox=$('#cfgOcrAiBox');
+  if(aiBox)aiBox.hidden=engine!=='ai';
+  var langRow=$('#cfgOcrLang')?$('#cfgOcrLang').closest('.cfg-row'):null;
+  if(langRow)langRow.hidden=engine==='ai';
+  var engineNote=$('#cfgOcrNote');
+  if(engine==='ai'&&engineNote){
+    syncOcrProtocol();
+  }
+}
+/* 校验离线识别语言是否可用（支持自动/中文/英文/日文/语言代码）；不可用时提示安装系统语言包。 */
+async function validateOcrLanguage(){
+  var msg=$('#cfgOcrLangMsg');
+  if(msg)msg.textContent='';
+  var engine=$('#cfgOcrEngine')?$('#cfgOcrEngine').value:'auto';
+  if(engine==='ai')return true;
+  var raw=($('#cfgOcrLang')?$('#cfgOcrLang').value:'').trim()||'auto';
+  if(/^(auto|自动|自动检测)$/i.test(raw))return true;
+  var info=null;
+  try{info=await api('/api/ocr/languages');}catch(e){return true;}
+  if(!info||info.available===false)return true;
+  var key=raw.toLowerCase().replace(/_/g,'-');
+  var aliases={'中文':'zh-hans-cn','简体中文':'zh-hans-cn','简体':'zh-hans-cn','chinese':'zh-hans-cn','zh':'zh-hans-cn','zh-cn':'zh-hans-cn','英文':'en-us','英语':'en-us','english':'en-us','en':'en-us','日文':'ja-jp','日语':'ja-jp','日本語':'ja-jp','japanese':'ja-jp','ja':'ja-jp','繁体中文':'zh-hant-tw','繁體中文':'zh-hant-tw'};
+  var want=aliases[key]||key;
+  var supported=Array.isArray(info.supported)?info.supported:[];
+  var ok=supported.some(function(l){var lw=l.toLowerCase();return lw===want||lw.split('-')[0]===want.split('-')[0];});
+  if(!ok){
+    var text='系统没有安装离线识别语言「'+raw+'」。请打开 Windows「设置 → 时间和语言 → 语言和区域 → 添加语言」安装对应语言包，装好后重试。当前系统可用：'+(supported.join('、')||'无');
+    if(msg)msg.textContent='⚠ '+text;
+    toast(text);
+    return false;
+  }
+  if(msg)msg.textContent='✓ 该语言已安装，可用于离线识别。';
+  return true;
+}
+
 async function loadCfg(){
   try{
     var c=await api('/api/config');
@@ -430,7 +468,9 @@ async function loadCfg(){
     if($('#cfgSummaryModel'))$('#cfgSummaryModel').value=c.summaryModel||'';
     if($('#cfgSummaryPrompt'))$('#cfgSummaryPrompt').value=c.summaryPrompt||'';
     syncSummaryProtocol();
-    /* OCR 配置：默认复用 AI 模型，只有勾了「单独配置」才显示/使用独立字段。 */
+    /* OCR 配置：默认系统自带离线识别（auto）；只有单独配置 AI 时才勾 override。 */
+    if($('#cfgOcrEngine'))$('#cfgOcrEngine').value=c.ocrEngine||'auto';
+    if($('#cfgOcrLang'))$('#cfgOcrLang').value=c.ocrLang||'auto';
     var ocrOverride=!c.ocrFollowsAiModel;
     if($('#cfgOcrOverride'))$('#cfgOcrOverride').checked=ocrOverride;
     if($('#cfgOcrOverrideBox'))$('#cfgOcrOverrideBox').hidden=!ocrOverride;
@@ -441,6 +481,8 @@ async function loadCfg(){
     if($('#cfgOcrKey'))$('#cfgOcrKey').placeholder=c.hasOcrApiKey?('已配置 '+c.ocrKeyHint+'，留空表示不修改'):'留空表示不修改';
     if($('#cfgOcrMaxPages'))$('#cfgOcrMaxPages').value=c.ocrMaxPages||60;
     syncOcrProtocol();
+    syncOcrEngineUi();
+    if($('#cfgOcrLangMsg'))$('#cfgOcrLangMsg').textContent='';
     var runMode=HAS_HOST_RUNTIME?'由 DSH 宿主提供':'本机端口 '+(c.port||'');
     var translationReady=provider==='baidu'?c.hasBaiduCredentials:provider==='deepl'?c.hasDeepLApiKey:provider==='google'?c.hasGoogleTranslateApiKey:provider==='anthropic'?(c.hasAnthropicApiKey&&c.anthropicModel&&c.anthropicApiBase):provider==='generic'?!!c.genericApiBase:(c.hasTranslationApiKey&&c.translationModel&&c.translationApiBase);
     var translationState=translationReady?'已配置（未测试）':(provider==='baidu'&&c.hasBaiduApiKey?'缺 Secret Key':'未配置');
@@ -480,6 +522,8 @@ async function saveCfg(){
   if(summaryKey)body.summaryApiKey=summaryKey;
   if($('#cfgSummaryProtocol'))body.summaryProtocol=$('#cfgSummaryProtocol').value;
   /* OCR：未勾「单独配置」时清空独立字段（回退到复用 AI 模型）；勾了才保存。 */
+  if($('#cfgOcrEngine'))body.ocrEngine=$('#cfgOcrEngine').value||'auto';
+  if($('#cfgOcrLang'))body.ocrLang=$('#cfgOcrLang').value.trim()||'auto';
   var ocrOverrideOn=$('#cfgOcrOverride')?$('#cfgOcrOverride').checked:false;
   var ocrKey=$('#cfgOcrKey')?$('#cfgOcrKey').value.trim():'';
   if(ocrOverrideOn){
@@ -491,6 +535,7 @@ async function saveCfg(){
     body.ocrApiBase='';body.ocrModel='';body.ocrProtocol='';
   }
   if($('#cfgOcrMaxPages'))body.ocrMaxPages=Number($('#cfgOcrMaxPages').value)||60;
+  if(!(await validateOcrLanguage()))return;
   /* Anthropic 兼容翻译（有自己的一组地址/模型/Key，与 OpenAI 那组并存） */
   var anthropicKey=$('#cfgAnthropicKey')?$('#cfgAnthropicKey').value.trim():'';
   if($('#cfgAnthropicBase'))body.anthropicApiBase=$('#cfgAnthropicBase').value.trim();

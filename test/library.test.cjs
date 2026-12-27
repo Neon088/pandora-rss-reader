@@ -38,6 +38,34 @@ test('阅读状态与跨文献笔记可持久化查询', async () => {
   assert.equal(reopened.listAnnotations()[0].excerpt, '第一段正文');
 });
 
+test('PDF 原页记号笔高亮可保存、持久化、查询页码与删除', () => {
+  const { paths, library } = make();
+  const pdf = Buffer.from('%PDF-1.4 marker-test');
+  return library.importDocument({ kind: 'pdf', needsOcr: true, pdfBase64: pdf.toString('base64'), title: '记号笔测试' }).then(({ doc }) => {
+    const h = library.addHighlight(doc.id, { kind: 'pdf-marker', page: 5, color: 'green', strokeWidth: 0.03,
+      points: [[0.12, 0.25], [0.31, 0.26], [0.52, 0.26]] });
+    assert.equal(h.kind, 'pdf-marker');
+    assert.equal(h.page, 5);
+    assert.equal(h.color, 'green');
+    assert.equal(h.points.length, 3);
+    /* 重新实例化后仍在磁盘持久化，并带有页码供全局笔记中心定位 */
+    const reopened = createLibrary({ paths });
+    const saved = reopened.getDoc(doc.id).highlights;
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0].page, 5);
+    assert.equal(saved[0].strokeWidth, 0.03);
+    const ann = reopened.listAnnotations().find((a) => a.id === h.id);
+    assert.equal(ann.page, 5);
+    /* 非法笔迹与非法页码拒绝且不污染存储 */
+    assert.throws(() => library.addHighlight(doc.id, { kind: 'pdf-marker', page: 0, points: [[0.1, 0.1], [0.2, 0.2]] }), /页码/);
+    assert.throws(() => library.addHighlight(doc.id, { kind: 'pdf-marker', page: 5, points: [[0.1, 0.1]] }), /笔迹/);
+    assert.equal(reopened.getDoc(doc.id).highlights.length, 1);
+    /* 删除与刷新后消失 */
+    assert.equal(library.removeHighlight(doc.id, h.id), true);
+    assert.equal(createLibrary({ paths }).getDoc(doc.id).highlights.length, 0);
+  });
+});
+
 test('arXiv import downloads and stores the PDF', async () => {
   const { library } = make(async () => ({ buffer: Buffer.from('%PDF-1.4 test') }));
   const result = await library.importDocument({ kind: 'arxiv', url: '2301.12345' });

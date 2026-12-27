@@ -363,7 +363,7 @@
   .lib-head{margin-bottom:22px;padding-bottom:16px;border-bottom:1px solid var(--border-soft)}
   .lib-head h2{font-size:20px;line-height:1.45;margin:0 0 8px;color:var(--text)}
   .lib-head .meta{font-size:12px;color:var(--muted);line-height:1.7}
-  .lib-block{position:relative;margin:0 0 16px;padding:8px 10px 8px 12px;border-radius:8px;border-left:3px solid transparent}
+  .lib-block{position:relative;margin:0 0 8px;padding:4px 10px;border-radius:8px;border-left:3px solid transparent}
   .lib-block:hover{background:var(--accent-soft)}
   .lib-block.hl-active{border-left-color:var(--accent)}
   .lib-block h3,.lib-block h4,.lib-block h5{margin:14px 0 8px;font-size:15px;color:var(--text);line-height:1.5}
@@ -377,6 +377,16 @@
   .lib-block .blk-id{position:absolute;left:-4px;top:8px;font-size:10px;color:var(--faint);opacity:0;transition:opacity .15s}
   .lib-block:hover .blk-id{opacity:1}
   .lib-block .page-tag{display:inline-block;margin-right:6px;font-size:10.5px;color:var(--faint)}
+  .lib-page-divider{max-width:820px;margin:22px auto 12px}
+  .lib-block{max-width:820px;margin-left:auto;margin-right:auto}
+  .lib-blocks-col .lib-blocks{padding:0 24px 32px}
+  .lib-block .src-text{text-align:justify;text-justify:inter-ideograph}
+  .lib-reader[data-document-kind="pdf"] .lib-block p.src-text{text-indent:2em}
+  .lib-block .zh-text{margin-left:0;max-width:100%}
+  .blk-id{display:none!important}
+  .lib-page-divider{display:flex;align-items:center;gap:12px;margin-top:22px;margin-bottom:12px;color:var(--faint);font-size:11.5px;letter-spacing:1px;user-select:none}
+  .lib-page-divider:before,.lib-page-divider:after{content:"";flex:1;height:1px;background:var(--border-soft)}
+  .lib-block h2.src-text{font-size:calc(var(--font-size,16px) * var(--reader-scale,1) * 1.12);font-weight:600;margin:6px 0 4px;color:var(--text);line-height:1.6}
   mark.lib-hl{background:rgba(255,214,102,.42);border-radius:3px;padding:0 1px;cursor:pointer}
   mark.lib-hl.green{background:rgba(126,211,152,.42)}
   mark.lib-hl.blue{background:rgba(126,180,255,.42)}
@@ -456,33 +466,89 @@
   }
 
 /* 文献库：PDF 原页显示。占位块按首页比例撑高，进入视口附近才真正渲染画布。 */
-.lib-pdf-page{position:relative;margin:0 auto 16px;max-width:860px;width:100%;background:#fff;border-radius:6px;box-shadow:0 1px 6px rgba(0,0,0,.18);overflow:hidden}
+.lib-pdf-page{position:relative;margin:0 auto 16px;max-width:860px;width:100%;background:#fff;border-radius:6px;box-shadow:0 1px 6px rgba(0,0,0,.18);overflow:hidden;isolation:isolate}
 .lib-pdf-page canvas{display:block;width:100%;height:auto}
+/* PDF 原页记号笔：圆角图标工具条，固定在页码上方（占独立行，不遮挡页面与页码），原页模式下始终显示 */
+.lib-marker-float[hidden]{display:none}
+.lib-marker-float{position:relative;z-index:5;flex:0 0 auto;width:max-content;max-width:100%;margin:4px auto 2px;padding:4px 10px;border-radius:999px;
+  background:rgba(247,246,242,.98);border:1px solid rgba(0,0,0,.1);box-shadow:0 4px 14px rgba(0,0,0,.2),0 1px 3px rgba(0,0,0,.12);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#2b2b2b}
+.lib-marker-float-tools{display:flex;align-items:center;gap:4px}
+.lib-mtool{width:38px;height:36px;border:0;border-radius:14px;background:transparent;color:#2b2b2b;cursor:pointer;padding:0;
+  display:inline-flex;align-items:center;justify-content:center;transition:transform .16s,background .16s,box-shadow .16s}
+.lib-mtool:hover:not(:disabled){transform:translateY(-2px);background:rgba(0,0,0,.06)}
+.lib-mtool.on{background:rgba(255,205,60,.34);box-shadow:inset 0 0 0 1.5px rgba(214,164,26,.55)}
+#libMarkerErase.on,#libMarkerStraight.on,#libMarkerBlock.on{background:rgba(204,120,92,.18);box-shadow:inset 0 0 0 1.5px rgba(204,120,92,.55)}
+.lib-marker-rect{fill:rgba(255,212,59,.26);stroke:rgba(190,150,30,.7);stroke-width:1.5;stroke-dasharray:5 4}
+.lib-marker-erase-trail{fill:none;stroke:rgba(60,52,40,.45);stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+/* 文字流选择预览 */
+.lib-marker-flow{stroke-opacity:.42}
+.lib-marker-flow[data-color="yellow"]{stroke:#ffd43b}
+.lib-marker-flow[data-color="green"]{stroke:#55d68b}
+.lib-marker-flow[data-color="blue"]{stroke:#59a8ff}
+.lib-marker-flow[data-color="pink"]{stroke:#ff86a8}
+.lib-mtool:disabled{opacity:.3;cursor:default}
+.lib-mtool-sep{width:1px;height:20px;background:rgba(0,0,0,.14);margin:0 3px}
+.lib-marker-float-tip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;
+  padding:4px 10px;border-radius:8px;background:rgba(32,30,28,.88);color:#f6f2ec;font-size:12px;opacity:0;transition:opacity .15s}
+.lib-marker-float-tip.show{opacity:1}
+.lib-pdf-marker-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#libBlocks.lib-marker-on .lib-pdf-marker-layer{pointer-events:auto;cursor:default;touch-action:none;user-select:none}
+#libBlocks.lib-marker-erase .lib-pdf-marker-layer{cursor:cell}
+.lib-marker-stroke,.lib-marker-draft{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.44;mix-blend-mode:multiply}
+/* 框选笔迹：马克笔笔触效果（圆头、较高不透明度、覆盖整行文字） */
+.lib-marker-stroke.lib-marker-band{stroke-opacity:.52;stroke-linecap:butt}
+.lib-marker-stroke[data-color="yellow"],.lib-marker-draft[data-color="yellow"]{stroke:#ffd43b}
+.lib-marker-stroke[data-color="green"],.lib-marker-draft[data-color="green"]{stroke:#55d68b}
+.lib-marker-stroke[data-color="blue"],.lib-marker-draft[data-color="blue"]{stroke:#59a8ff}
+.lib-marker-stroke[data-color="pink"],.lib-marker-draft[data-color="pink"]{stroke:#ff86a8}
+@keyframes libMarkerPulse{0%,100%{stroke-opacity:.44}50%{stroke-opacity:.9}}
+.lib-marker-flash .lib-marker-stroke{animation:libMarkerPulse .7s ease-in-out 2}
+.lib-marker-ocr{align-self:flex-start;padding:2px 5px;border:0;border-radius:4px;background:transparent;color:var(--accent-text);cursor:pointer;font:inherit;font-size:11px}
+.lib-marker-ocr:hover{background:var(--accent-soft)}
+/* 底部统一页码导航：当前页可点击变输入框，右侧下拉选页 */
+.lib-page-nav{display:flex;align-items:center;justify-content:center;gap:5px}
+.lib-page-cur{border:0;background:transparent;color:inherit;font:inherit;font-variant-numeric:tabular-nums;padding:1px 6px;border-radius:5px;cursor:pointer;min-width:26px}
+.lib-page-cur:hover{background:var(--chip);color:var(--accent-text)}
+.lib-page-picker-cols{display:none}
+.lib-page-input{width:64px;padding:1px 4px;border:1px solid var(--accent);border-radius:5px;background:var(--bg);color:var(--text);font:inherit;font-variant-numeric:tabular-nums;text-align:center;outline:none}
+.lib-page-input::-webkit-inner-spin-button,.lib-page-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.lib-page-sep{opacity:.7}
+.lib-page-total-btn{border:0;background:transparent;color:inherit;font:inherit;font-variant-numeric:tabular-nums;padding:1px 6px;border-radius:5px;cursor:pointer;outline:none}
+.lib-page-total-btn:hover,.lib-page-total-btn[aria-expanded="true"]{background:var(--chip);color:var(--accent-text)}
+/* 页码缩略图预览面板（圆角浮层，不遮挡左侧笔记栏） */
+.lib-blocks-col{position:relative}
+.lib-page-picker{position:absolute;left:24px;bottom:96px;z-index:40;width:min(340px,calc(100% - 48px));max-height:calc(100% - 108px);
+  display:flex;flex-direction:column;border-radius:20px;background:var(--panel);border:1px solid var(--border-soft);
+  box-shadow:0 16px 44px rgba(0,0,0,.32),0 2px 8px rgba(0,0,0,.14);overflow:hidden}
+.lib-page-picker[hidden]{display:none}
+.lib-page-picker-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}
+.lib-page-picker-title{font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:10px}
+.lib-page-picker-close{flex:0 0 auto;width:28px;height:28px;border:0;border-radius:50%;background:var(--chip);color:var(--text);font-size:18px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.lib-page-picker-close:hover{background:var(--accent-soft);color:var(--accent-text)}
+.lib-page-picker-bar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:6px 14px 12px;border-bottom:1px solid var(--border-soft)}
+.lib-page-picker-jump{flex:1;min-width:0;height:32px;padding:0 10px;border-radius:9px;border:1px solid var(--border-soft);background:var(--bg);color:var(--text);font-size:12.5px;outline:none}
+.lib-page-picker-jump:focus{border-color:var(--accent)}
+.lib-page-picker-cols{display:flex;align-items:center;gap:4px;background:var(--chip);border-radius:10px;padding:3px}
+.lib-page-picker-cols button{width:30px;height:26px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:14px;cursor:pointer}
+.lib-page-picker-cols button.on{background:var(--panel);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.16)}
+.lib-page-picker-grid{flex:1;min-height:0;overflow-y:auto;padding:14px 16px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--lib-page-thumb-min,78px),1fr));gap:14px 12px;align-content:start;scrollbar-width:thin}
+/* 页码下方的缩略图缩放按钮 */
+.lib-page-picker-zoom{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 14px 10px}
+.lib-page-zoom-btn{width:26px;height:26px;border:1px solid var(--border-soft);border-radius:8px;background:var(--bg);color:var(--text);font-size:15px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.lib-page-zoom-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent-text)}
+.lib-page-zoom-btn:disabled{opacity:.35;cursor:default}
+.lib-page-zoom-level{min-width:46px;text-align:center;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.lib-page-card{display:flex;flex-direction:column;align-items:stretch;gap:5px;background:transparent;border:0;padding:0;cursor:pointer;text-align:center;font:inherit}
+.lib-page-thumb{position:relative;width:100%;aspect-ratio:.71;border-radius:6px;background:#fff;border:1.5px solid var(--border-soft);box-shadow:0 1px 4px rgba(0,0,0,.1);overflow:hidden;display:flex;align-items:center;justify-content:center;color:#999;font-size:12px}
+.lib-page-thumb canvas{display:block;width:100%;height:100%;object-fit:contain;background:#fff}
+.lib-page-thumb-preview{width:100%;height:100%;padding:10px 8px;background:var(--bg);color:var(--body);font-size:11px;line-height:1.6;text-align:left;overflow:hidden;display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical}
+.lib-page-card-num{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.lib-page-card:hover .lib-page-thumb{border-color:var(--accent);transform:translateY(-1px)}
+.lib-page-card.current .lib-page-thumb{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.lib-page-card.current .lib-page-card-num{color:var(--accent-text);font-weight:700}
+.lib-page-card.epub-card .lib-page-thumb{aspect-ratio:1/1.18}
 .lib-pdf-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#bbb;font-size:13px;background:var(--chip)}
-/* 3D 阅读：three.js 渲染的立体书，只覆盖阅读区，工具栏保持可用。 */
-body.lib-3d-open .lib-head,body.lib-3d-open .lib-reading-layout{display:none}
-.lib-3d{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;
-  background:
-    radial-gradient(ellipse 70% 55% at 50% 42%,rgba(255,255,255,.08),transparent 70%),
-    radial-gradient(ellipse at 50% 120%,rgba(0,0,0,.55),transparent 60%),
-    linear-gradient(160deg,#3b2f27 0%,#2a211b 55%,#1d1713 100%)}
-.lib-3d[hidden]{display:none}
-.lib-3d-stage{position:relative;width:100%;height:100%;cursor:grab;touch-action:none}
-.lib-3d-stage.dragging{cursor:grabbing}
-.lib-3d-stage canvas{display:block;width:100%!important;height:100%!important}
-.lib-3d-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:5;width:46px;height:96px;border:1px solid rgba(255,255,255,.14);border-radius:10px;cursor:pointer;
-  background:rgba(255,255,255,.08);color:#f1e9df;font-size:36px;line-height:1;backdrop-filter:blur(6px);
-  box-shadow:0 6px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12);transition:opacity .25s,transform .25s,background .25s;opacity:.55}
-.lib-3d:hover .lib-3d-nav{opacity:1}
-.lib-3d-nav:hover{transform:translateY(-50%) scale(1.06);background:rgba(255,255,255,.16)}
-.lib-3d-nav:disabled{opacity:.12;cursor:default;transform:translateY(-50%)}
-.lib-3d-nav.prev{left:22px}
-.lib-3d-nav.next{right:22px}
-.lib-3d-exit{position:absolute;top:14px;right:18px;z-index:6;background:rgba(30,24,20,.72);color:#f1e9df;border-color:rgba(255,255,255,.16)}
-.lib-3d-hint{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-size:12px;color:rgba(241,233,223,.55);pointer-events:none}
-.lib-3d-pageinfo{position:absolute;top:16px;left:22px;z-index:6;padding:5px 12px;border-radius:999px;background:rgba(30,24,20,.6);color:#f1e9df;font-size:12.5px;font-variant-numeric:tabular-nums;backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.1)}
-@media (max-width:900px){.lib-3d-nav{width:36px;height:72px;font-size:28px}}
-
 /* 文献库：分组重命名按钮、移动按钮与移动菜单 */
 .folder-item .lib-folder-rename{opacity:0;font-size:12px;line-height:1;padding:1px 4px;border-radius:4px}
 .folder-item:hover .lib-folder-rename{opacity:.6}
@@ -638,6 +704,47 @@ body.lib-3d-open .lib-head,body.lib-3d-open .lib-reading-layout{display:none}
 #libReadingStatus:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .lib-read-state{color:var(--muted);font-size:12px}
 .zh-text .lib-hl{border-bottom:2px dotted currentColor}
+
+/* 3D 阅读铺满窗口 */
+
+/* 高亮卡片备注/评论 */
+.lib-highlight-item{flex-wrap:wrap;align-items:flex-start;padding:7px}
+.lib-highlight-jump{flex:1 1 110px;min-width:0}
+.lib-hl-actions{display:flex;align-items:center;gap:1px;flex:0 0 auto;padding-top:2px}
+.lib-hl-note-btn{align-self:flex-start;padding:2px 4px;border:0;border-radius:4px;background:transparent;color:var(--accent-text);cursor:pointer;font:inherit;font-size:11px}
+.lib-hl-note-btn:hover,.lib-hl-note-btn.has-note{background:var(--accent-soft)}
+.lib-hl-comment{flex:1 0 100%;margin:3px 2px 2px;padding:6px 9px;border-left:2px solid var(--accent);border-radius:0 6px 6px 0;background:var(--accent-soft);color:var(--body);font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer;text-align:left}
+.lib-hl-editor{flex:1 0 100%;padding:3px 2px 2px}
+.lib-hl-editor textarea{width:100%;box-sizing:border-box;min-height:70px;padding:6px 8px;border:1px solid var(--accent);border-radius:6px;background:var(--bg);color:var(--text);font:inherit;font-size:12px;line-height:1.55;resize:vertical;outline:none}
+.lib-hl-editor-actions{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:5px}
+.lib-hl-editor-actions .btns{display:flex;gap:6px}
+.lib-hl-editor-actions .btn{padding:2px 9px;font-size:11.5px}
+.lib-hl-editor-tip{color:var(--muted);font-size:10px}
+.lib-hl-editor-actions button{white-space:nowrap;flex-shrink:0}
+/* 鼠标悬停高亮弹出的备注浮窗 */
+.lib-hl-note-tip{position:fixed;z-index:10000;max-width:300px;padding:8px 11px;border-radius:10px;background:var(--panel);color:var(--text);
+  border:1px solid var(--border);box-shadow:0 10px 26px rgba(0,0,0,.24),0 2px 6px rgba(0,0,0,.12);pointer-events:none;font-size:12.5px;line-height:1.6}
+.lib-hl-note-tip[hidden]{display:none}
+.lib-hl-note-tip-label{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--accent-text);margin-bottom:3px}
+.lib-hl-note-tip-body{color:var(--body);white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:hidden}
+/* OCR 离线识别语言：单输入框 + 内置候选下拉 */
+.ocr-lang-combo{position:relative;flex:1;min-width:0;display:flex;align-items:center}
+.ocr-lang-combo>input{flex:1;width:100%;min-width:0;padding-right:30px}
+.ocr-lang-arrow{position:absolute;right:6px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:12px;cursor:pointer;padding:4px 6px;user-select:none;pointer-events:auto}
+.ocr-lang-menu{position:absolute;left:0;right:0;bottom:calc(100% + 4px);z-index:60;background:var(--panel,var(--bg));border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.3);max-height:220px;overflow-y:auto;padding:4px}
+.ocr-lang-menu[hidden]{display:none}
+.ocr-lang-menu button{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--text);padding:7px 10px;border-radius:6px;cursor:pointer;font:inherit;font-size:13px}
+.ocr-lang-menu button:hover{background:var(--chip)}
+
+/* 页码预览面板嵌入 .listcol 栏（与 EPUB 目录完全同位置同宽度，正文让位不遮挡） */
+.listcol{position:relative}
+body.library-open.page-picker-docked .listcol,.body.library-open.page-picker-docked .listcol{display:flex}
+body.library-open.page-picker-docked #resizer,.body.library-open.page-picker-docked .body #resizer{display:block}
+#libPagePicker.lib-page-picker{position:absolute;left:0;right:0;top:0;bottom:0;width:auto;max-height:none;border-radius:0;border:0;box-shadow:none;background:var(--list,var(--panel));z-index:25}
+.lib-page-total-text{padding:1px 4px;font-variant-numeric:tabular-nums;color:inherit}
+#libPagePicker .lib-page-picker-grid{padding:10px;gap:10px 8px}
+#libPagePicker .lib-page-card-num{font-size:12px}
+#libPagePickerBtn.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-text);font-weight:600}
 
 /* ---- compact favourite control in article rows ---- */
 .row .rmain{padding-right:26px}
@@ -1178,7 +1285,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
         <span class="seg sort-seg">
           <button class="active" data-sort="hot">热度</button>
           <button data-sort="new">最新</button>
-          <button data-sort="title">标题</button>
         </span>
       </div>
       <div id="archiveBar" hidden>
@@ -1187,6 +1293,21 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
         <div><span id="arInfo"></span><button class="btn" id="arMore" type="button" hidden>加载更多</button><select id="arDays" aria-label="清理范围"><option value="180">180 天前</option><option value="90">90 天前</option><option value="30">30 天前</option><option value="365">一年前</option></select><button class="btn" id="arClean" type="button">清理</button></div>
       </div>
       <div class="list" id="list"><div class="empty"><b>正在加载…</b>从后端读取订阅源</div></div>
+      <div class="lib-page-picker" id="libPagePicker" hidden role="dialog" aria-label="页面缩略图预览跳转">
+        <div class="lib-page-picker-head">
+          <span class="lib-page-picker-title" id="libPagePickerTitle">页面预览</span>
+          <button type="button" class="lib-page-picker-close" id="libPagePickerClose" aria-label="关闭页码预览">×</button>
+        </div>
+        <div class="lib-page-picker-bar">
+          <input type="number" id="libPagePickerJump" class="lib-page-picker-jump" min="1" placeholder="输入页码回车跳转" aria-label="输入页码回车跳转">
+        </div>
+        <div class="lib-page-picker-zoom">
+          <button type="button" class="lib-page-zoom-btn" id="libPageZoomOut" title="缩小缩略图" aria-label="缩小缩略图">−</button>
+          <span class="lib-page-zoom-level" id="libPageZoomLevel" title="缩略图大小">100%</span>
+          <button type="button" class="lib-page-zoom-btn" id="libPageZoomIn" title="放大缩略图" aria-label="放大缩略图">+</button>
+        </div>
+        <div class="lib-page-picker-grid" id="libPagePickerGrid"></div>
+      </div>
     </div>
 
     <div class="resizer" id="resizer" title="拖动调整列表宽度，双击复位"></div>
@@ -1248,7 +1369,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
         <div class="lib-toolbar" id="libToolbar">
         <button class="btn" id="libBackBtn" type="button">← 返回列表</button>
         <button class="btn" id="libViewMode" type="button" hidden>文字模式</button>
-        <button class="btn" id="lib3dBtn" type="button" hidden>3D 阅读</button>
+        <button class="btn" id="libPagePickerBtn" type="button" aria-expanded="false" title="打开/关闭页码缩略图预览">页码</button>
         <button class="btn" id="libTranslateAll" type="button">翻译全文</button>
         <button class="btn" id="libExportBtn" type="button">导出笔记</button>
         <button class="btn" id="libNotesCenterBtn" type="button" aria-controls="libMarksPanel">全部笔记</button>
@@ -1265,14 +1386,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
           <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M10.5 2.5v11"/></svg>
         </button>
       </div>
-      <div class="lib-3d" id="lib3d" hidden aria-label="3D 阅读模式">
-        <button class="btn lib-3d-exit" id="lib3dExit" type="button">退出 3D 阅读</button>
-        <div class="lib-3d-pageinfo" id="lib3dPageInfo"></div>
-        <button class="lib-3d-nav prev" id="lib3dPrev" type="button" aria-label="上一页">‹</button>
-        <div class="lib-3d-stage" id="lib3dStage"></div>
-        <button class="lib-3d-nav next" id="lib3dNext" type="button" aria-label="下一页">›</button>
-        <div class="lib-3d-hint">拖动页面或按 ← → 翻页 · Esc 退出 · 选择文字请退出后使用文字模式</div>
-      </div>
+
+
       <div id="libFindBar" class="lib-find-bar" hidden>
         <input id="libFindInput" type="search" placeholder="搜索原文和译文" aria-label="文献内搜索">
         <button class="btn" id="libFindPrev" type="button">上一个</button>
@@ -1284,7 +1399,39 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
       <div class="lib-reading-layout">
         <div class="lib-blocks-col">
           <div class="lib-blocks" id="libBlocks"><div class="lib-empty">从左侧文献库选择一篇文献开始阅读</div></div>
-          <div class="lib-reading-position" id="libReadingPosition" aria-live="off"></div>
+          <div class="lib-marker-float" id="libMarkerFloat" hidden role="toolbar" aria-label="记号笔悬浮工具栏">
+            <div class="lib-marker-float-tools">
+              <button class="lib-mtool" type="button" data-mcolor="yellow" title="黄色记号笔" aria-label="黄色记号笔">
+                <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g transform="rotate(38 12 12)"><path d="M9.3 8.5 10.8 4.2h2.4l1.5 4.3z" fill="#ffd43b" stroke="#2b2b2b" stroke-width="1"/><path d="M11.2 4.2h1.6l.6 2.3h-2.8z" fill="#2b2b2b"/><rect x="8.3" y="8.5" width="7.4" height="2.1" fill="#262626"/><rect x="8.3" y="10.6" width="7.4" height="7.4" rx="1.2" fill="#ffd43b" stroke="#2b2b2b" stroke-width="1"/><rect x="8.3" y="16.2" width="7.4" height="1.8" fill="#262626"/></g></svg>
+              </button>
+              <button class="lib-mtool" type="button" data-mcolor="green" title="绿色记号笔" aria-label="绿色记号笔">
+                <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g transform="rotate(38 12 12)"><path d="M9.3 8.5 10.8 4.2h2.4l1.5 4.3z" fill="#55d68b" stroke="#2b2b2b" stroke-width="1"/><path d="M11.2 4.2h1.6l.6 2.3h-2.8z" fill="#2b2b2b"/><rect x="8.3" y="8.5" width="7.4" height="2.1" fill="#262626"/><rect x="8.3" y="10.6" width="7.4" height="7.4" rx="1.2" fill="#55d68b" stroke="#2b2b2b" stroke-width="1"/><rect x="8.3" y="16.2" width="7.4" height="1.8" fill="#262626"/></g></svg>
+              </button>
+              <button class="lib-mtool" type="button" data-mcolor="blue" title="蓝色记号笔" aria-label="蓝色记号笔">
+                <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g transform="rotate(38 12 12)"><path d="M9.3 8.5 10.8 4.2h2.4l1.5 4.3z" fill="#59a8ff" stroke="#2b2b2b" stroke-width="1"/><path d="M11.2 4.2h1.6l.6 2.3h-2.8z" fill="#2b2b2b"/><rect x="8.3" y="8.5" width="7.4" height="2.1" fill="#262626"/><rect x="8.3" y="10.6" width="7.4" height="7.4" rx="1.2" fill="#59a8ff" stroke="#2b2b2b" stroke-width="1"/><rect x="8.3" y="16.2" width="7.4" height="1.8" fill="#262626"/></g></svg>
+              </button>
+              <button class="lib-mtool" type="button" data-mcolor="pink" title="粉色记号笔" aria-label="粉色记号笔">
+                <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g transform="rotate(38 12 12)"><path d="M9.3 8.5 10.8 4.2h2.4l1.5 4.3z" fill="#ff86a8" stroke="#2b2b2b" stroke-width="1"/><path d="M11.2 4.2h1.6l.6 2.3h-2.8z" fill="#2b2b2b"/><rect x="8.3" y="8.5" width="7.4" height="2.1" fill="#262626"/><rect x="8.3" y="10.6" width="7.4" height="7.4" rx="1.2" fill="#ff86a8" stroke="#2b2b2b" stroke-width="1"/><rect x="8.3" y="16.2" width="7.4" height="1.8" fill="#262626"/></g></svg>
+              </button>
+              <button class="lib-mtool" id="libMarkerErase" type="button" aria-pressed="false" title="橡皮擦：点击笔迹擦除" aria-label="橡皮擦">
+                <svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><g transform="rotate(-32 12 12)"><rect x="5.5" y="6" width="13" height="12" rx="2.2" fill="#faf8f4" stroke="#3b3b3b" stroke-width="1.2"/><path d="M5.5 11.5h13V16a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2z" fill="#d7d0c4" stroke="#3b3b3b" stroke-width="1.1"/></g></svg>
+              </button>
+              <span class="lib-mtool-sep" aria-hidden="true"></span>
+              <button class="lib-mtool" id="libMarkerUndo" type="button" title="撤销" aria-label="撤销">
+                <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9h9.5a4.5 4.5 0 0 1 0 9H8.5"/><path d="m8 5.5-3.5 3.5L8 12.5"/></svg>
+              </button>
+              <button class="lib-mtool" id="libMarkerRedo" type="button" title="重做" aria-label="重做">
+                <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 9H10a4.5 4.5 0 0 0 0 9h5.5"/><path d="m16 5.5 3.5 3.5-3.5 3.5"/></svg>
+              </button>
+            </div>
+            <div class="lib-marker-float-tip" id="libMarkerTip" aria-hidden="true"></div>
+          </div>
+          <div class="lib-reading-position lib-page-nav" id="libReadingPosition" aria-live="off">
+            <button type="button" class="lib-page-cur" id="libPageCurBtn" title="点击输入页码跳转">1</button>
+            <input type="number" class="lib-page-input" id="libPageInput" min="1" step="1" hidden aria-label="输入页码回车跳转">
+            <span class="lib-page-sep">/</span>
+            <span id="libPageTotalBtn" class="lib-page-total-text">181</span>
+          </div>
         </div>
         <div class="resizer lib-marks-resizer" id="libMarksResizer" title="拖动调整划线栏宽度，双击复位"></div>
         <aside class="lib-marks-panel" id="libMarksPanel" aria-label="本书划线">
@@ -1460,17 +1607,23 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
           <div class="cfg-actions cfg-section-actions"><button class="btn" id="cfgClearSummaryKey" type="button">清除当前服务凭证</button></div>
         </section>
         <section class="cfg-section" aria-labelledby="cfgOcrTitle">
-          <div class="cfg-section-head"><div><h4 id="cfgOcrTitle">OCR（扫描版 PDF 识别）</h4><p>扫描版 PDF 没有文字层，导入时会标记「待 OCR」。<b>OCR 默认直接使用上面配置的 AI 模型</b>（需支持看图），一般不用单独设置。只有想给 OCR 单独换一个模型时才填下面的字段。</p></div><span class="cfg-section-mark">可选覆盖</span></div>
-          <div class="cfg-row"><label>单独配置 OCR 模型</label><label class="cfg-check"><input type="checkbox" id="cfgOcrOverride">为 OCR 使用独立的模型（不填则复用上方 AI 模型）</label></div>
-          <div id="cfgOcrOverrideBox" hidden>
-            <div class="cfg-row"><label>接口协议</label><select id="cfgOcrProtocol"><option value="">跟随 AI 模型</option><option value="openai">OpenAI 兼容</option><option value="anthropic">Anthropic 兼容</option></select></div>
-            <div class="cfg-row"><label>API 根地址</label><input id="cfgOcrBase" placeholder="留空复用 AI 模型的地址"></div>
-            <div class="cfg-row"><label>模型名称</label><input id="cfgOcrModel" placeholder="需支持看图，例如：gpt-4o、qwen-vl-max、claude-sonnet-4-5"></div>
-            <div class="cfg-row"><label>API Key</label><input id="cfgOcrKey" type="password" placeholder="留空表示不修改" autocomplete="new-password"></div>
+          <div class="cfg-section-head"><div><h4 id="cfgOcrTitle">OCR（扫描版 PDF 识别）</h4><p>扫描版 PDF 没有文字层。<b>默认识别方式：优先使用 Windows 系统自带的离线 OCR</b>（本地识别、不走外网、不需要 AI 模型、速度毫秒级）。只有你有特殊需求时，才切换到 AI 视觉模型并单独配置。</p></div><span class="cfg-section-mark">默认本地</span></div>
+          <div class="cfg-row"><label>识别引擎</label><select id="cfgOcrEngine"><option value="auto">自动（优先系统自带离线 OCR，不支持时用 AI）</option><option value="winrt">Windows 自带离线识别（纯本地，不调用 AI）</option><option value="ai">AI 视觉模型（需支持看图的模型）</option></select></div>
+          <div class="cfg-row"><label>离线识别语言</label><div class="ocr-lang-combo"><input id="cfgOcrLang" autocomplete="off" placeholder="可填：auto（自动）、中文、英文、日文，或语言代码 zh-Hans-CN / en-US / ja-JP"><span class="ocr-lang-arrow" id="cfgOcrLangArrow" aria-hidden="true">▾</span><div class="ocr-lang-menu" id="cfgOcrLangMenu" hidden><button type="button" data-lang="auto">auto（自动）</button><button type="button" data-lang="中文">中文</button><button type="button" data-lang="英文">英文</button><button type="button" data-lang="日文">日文</button><button type="button" data-lang="zh-Hans-CN">zh-Hans-CN</button><button type="button" data-lang="en-US">en-US</button><button type="button" data-lang="ja-JP">ja-JP</button><button type="button" data-lang="zh-Hant-TW">zh-Hant-TW</button></div></div></div>
+          <div class="cfg-note" style="margin:-8px 0 4px 122px">默认 auto（自动跟随系统语言）。也可以填「中文 / 英文 / 日文」或 Windows 语言代码（如 zh-Hans-CN、en-US、ja-JP）；没装对应的 Windows 语言包会提示你去系统设置里添加。</div>
+          <div class="cfg-note" id="cfgOcrLangMsg" role="status" aria-live="polite" style="margin:0 0 14px 122px"></div>
+          <div id="cfgOcrAiBox" hidden>
+            <div class="cfg-row"><label>单独配置 AI 模型</label><label class="cfg-check"><input type="checkbox" id="cfgOcrOverride">为 AI 识别单独使用独立模型（不勾则复用上方 AI 模型）</label></div>
+            <div id="cfgOcrOverrideBox" hidden>
+              <div class="cfg-row"><label>接口协议</label><select id="cfgOcrProtocol"><option value="">跟随 AI 模型</option><option value="openai">OpenAI 兼容</option><option value="anthropic">Anthropic 兼容</option></select></div>
+              <div class="cfg-row"><label>API 根地址</label><input id="cfgOcrBase" placeholder="留空复用 AI 模型的地址"></div>
+              <div class="cfg-row"><label>模型名称</label><input id="cfgOcrModel" placeholder="需支持看图，例如：gpt-4o、qwen-vl-max、claude-sonnet-4-5"></div>
+              <div class="cfg-row"><label>API Key</label><input id="cfgOcrKey" type="password" placeholder="留空表示不修改" autocomplete="new-password"></div>
+            </div>
+            <div class="cfg-note protocol-note" id="cfgOcrNote"><b>接口格式：</b>默认复用上方 AI 模型的协议（OpenAI 用 <code>image_url</code> data URL，Anthropic 用 base64 source block）。识别结果按段落切块写回文献，清除「待 OCR」标记。</div>
+            <div class="cfg-actions cfg-section-actions"><button class="btn" id="cfgClearOcrKey" type="button">清除 OCR 独立凭证</button></div>
           </div>
-          <div class="cfg-row"><label>单次最多页数</label><input id="cfgOcrMaxPages" type="number" min="1" max="500" placeholder="默认 60"><span class="cfg-note" style="margin-left:8px">每页一次模型调用，页数越多消耗越大</span></div>
-          <div class="cfg-note protocol-note" id="cfgOcrNote"><b>接口格式：</b>默认复用上方 AI 模型的协议（OpenAI 用 <code>image_url</code> data URL，Anthropic 用 base64 source block）。识别结果按段落切块写回文献，清除「待 OCR」标记。</div>
-          <div class="cfg-actions cfg-section-actions"><button class="btn" id="cfgClearOcrKey" type="button">清除 OCR 独立凭证</button></div>
+          <div class="cfg-row"><label>单次最多页数</label><input id="cfgOcrMaxPages" type="number" min="1" max="500" placeholder="默认 60"><span class="cfg-note" style="margin-left:8px">使用离线识别时本地批量处理，速度很快</span></div>
         </section>
         <div class="cfg-actions cfg-global-actions">
           <button class="btn" id="sCancel2">关闭</button>

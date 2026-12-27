@@ -550,7 +550,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
         <span class="seg sort-seg">
           <button class="active" data-sort="hot">热度</button>
           <button data-sort="new">最新</button>
-          <button data-sort="title">标题</button>
         </span>
       </div>
       <div id="archiveBar" hidden>
@@ -559,6 +558,21 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
         <div><span id="arInfo"></span><button class="btn" id="arMore" type="button" hidden>加载更多</button><select id="arDays" aria-label="清理范围"><option value="180">180 天前</option><option value="90">90 天前</option><option value="30">30 天前</option><option value="365">一年前</option></select><button class="btn" id="arClean" type="button">清理</button></div>
       </div>
       <div class="list" id="list"><div class="empty"><b>正在加载…</b>从后端读取订阅源</div></div>
+      <div class="lib-page-picker" id="libPagePicker" hidden role="dialog" aria-label="页面缩略图预览跳转">
+        <div class="lib-page-picker-head">
+          <span class="lib-page-picker-title" id="libPagePickerTitle">页面预览</span>
+          <button type="button" class="lib-page-picker-close" id="libPagePickerClose" aria-label="关闭页码预览">×</button>
+        </div>
+        <div class="lib-page-picker-bar">
+          <input type="number" id="libPagePickerJump" class="lib-page-picker-jump" min="1" placeholder="输入页码回车跳转" aria-label="输入页码回车跳转">
+        </div>
+        <div class="lib-page-picker-zoom">
+          <button type="button" class="lib-page-zoom-btn" id="libPageZoomOut" title="缩小缩略图" aria-label="缩小缩略图">−</button>
+          <span class="lib-page-zoom-level" id="libPageZoomLevel" title="缩略图大小">100%</span>
+          <button type="button" class="lib-page-zoom-btn" id="libPageZoomIn" title="放大缩略图" aria-label="放大缩略图">+</button>
+        </div>
+        <div class="lib-page-picker-grid" id="libPagePickerGrid"></div>
+      </div>
     </div>
 
     <div class="resizer" id="resizer" title="拖动调整列表宽度，双击复位"></div>
@@ -620,7 +634,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
         <div class="lib-toolbar" id="libToolbar">
         <button class="btn" id="libBackBtn" type="button">← 返回列表</button>
         <button class="btn" id="libViewMode" type="button" hidden>文字模式</button>
-        <button class="btn" id="lib3dBtn" type="button" hidden>3D 阅读</button>
+        <button class="btn" id="libPagePickerBtn" type="button" aria-expanded="false" title="打开/关闭页码缩略图预览">页码</button>
         <button class="btn" id="libTranslateAll" type="button">翻译全文</button>
         <button class="btn" id="libExportBtn" type="button">导出笔记</button>
         <button class="btn" id="libNotesCenterBtn" type="button" aria-controls="libMarksPanel">全部笔记</button>
@@ -637,14 +651,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
           <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M10.5 2.5v11"/></svg>
         </button>
       </div>
-      <div class="lib-3d" id="lib3d" hidden aria-label="3D 阅读模式">
-        <button class="btn lib-3d-exit" id="lib3dExit" type="button">退出 3D 阅读</button>
-        <div class="lib-3d-pageinfo" id="lib3dPageInfo"></div>
-        <button class="lib-3d-nav prev" id="lib3dPrev" type="button" aria-label="上一页">‹</button>
-        <div class="lib-3d-stage" id="lib3dStage"></div>
-        <button class="lib-3d-nav next" id="lib3dNext" type="button" aria-label="下一页">›</button>
-        <div class="lib-3d-hint">拖动页面或按 ← → 翻页 · Esc 退出 · 选择文字请退出后使用文字模式</div>
-      </div>
+
+
       <div id="libFindBar" class="lib-find-bar" hidden>
         <input id="libFindInput" type="search" placeholder="搜索原文和译文" aria-label="文献内搜索">
         <button class="btn" id="libFindPrev" type="button">上一个</button>
@@ -656,7 +664,39 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
       <div class="lib-reading-layout">
         <div class="lib-blocks-col">
           <div class="lib-blocks" id="libBlocks"><div class="lib-empty">从左侧文献库选择一篇文献开始阅读</div></div>
-          <div class="lib-reading-position" id="libReadingPosition" aria-live="off"></div>
+          <div class="lib-marker-float" id="libMarkerFloat" hidden role="toolbar" aria-label="记号笔悬浮工具栏">
+            <div class="lib-marker-float-tools">
+              <button class="lib-mtool" type="button" data-mcolor="yellow" title="黄色记号笔" aria-label="黄色记号笔">
+                <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g transform="rotate(38 12 12)"><path d="M9.3 8.5 10.8 4.2h2.4l1.5 4.3z" fill="#ffd43b" stroke="#2b2b2b" stroke-width="1"/><path d="M11.2 4.2h1.6l.6 2.3h-2.8z" fill="#2b2b2b"/><rect x="8.3" y="8.5" width="7.4" height="2.1" fill="#262626"/><rect x="8.3" y="10.6" width="7.4" height="7.4" rx="1.2" fill="#ffd43b" stroke="#2b2b2b" stroke-width="1"/><rect x="8.3" y="16.2" width="7.4" height="1.8" fill="#262626"/></g></svg>
+              </button>
+              <button class="lib-mtool" type="button" data-mcolor="green" title="绿色记号笔" aria-label="绿色记号笔">
+                <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g transform="rotate(38 12 12)"><path d="M9.3 8.5 10.8 4.2h2.4l1.5 4.3z" fill="#55d68b" stroke="#2b2b2b" stroke-width="1"/><path d="M11.2 4.2h1.6l.6 2.3h-2.8z" fill="#2b2b2b"/><rect x="8.3" y="8.5" width="7.4" height="2.1" fill="#262626"/><rect x="8.3" y="10.6" width="7.4" height="7.4" rx="1.2" fill="#55d68b" stroke="#2b2b2b" stroke-width="1"/><rect x="8.3" y="16.2" width="7.4" height="1.8" fill="#262626"/></g></svg>
+              </button>
+              <button class="lib-mtool" type="button" data-mcolor="blue" title="蓝色记号笔" aria-label="蓝色记号笔">
+                <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g transform="rotate(38 12 12)"><path d="M9.3 8.5 10.8 4.2h2.4l1.5 4.3z" fill="#59a8ff" stroke="#2b2b2b" stroke-width="1"/><path d="M11.2 4.2h1.6l.6 2.3h-2.8z" fill="#2b2b2b"/><rect x="8.3" y="8.5" width="7.4" height="2.1" fill="#262626"/><rect x="8.3" y="10.6" width="7.4" height="7.4" rx="1.2" fill="#59a8ff" stroke="#2b2b2b" stroke-width="1"/><rect x="8.3" y="16.2" width="7.4" height="1.8" fill="#262626"/></g></svg>
+              </button>
+              <button class="lib-mtool" type="button" data-mcolor="pink" title="粉色记号笔" aria-label="粉色记号笔">
+                <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g transform="rotate(38 12 12)"><path d="M9.3 8.5 10.8 4.2h2.4l1.5 4.3z" fill="#ff86a8" stroke="#2b2b2b" stroke-width="1"/><path d="M11.2 4.2h1.6l.6 2.3h-2.8z" fill="#2b2b2b"/><rect x="8.3" y="8.5" width="7.4" height="2.1" fill="#262626"/><rect x="8.3" y="10.6" width="7.4" height="7.4" rx="1.2" fill="#ff86a8" stroke="#2b2b2b" stroke-width="1"/><rect x="8.3" y="16.2" width="7.4" height="1.8" fill="#262626"/></g></svg>
+              </button>
+              <button class="lib-mtool" id="libMarkerErase" type="button" aria-pressed="false" title="橡皮擦：点击笔迹擦除" aria-label="橡皮擦">
+                <svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><g transform="rotate(-32 12 12)"><rect x="5.5" y="6" width="13" height="12" rx="2.2" fill="#faf8f4" stroke="#3b3b3b" stroke-width="1.2"/><path d="M5.5 11.5h13V16a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2z" fill="#d7d0c4" stroke="#3b3b3b" stroke-width="1.1"/></g></svg>
+              </button>
+              <span class="lib-mtool-sep" aria-hidden="true"></span>
+              <button class="lib-mtool" id="libMarkerUndo" type="button" title="撤销" aria-label="撤销">
+                <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9h9.5a4.5 4.5 0 0 1 0 9H8.5"/><path d="m8 5.5-3.5 3.5L8 12.5"/></svg>
+              </button>
+              <button class="lib-mtool" id="libMarkerRedo" type="button" title="重做" aria-label="重做">
+                <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 9H10a4.5 4.5 0 0 0 0 9h5.5"/><path d="m16 5.5 3.5 3.5-3.5 3.5"/></svg>
+              </button>
+            </div>
+            <div class="lib-marker-float-tip" id="libMarkerTip" aria-hidden="true"></div>
+          </div>
+          <div class="lib-reading-position lib-page-nav" id="libReadingPosition" aria-live="off">
+            <button type="button" class="lib-page-cur" id="libPageCurBtn" title="点击输入页码跳转">1</button>
+            <input type="number" class="lib-page-input" id="libPageInput" min="1" step="1" hidden aria-label="输入页码回车跳转">
+            <span class="lib-page-sep">/</span>
+            <span id="libPageTotalBtn" class="lib-page-total-text">181</span>
+          </div>
         </div>
         <div class="resizer lib-marks-resizer" id="libMarksResizer" title="拖动调整划线栏宽度，双击复位"></div>
         <aside class="lib-marks-panel" id="libMarksPanel" aria-label="本书划线">
@@ -832,17 +872,23 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
           <div class="cfg-actions cfg-section-actions"><button class="btn" id="cfgClearSummaryKey" type="button">清除当前服务凭证</button></div>
         </section>
         <section class="cfg-section" aria-labelledby="cfgOcrTitle">
-          <div class="cfg-section-head"><div><h4 id="cfgOcrTitle">OCR（扫描版 PDF 识别）</h4><p>扫描版 PDF 没有文字层，导入时会标记「待 OCR」。<b>OCR 默认直接使用上面配置的 AI 模型</b>（需支持看图），一般不用单独设置。只有想给 OCR 单独换一个模型时才填下面的字段。</p></div><span class="cfg-section-mark">可选覆盖</span></div>
-          <div class="cfg-row"><label>单独配置 OCR 模型</label><label class="cfg-check"><input type="checkbox" id="cfgOcrOverride">为 OCR 使用独立的模型（不填则复用上方 AI 模型）</label></div>
-          <div id="cfgOcrOverrideBox" hidden>
-            <div class="cfg-row"><label>接口协议</label><select id="cfgOcrProtocol"><option value="">跟随 AI 模型</option><option value="openai">OpenAI 兼容</option><option value="anthropic">Anthropic 兼容</option></select></div>
-            <div class="cfg-row"><label>API 根地址</label><input id="cfgOcrBase" placeholder="留空复用 AI 模型的地址"></div>
-            <div class="cfg-row"><label>模型名称</label><input id="cfgOcrModel" placeholder="需支持看图，例如：gpt-4o、qwen-vl-max、claude-sonnet-4-5"></div>
-            <div class="cfg-row"><label>API Key</label><input id="cfgOcrKey" type="password" placeholder="留空表示不修改" autocomplete="new-password"></div>
+          <div class="cfg-section-head"><div><h4 id="cfgOcrTitle">OCR（扫描版 PDF 识别）</h4><p>扫描版 PDF 没有文字层。<b>默认识别方式：优先使用 Windows 系统自带的离线 OCR</b>（本地识别、不走外网、不需要 AI 模型、速度毫秒级）。只有你有特殊需求时，才切换到 AI 视觉模型并单独配置。</p></div><span class="cfg-section-mark">默认本地</span></div>
+          <div class="cfg-row"><label>识别引擎</label><select id="cfgOcrEngine"><option value="auto">自动（优先系统自带离线 OCR，不支持时用 AI）</option><option value="winrt">Windows 自带离线识别（纯本地，不调用 AI）</option><option value="ai">AI 视觉模型（需支持看图的模型）</option></select></div>
+          <div class="cfg-row"><label>离线识别语言</label><div class="ocr-lang-combo"><input id="cfgOcrLang" autocomplete="off" placeholder="可填：auto（自动）、中文、英文、日文，或语言代码 zh-Hans-CN / en-US / ja-JP"><span class="ocr-lang-arrow" id="cfgOcrLangArrow" aria-hidden="true">▾</span><div class="ocr-lang-menu" id="cfgOcrLangMenu" hidden><button type="button" data-lang="auto">auto（自动）</button><button type="button" data-lang="中文">中文</button><button type="button" data-lang="英文">英文</button><button type="button" data-lang="日文">日文</button><button type="button" data-lang="zh-Hans-CN">zh-Hans-CN</button><button type="button" data-lang="en-US">en-US</button><button type="button" data-lang="ja-JP">ja-JP</button><button type="button" data-lang="zh-Hant-TW">zh-Hant-TW</button></div></div></div>
+          <div class="cfg-note" style="margin:-8px 0 4px 122px">默认 auto（自动跟随系统语言）。也可以填「中文 / 英文 / 日文」或 Windows 语言代码（如 zh-Hans-CN、en-US、ja-JP）；没装对应的 Windows 语言包会提示你去系统设置里添加。</div>
+          <div class="cfg-note" id="cfgOcrLangMsg" role="status" aria-live="polite" style="margin:0 0 14px 122px"></div>
+          <div id="cfgOcrAiBox" hidden>
+            <div class="cfg-row"><label>单独配置 AI 模型</label><label class="cfg-check"><input type="checkbox" id="cfgOcrOverride">为 AI 识别单独使用独立模型（不勾则复用上方 AI 模型）</label></div>
+            <div id="cfgOcrOverrideBox" hidden>
+              <div class="cfg-row"><label>接口协议</label><select id="cfgOcrProtocol"><option value="">跟随 AI 模型</option><option value="openai">OpenAI 兼容</option><option value="anthropic">Anthropic 兼容</option></select></div>
+              <div class="cfg-row"><label>API 根地址</label><input id="cfgOcrBase" placeholder="留空复用 AI 模型的地址"></div>
+              <div class="cfg-row"><label>模型名称</label><input id="cfgOcrModel" placeholder="需支持看图，例如：gpt-4o、qwen-vl-max、claude-sonnet-4-5"></div>
+              <div class="cfg-row"><label>API Key</label><input id="cfgOcrKey" type="password" placeholder="留空表示不修改" autocomplete="new-password"></div>
+            </div>
+            <div class="cfg-note protocol-note" id="cfgOcrNote"><b>接口格式：</b>默认复用上方 AI 模型的协议（OpenAI 用 <code>image_url</code> data URL，Anthropic 用 base64 source block）。识别结果按段落切块写回文献，清除「待 OCR」标记。</div>
+            <div class="cfg-actions cfg-section-actions"><button class="btn" id="cfgClearOcrKey" type="button">清除 OCR 独立凭证</button></div>
           </div>
-          <div class="cfg-row"><label>单次最多页数</label><input id="cfgOcrMaxPages" type="number" min="1" max="500" placeholder="默认 60"><span class="cfg-note" style="margin-left:8px">每页一次模型调用，页数越多消耗越大</span></div>
-          <div class="cfg-note protocol-note" id="cfgOcrNote"><b>接口格式：</b>默认复用上方 AI 模型的协议（OpenAI 用 <code>image_url</code> data URL，Anthropic 用 base64 source block）。识别结果按段落切块写回文献，清除「待 OCR」标记。</div>
-          <div class="cfg-actions cfg-section-actions"><button class="btn" id="cfgClearOcrKey" type="button">清除 OCR 独立凭证</button></div>
+          <div class="cfg-row"><label>单次最多页数</label><input id="cfgOcrMaxPages" type="number" min="1" max="500" placeholder="默认 60"><span class="cfg-note" style="margin-left:8px">使用离线识别时本地批量处理，速度很快</span></div>
         </section>
         <div class="cfg-actions cfg-global-actions">
           <button class="btn" id="sCancel2">关闭</button>

@@ -104,6 +104,35 @@ function bind(){
   $('#cfgTranslationProvider').onchange=syncTranslationProvider;
   if($('#cfgSummaryProtocol'))$('#cfgSummaryProtocol').onchange=syncSummaryProtocol;
   if($('#cfgOcrProtocol'))$('#cfgOcrProtocol').onchange=syncOcrProtocol;
+  if($('#cfgOcrEngine'))$('#cfgOcrEngine').onchange=function(){
+    syncOcrEngineUi();
+    if($('#cfgOcrLangMsg'))$('#cfgOcrLangMsg').textContent='';
+  };
+  if($('#cfgOcrLang')){
+    var langInput=$('#cfgOcrLang'),langMenu=$('#cfgOcrLangMenu');
+    var showLangMenu=function(show){if(langMenu)langMenu.hidden=!show;};
+    langInput.addEventListener('focus',function(){showLangMenu(true);});
+    langInput.addEventListener('click',function(){showLangMenu(true);});
+    langInput.addEventListener('change',function(){validateOcrLanguage();});
+    langInput.addEventListener('blur',function(){setTimeout(function(){showLangMenu(false);},160);validateOcrLanguage();});
+    if($('#cfgOcrLangArrow'))$('#cfgOcrLangArrow').addEventListener('mousedown',function(e){
+      e.preventDefault();
+      showLangMenu(langMenu&&langMenu.hidden);
+      langInput.focus();
+    });
+    if(langMenu)langMenu.addEventListener('mousedown',function(e){e.preventDefault();});
+    if(langMenu)langMenu.addEventListener('click',function(e){
+      var btn=e.target.closest&&e.target.closest('button[data-lang]');
+      if(!btn)return;
+      langInput.value=btn.getAttribute('data-lang');
+      showLangMenu(false);
+      validateOcrLanguage();
+    });
+    document.addEventListener('mousedown',function(e){
+      var combo=langInput.closest('.ocr-lang-combo');
+      if(combo&&!combo.contains(e.target))showLangMenu(false);
+    });
+  }
   if($('#cfgOcrOverride'))$('#cfgOcrOverride').onchange=function(){
     var box=$('#cfgOcrOverrideBox');
     if(box)box.hidden=!this.checked;
