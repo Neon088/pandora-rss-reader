@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const src = fs.readFileSync(path.join(__dirname, '../src/19-library.js'), 'utf8');
+const src = require('./library-source.cjs');
 const ctx = { S: { libraryDocId: 'doc-a' }, esc: (s) => String(s) };
 vm.runInNewContext(src.slice(src.indexOf('function libRenderAnswer'), src.indexOf('async function sendLibQa')), ctx);
 

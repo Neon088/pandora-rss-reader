@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const source = fs.readFileSync(path.join(__dirname, '../src/19-library.js'), 'utf8');
+const source = require('./library-source.cjs');
 
 test('导出原文段落、页码和译文划线', async () => {
   const start = source.indexOf("var libExportObjectUrl=");

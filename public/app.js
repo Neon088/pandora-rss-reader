@@ -3476,7 +3476,7 @@ async function moveLibDoc(docId,folderId){
 /* 页面内确认框（DSH 沙箱会拦 confirm()）。 */
 function libConfirm(message,action){
   return new Promise(function(resolve){
-    var mask=document.createElement('div');mask.className='modal-mask show';
+    var mask=document.createElement('div');mask.className='modal-mask show';mask.style.zIndex='80'; /* 要盖在设置窗口（70）之上 */
     mask.innerHTML='<div class="modal"><h3>请确认</h3><p class="hint">'+esc(message)+'</p>'+
       '<button class="btn" type="button" data-no>取消</button> <button class="btn" type="button" data-yes>'+esc(action||'确认删除')+'</button></div>';
     mask.addEventListener('click',function(e){

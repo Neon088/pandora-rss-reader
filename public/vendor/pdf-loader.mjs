@@ -1,5 +1,5 @@
 /*
- * pdf.js loader shim — imported on demand by the library view (src/19-library.js).
+ * pdf.js loader shim — imported on demand by the library view (src/19-*-library-*.js).
  *
  * Why a separate file instead of an inline/blob module: the panel's CSP is `script-src 'self'`,
  * which blocks inline module scripts AND blob: URLs. A real file served from the same origin is

@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const src = fs.readFileSync(path.join(__dirname, '..', 'src', '19-library.js'), 'utf8');
+const src = require('./library-source.cjs');
 
 function extractBlock(startMarker, endMarker) {
   const a = src.indexOf(startMarker);
