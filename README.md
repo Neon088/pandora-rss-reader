@@ -99,6 +99,12 @@ The proxy supports HTTP and SOCKS5:
 
 Localhost addresses always connect directly. "Domestic sources direct" and "fallback to direct on failure" are on by default: mainland sources bypass the proxy, and a failed proxy connection retries directly. Both can be turned off in Settings.
 
+## Windows desktop app
+
+`npm run desktop` opens the reader in its own window; `npm run dist` writes an installer and a portable exe to `dist/`. You can also run the “Windows desktop” workflow from the GitHub Actions page and download the artifact.
+
+The desktop app shares the data directory and port with the web version, so do not run both at once. The build is not code-signed, so Windows warns about an unknown publisher. Closing the window quits the app.
+
 ## License
 
 Personal use license: free use on personal and family devices, and redistribution of unmodified copies is allowed. Commercial use is not permitted. See [LICENSE](LICENSE).

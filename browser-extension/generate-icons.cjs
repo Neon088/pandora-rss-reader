@@ -66,7 +66,11 @@ function makePng(size) {
     chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 
-for (const size of [16, 48, 128]) {
-  fs.writeFileSync(path.join(__dirname, `icon${size}.png`), makePng(size));
-  console.log('wrote icon' + size + '.png');
+module.exports = { makePng };
+
+if (require.main === module) {
+  for (const size of [16, 48, 128]) {
+    fs.writeFileSync(path.join(__dirname, `icon${size}.png`), makePng(size));
+    console.log('wrote icon' + size + '.png');
+  }
 }

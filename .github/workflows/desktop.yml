@@ -1,0 +1,27 @@
+name: Windows desktop
+
+# 手动运行（Actions 页面点 Run workflow），或推送 v* 标签时自动打包。
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pandora-rss-reader-windows
+          path: dist/*.exe
+          if-no-files-found: error
