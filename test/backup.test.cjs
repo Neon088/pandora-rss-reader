@@ -144,3 +144,17 @@ test('流式备份不带密钥和缓存；恢复沿用本机密钥，接口主�
     await assert.rejects(receiveBackup(root, fs.createReadStream(file), false), /损坏|不完整/);
   } finally { fs.rmSync(temp, { recursive: true, force: true }); }
 });
+
+test('同一毫秒内连续恢复两次，两份旧数据都保留', () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'pandora-backup-twice-'));
+  const now = Date.now;
+  Date.now = () => 1;
+  try {
+    const root = path.join(temp, 'data');
+    fs.mkdirSync(root);
+    fs.writeFileSync(path.join(root, 'sources.json'), '[]');
+    const snapshot = collectBackup(root);
+    for (let i = 0; i < 2; i++) { stageBackup(root, snapshot); applyStagedBackup(root); }
+    assert.equal(fs.readdirSync(temp).filter((n) => n.startsWith('data.before-restore-')).length, 2);
+  } finally { Date.now = now; fs.rmSync(temp, { recursive: true, force: true }); }
+});
