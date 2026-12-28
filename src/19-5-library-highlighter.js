@@ -610,6 +610,29 @@ function libEraseKeptToNorm(kept,rect){
   var w=Math.max(1,rect.width),hgt=Math.max(1,rect.height),r4=function(v){return Math.round(v*10000)/10000;};
   return kept.map(function(g){return [r4(g[0]/w),r4(g[1]/hgt),r4(g[2]/w),r4(g[3]/hgt)];});
 }
+/* 擦除过程中实时预览：把所有命中的高亮按当前擦除轨迹裁剪后的剩余分段画在 SVG 上，
+   数据库仍等松手后再写，保证拖动时立刻看到效果、且中断/取消不会留下误删。 */
+function libRenderLiveErasePreview(pageNum,erasePts,rect,tolPx){
+  var svg=document.querySelector('#libBlocks .lib-pdf-page[data-pdf-page="'+pageNum+'"] svg.lib-pdf-marker-layer');
+  if(!svg)return;
+  Array.from(svg.querySelectorAll('path.lib-marker-stroke')).forEach(function(el){el.remove();});
+  var localPts=erasePts.map(function(p2){return [p2.x-rect.left,p2.y-rect.top];});
+  var hVb=libMarkerViewBoxH(svg.parentElement);
+  var targets=(S.libraryHighlights||[]).filter(function(h){return h.kind==='pdf-marker'&&Number(h.page)===pageNum;});
+  targets.forEach(function(h){
+    var kept=libEraseHighlightSegs(h,localPts,rect,tolPx);
+    if(!kept.length)return;
+    var norm=libEraseKeptToNorm(kept,rect);
+    var path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('class','lib-marker-stroke'+(norm.length>1?' lib-marker-band':''));
+    path.setAttribute('data-color',h.color||'yellow');
+    path.setAttribute('data-hl',h.id);
+    path.setAttribute('stroke-width',String(Math.round((Number(h.strokeWidth)||0.028)*LIB_MARKER_VB_W)));
+    path.setAttribute('d',libMarkerSegmentsPathD(norm,hVb));
+    svg.appendChild(path);
+  });
+}
+
 /* 橡皮擦单击（不拖动）：只擦掉光标所在的那一段，多段高亮其余段保留。 */
 async function libEraseSegmentAt(pageNum,nx,ny){
   var docId=S.libraryDocId,rect=null;
@@ -838,6 +861,8 @@ function bindLibMarkerEvents(){
         var ptsN=d.erasePts.map(function(p3){return [(p3.x-r0.left)/hw,(p3.y-r0.top)/hh];});
         d.trailEl.setAttribute('d',libMarkerPathD(ptsN,d.hVb));
       }
+      var tolPx=Math.max(6,Math.min(28,(Number(d.strokeWidth)||0.028)*d.rect.width*0.9));
+      libRenderLiveErasePreview(d.page,d.erasePts,d.rect,tolPx);
       return;
     }
     if(d.flow&&d.layout){
@@ -989,6 +1014,7 @@ function bindLibMarkerEvents(){
       }
       var rect=d.rect,tolPx=Math.max(6,Math.min(28,(Number(d.strokeWidth)||0.028)*rect.width*0.9));
       var res=await libApplyEraseStroke(d.page,d.erasePts,rect,tolPx);
+      renderLibPdfMarkerOverlays();
       if(!res.changed)toast('这一段附近没有擦到高亮');
       syncLibMarkerUi();
       return;
@@ -997,7 +1023,7 @@ function bindLibMarkerEvents(){
   });
   box.addEventListener('pointercancel',function(){
     var d=libMarkerDraft;
-    if(d&&d.erase){libMarkerDraft=null;if(d.trailEl)d.trailEl.remove();return;}
+    if(d&&d.erase){libMarkerDraft=null;if(d.trailEl)d.trailEl.remove();renderLibPdfMarkerOverlays();return;}
     finishDraft(true);
   });
 }
