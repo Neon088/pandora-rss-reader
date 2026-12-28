@@ -4623,7 +4623,7 @@ async function libAbsorbOverlappingMarkers(pageNum,newSegs,strokeW,newId){
   var items=(S.libraryHighlights||[]).slice();
   for(var i=0;i<items.length;i++){
     var old=items[i];
-    if(old.kind!=='pdf-marker'||Number(old.page)!==pageNum||old.id===newId||old.manual===true)continue;
+    if(old.kind!=='pdf-marker'||Number(old.page)!==pageNum||old.id===newId)continue;
     var oldSegs=libMarkerSegsOf(old);
     var hit=false;
     for(var a=0;a<newSegs.length&&!hit;a++){
