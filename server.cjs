@@ -176,6 +176,7 @@ function startAutoRefresh() {
 
 module.exports = {
   startAutoRefresh,
+  serverPort: () => Number(process.env.PORT || config.port || 8790),
   queryHistory: (options) => articleStore.query(options),
   cleanHistory: (before) => articleStore.clean(before),
   getArticleNotes: (key) => articleStore.getNotes(key),
@@ -272,7 +273,7 @@ module.exports = {
 
 if (require.main === module) {
   const server = createStandaloneServer(module.exports, paths.PUBLIC);
-  const PORT = Number(process.env.PORT || config.port || 8790);
+  const PORT = module.exports.serverPort();
   startAutoRefresh();
   server.listen(PORT, '127.0.0.1', () => {
     console.log('Pandora RSS Reader -> http://127.0.0.1:' + PORT + '/');

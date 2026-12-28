@@ -25,3 +25,6 @@ CON
 PRN
 AUX
 NUL
+
+# 桌面版打包产物
+/dist/
