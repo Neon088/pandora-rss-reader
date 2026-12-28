@@ -4413,9 +4413,11 @@ function renderLibraryReader(){
   var head=$('#libHead');
   if(head){
     var meta=(doc.author?esc(doc.author):'')+(doc.source?' · '+esc(doc.source):'')+(doc.pages?' · '+doc.pages+' 页':'');
-    head.innerHTML='<h2>'+esc(doc.title)+'</h2><div class="meta">'+meta+
+    /* 标题与第二行元信息（PDF · 459 页 · 扫描版，待 OCR）合并到同一行 */
+    head.innerHTML='<div class="lib-head-line"><h2>'+esc(doc.title)+'</h2>'+
+      '<div class="meta">'+meta+
       (doc.url?' · <a href="'+esc(doc.url)+'" target="_blank" rel="noopener">原文链接 ↗</a>':'')+
-      (doc.needsOcr?' · <span class="lib-tag ocr">扫描版，待 OCR</span>':'')+'</div>';
+      (doc.needsOcr?' · <span class="lib-tag ocr">扫描版，待 OCR</span>':'')+'</div></div>';
   }
   var metaEl=$('#libDocMeta');
   var pagesMode=libViewMode(doc)==='pages';
