@@ -2,9 +2,23 @@
 /* Windows 桌面版入口：在本进程里启动阅读器服务，再开一个独立窗口显示它。 */
 const { app, BrowserWindow, Menu, shell, dialog } = require('electron');
 const path = require('path');
+const fs = require('fs');
+const os = require('os');
 
 const root = path.join(__dirname, '..');
 let win = null;
+
+/* 桌面壳的 Chromium 用户数据（单实例锁、GPU/网络缓存）放到阅读器自己的可写数据目录下，
+   避免默认的 %APPDATA%\\Electron 在某些受限环境下不可写导致启动失败。 */
+try {
+  const dataDir = process.env.DSH_RSS_READER_DATA_DIR || process.env.PANDORA_RSS_DATA_DIR || path.join(os.homedir(), '.pandora-rss-reader');
+  const profileDir = path.join(dataDir, 'electron-profile');
+  fs.mkdirSync(profileDir, { recursive: true });
+  app.setPath('userData', profileDir);
+  app.setPath('sessionData', profileDir);
+} catch (e) {
+  /* 设置失败时退回 Electron 默认目录。 */
+}
 
 const openOutside = (url) => { if (/^(https?|mailto):/i.test(url)) shell.openExternal(url); };
 

@@ -500,6 +500,12 @@ async function openLibraryDoc(id){
     S.feed='library';
     document.body.classList.add('library-open');
     $('.body').classList.add('library-open');
+    /* 从订阅文章切到文献/电子书时，收起 RSS 文章的「目录」侧栏：它的关闭按钮在 #reader 里，
+       进入文献模式后 #reader 会被隐藏，不收起的话目录会留在页面上且无法关闭。 */
+    var rssOutline=$('.outline');
+    if(rssOutline)rssOutline.classList.remove('show');
+    var rssOutlineBtn=$('#outlineBtn');
+    if(rssOutlineBtn)rssOutlineBtn.setAttribute('aria-expanded','false');
     renderNav();renderLibraryList();renderLibraryToc();renderLibraryReader();
     libRestorePosition(r.id);
     libUpdateTocActive();

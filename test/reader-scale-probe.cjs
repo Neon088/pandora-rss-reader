@@ -1,7 +1,7 @@
 'use strict';
 /* Checks for the shared reader scale factor: the reading column and the
    translation pane must scale by the SAME ratio. */
-const MIN = 0.6;
+const MIN = 0.8;
 
 function scaleFor(avail, measure, padding = 96) {
   const want = measure + padding;
@@ -21,7 +21,7 @@ check('wide reader', scaleFor(1400, 1000), 1);
 /* A narrower one scales down in proportion to the space it lost. The factor is
    measured against what the column needs (measure + its padding), not against
    the measure alone. */
-check('narrow reader', scaleFor(800, 1000), 800 / 1096);
+check('narrow reader above floor', scaleFor(900, 1000), 900 / 1096);
 /* Below the floor the factor stops shrinking — the text must stay readable. */
 check('half the space hits the floor', scaleFor(500, 1000), MIN);
 /* The floor keeps the text readable. */

@@ -37,7 +37,7 @@ function applyTypo(){var r=document.documentElement.style;r.setProperty('--font-
    scaled by the SAME factor: the number of characters per line stays constant
    and both keep their relative size. The factor is derived from the space the
    reader column actually has. */
-var READER_SCALE_MIN=0.6;
+var READER_SCALE_MIN=0.8;
 function syncReaderScale(){
   var reader=$('#reader'),inner=$('#readerInner');
   if(!reader||!inner)return;
