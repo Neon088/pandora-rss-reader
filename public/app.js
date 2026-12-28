@@ -5331,18 +5331,13 @@ function bindLibMarkerEvents(){
       /* 橡皮擦：按住并拖动，沿轨迹擦除；右键 / Alt 点击仍是单击即整条擦掉 */
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       var eraseRect=svg.getBoundingClientRect();
-      var trailEl=document.createElementNS('http://www.w3.org/2000/svg','path');
-      trailEl.setAttribute('class','lib-marker-erase-trail');
-      trailEl.setAttribute('stroke-width',String(Math.round(0.02*LIB_MARKER_VB_W)));
-      svg.appendChild(trailEl);
-      libMarkerDraft={svg:svg,page:pageNum,erase:true,erasePts:[{x:e.clientX,y:e.clientY}],rect:eraseRect,trailEl:trailEl,hVb:libMarkerViewBoxH(svg.parentElement),
+      libMarkerDraft={svg:svg,page:pageNum,erase:true,erasePts:[{x:e.clientX,y:e.clientY}],rect:eraseRect,hVb:libMarkerViewBoxH(svg.parentElement),
         quick:!!(e.button===2||e.altKey),docId:S.libraryDocId,saving:false};
         if(e.button===2||e.altKey){
           var hitNow=findMarkerStrokeAt(pageNum,pt[0],pt[1]);
           if(hitNow)await deleteLibHighlight(hitNow.id);
           else toast('这一笔附近没有找到记号笔笔迹');
           libMarkerDraft=null;
-          if(trailEl)trailEl.remove();
           syncLibMarkerUi();
         }
       return;
@@ -5382,11 +5377,6 @@ function bindLibMarkerEvents(){
     if(d.erase){
       var lastE=d.erasePts[d.erasePts.length-1];
       if(Math.hypot(e.clientX-lastE.x,e.clientY-lastE.y)>=2)d.erasePts.push({x:e.clientX,y:e.clientY});
-      if(d.trailEl){
-        var r0=d.rect,hw=d.rect.width/2,hh=d.rect.height/2;
-        var ptsN=d.erasePts.map(function(p3){return [(p3.x-r0.left)/hw,(p3.y-r0.top)/hh];});
-        d.trailEl.setAttribute('d',libMarkerPathD(ptsN,d.hVb));
-      }
       var tolPx=Math.max(6,Math.min(28,(Number(d.strokeWidth)||0.028)*d.rect.width*0.9));
       libRenderLiveErasePreview(d.page,d.erasePts,d.rect,tolPx);
       return;
@@ -5528,7 +5518,6 @@ function bindLibMarkerEvents(){
     var d=libMarkerDraft;
     if(d&&d.erase){
       libMarkerDraft=null;
-      if(d.trailEl)d.trailEl.remove();
       if(d.erasePts.length<2){
         var r0=d.rect,px=d.erasePts[0].x,py=d.erasePts[0].y;
         var nx=Math.max(0,Math.min(1,(px-r0.left)/Math.max(1,r0.width)));
@@ -5549,7 +5538,7 @@ function bindLibMarkerEvents(){
   });
   box.addEventListener('pointercancel',function(){
     var d=libMarkerDraft;
-    if(d&&d.erase){libMarkerDraft=null;if(d.trailEl)d.trailEl.remove();renderLibPdfMarkerOverlays();return;}
+    if(d&&d.erase){libMarkerDraft=null;renderLibPdfMarkerOverlays();return;}
     finishDraft(true);
   });
 }
