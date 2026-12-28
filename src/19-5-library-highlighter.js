@@ -67,6 +67,53 @@ function ensureLibMarkerLayer(el){
   return svg;
 }
 /* 用二次贝塞尔中点平滑把离散笔迹点连成圆润记号笔路径（SVG 坐标空间，宽高同比例缩放不变形）。 */
+/* 重叠高亮合并：新笔画与同页旧高亮在几何上重叠时，吸收旧笔迹（保留新笔迹的颜色/备注），
+   避免出现「一个字一条高亮 + 整句一条高亮」两条重复记录。 */
+function libMarkerSegOverlapPx(a,b,rect,tolPx){
+  var w=Math.max(1,rect.width),h=Math.max(1,rect.height),n=24,m=24;
+  for(var i=0;i<=n;i++){
+    var ax=(a[0]+(a[2]-a[0])*i/n)*w,ay=(a[1]+(a[3]-a[1])*i/n)*h;
+    for(var j=0;j<=m;j++){
+      var bx=(b[0]+(b[2]-b[0])*j/m)*w,by=(b[1]+(b[3]-b[1])*j/m)*h;
+      if(Math.hypot(ax-bx,ay-by)<=tolPx)return true;
+    }
+  }
+  /* 线段交叉也要算重叠 */
+  function cross(p,q,r){
+    return (q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+  }
+  var p1=[a[0]*w,a[1]*h],p2=[a[2]*w,a[3]*h],p3=[b[0]*w,b[1]*h],p4=[b[2]*w,b[3]*h];
+  var d1=cross(p3,p4,p1),d2=cross(p3,p4,p2),d3=cross(p1,p2,p3),d4=cross(p1,p2,p4);
+  return ((d1>0&&d2<0)||(d1<0&&d2>0))&&((d3>0&&d4<0)||(d3<0&&d4>0));
+}
+/* 返回被新笔迹覆盖的旧高亮 id 列表（同页、几何重叠），并清掉这些旧条目；
+   若旧笔迹只与新笔迹部分重合，则只裁剪旧笔迹重合的部分，剩余部分保留。 */
+/* 覆盖添加：新笔画与同页旧高亮几何重叠时，整条吸收旧高亮（旧记录直接删除），只保留新画的一条；
+   这样先高亮一个字、再高亮整句时不会同时留下两条重复高亮。 */
+async function libAbsorbOverlappingMarkers(pageNum,newSegs,strokeW,newId){
+  var box=document.querySelector('#libBlocks .lib-pdf-page[data-pdf-page="'+pageNum+'"]');
+  if(!box)return [];
+  var rect=box.getBoundingClientRect(),tolPx=Math.max(6,(Number(strokeW)||0.028)*rect.width*0.75);
+  var absorbed=[];
+  var items=(S.libraryHighlights||[]).slice();
+  for(var i=0;i<items.length;i++){
+    var old=items[i];
+    if(old.kind!=='pdf-marker'||Number(old.page)!==pageNum||old.id===newId||old.manual===true)continue;
+    var oldSegs=libMarkerSegsOf(old);
+    var hit=false;
+    for(var a=0;a<newSegs.length&&!hit;a++){
+      for(var b=0;b<oldSegs.length&&!hit;b++){
+        if(libMarkerSegOverlapPx(newSegs[a],oldSegs[b],rect,tolPx))hit=true;
+      }
+    }
+    if(!hit)continue;
+    absorbed.push(old.id);
+    try{await api('/api/library/highlight-delete',{method:'POST',body:JSON.stringify({docId:S.libraryDocId,id:old.id})});}catch(e){}
+    S.libraryHighlights=S.libraryHighlights.filter(function(x){return x.id!==old.id;});
+  }
+  return absorbed;
+}
+
 function libMarkerPathD(points,hVb){
   var n=points.length;if(!n)return '';
   function px(p){return Math.round(p[0]*LIB_MARKER_VB_W*10)/10+' '+Math.round(p[1]*hVb*10)/10;}
@@ -908,6 +955,7 @@ function bindLibMarkerEvents(){
         if(S.libraryDocId===d.docId){
           libMarkerRedoStack=[];
           S.libraryHighlights.unshift(fr.highlight);
+          try{await libAbsorbOverlappingMarkers(d.page,segs,flowW,fr.highlight.id);}catch(e){}
           renderLibPdfMarkerOverlays();
           renderLibHighlightPanel();
           syncLibMarkerUi();
@@ -939,6 +987,7 @@ function bindLibMarkerEvents(){
         if(S.libraryDocId===d.docId){
           libMarkerRedoStack=[];
           S.libraryHighlights.unshift(rr.highlight);
+          try{await libAbsorbOverlappingMarkers(d.page,d.segments,d.strokeW,rr.highlight.id);}catch(e){}
           renderLibPdfMarkerOverlays();
           renderLibHighlightPanel();
           syncLibMarkerUi();
@@ -973,11 +1022,13 @@ function bindLibMarkerEvents(){
     try{
       var r=await api('/api/library/highlight',{method:'POST',body:JSON.stringify({
         docId:d.docId,
-        highlight:{kind:'pdf-marker',page:d.page,points:d.points,strokeWidth:strokeW,color:d.color,blockId:'pdf-p'+d.page,quote:'PDF 第 '+d.page+' 页记号笔'}
-      })});      d.path.remove();
+        highlight:{kind:'pdf-marker',page:d.page,points:d.points,segments:[d.points[0].concat(d.points[1])],strokeWidth:strokeW,color:d.color,blockId:'pdf-p'+d.page,quote:'PDF 第 '+d.page+' 页记号笔'}
+      })});
+      d.path.remove();
       if(S.libraryDocId===d.docId){
         libMarkerRedoStack=[]; /* 新的一笔产生后清空重做栈 */
         S.libraryHighlights.unshift(r.highlight);
+        try{await libAbsorbOverlappingMarkers(d.page,[d.points[0].concat(d.points[1])],strokeW,r.highlight.id);}catch(e){}
         renderLibPdfMarkerOverlays();
         renderLibHighlightPanel();
         syncLibMarkerUi();
