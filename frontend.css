@@ -470,7 +470,7 @@
 .lib-mtool.on{background:rgba(255,205,60,.34);box-shadow:inset 0 0 0 1.5px rgba(214,164,26,.55)}
 #libMarkerErase.on,#libMarkerStraight.on,#libMarkerBlock.on{background:rgba(204,120,92,.18);box-shadow:inset 0 0 0 1.5px rgba(204,120,92,.55)}
 .lib-marker-rect{fill:rgba(255,212,59,.26);stroke:rgba(190,150,30,.7);stroke-width:1.5;stroke-dasharray:5 4}
-.lib-marker-erase-trail{fill:none;stroke:rgba(60,52,40,.45);stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.lib-marker-erase-trail{fill:none;stroke:rgba(60,52,40,.18);stroke-width:6;stroke-dasharray:3 4;stroke-linecap:round;pointer-events:none}
 /* 文字流选择预览 */
 .lib-marker-flow{stroke-opacity:.42}
 .lib-marker-flow[data-color="yellow"]{stroke:#ffd43b}

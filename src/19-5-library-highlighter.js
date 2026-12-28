@@ -812,13 +812,14 @@ function bindLibMarkerEvents(){
       svg.appendChild(trailEl);
       libMarkerDraft={svg:svg,page:pageNum,erase:true,erasePts:[{x:e.clientX,y:e.clientY}],rect:eraseRect,trailEl:trailEl,hVb:libMarkerViewBoxH(svg.parentElement),
         quick:!!(e.button===2||e.altKey),docId:S.libraryDocId,saving:false};
-      if(e.button===2||e.altKey){
-        var hitNow=findMarkerStrokeAt(pageNum,pt[0],pt[1]);
-        if(hitNow)await deleteLibHighlight(hitNow.id);
-        else toast('这一笔附近没有找到记号笔笔迹');
-        libMarkerDraft=null;
-        syncLibMarkerUi();
-      }
+        if(e.button===2||e.altKey){
+          var hitNow=findMarkerStrokeAt(pageNum,pt[0],pt[1]);
+          if(hitNow)await deleteLibHighlight(hitNow.id);
+          else toast('这一笔附近没有找到记号笔笔迹');
+          libMarkerDraft=null;
+          if(trailEl)trailEl.remove();
+          syncLibMarkerUi();
+        }
       return;
     }
     if(e.button!==0)return;
