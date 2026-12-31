@@ -226,7 +226,7 @@ local.listen(0, '127.0.0.1', async () => {
     // The frontend must also suppress a stale "Comments" payload coming from an old cache.
     const appSource = fs.readFileSync(path.join(__dirname, 'public', 'app.js'), 'utf8');
     assert.ok(/function itemDesc\(it\)/.test(appSource), 'frontend itemDesc helper missing');
-    assert.ok(/FEED_CACHE_V=3/.test(appSource), 'feed cache version must be bumped to drop old payloads');
+    assert.ok(/FEED_CACHE_V=4/.test(appSource), 'feed cache version must be bumped to drop old payloads');
     const itemDesc = new Function('return ' + (appSource.match(/function itemDesc\(it\)\{[\s\S]*?\n\}/) || [''])[0])();
     assert.strictEqual(itemDesc({ desc: 'Comments' }), '');
     assert.strictEqual(itemDesc({ desc: 'Comments', title: 'x' }), '');

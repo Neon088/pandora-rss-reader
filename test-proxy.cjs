@@ -270,7 +270,7 @@ async function main() {
       servers.push(sni.server);
       const socks = await startSocks({ forwardPort: sni.port });
       servers.push(socks.server);
-      const { reader, dir } = loadReader({ upstreamProxy: 'socks5://127.0.0.1:' + socks.port });
+      const { reader, dir } = loadReader({ upstreamProxy: 'socks5://127.0.0.1:' + socks.port, fallbackDirect: false });
       dirs.push(dir);
       await reader.getArticle('https://feed.example-public.test/tls');
       assert.deepStrictEqual(socks.log[0], { atyp: 0x03, host: 'feed.example-public.test', port: 443 });
@@ -298,7 +298,7 @@ async function main() {
       servers.push(sni.server);
       const tlsProxy = await startHttpConnectProxy({ forwardPort: sni.port });
       servers.push(tlsProxy.server);
-      const loaded = loadReader({ upstreamProxy: 'http://127.0.0.1:' + tlsProxy.port });
+      const loaded = loadReader({ upstreamProxy: 'http://127.0.0.1:' + tlsProxy.port, fallbackDirect: false });
       dirs.push(loaded.dir);
       await loaded.reader.getArticle('https://feed.example-public.test/tls');
       assert.deepStrictEqual(tlsProxy.log, [{ connect: 'feed.example-public.test:443' }]);

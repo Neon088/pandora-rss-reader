@@ -4,7 +4,6 @@
   "upstreamProxy": "",
   "directDomestic": true,
   "fallbackDirect": true,
-  "feverPassword": "",
   "translationProvider": "",
   "translationApiBase": "",
   "translationModel": "",

@@ -457,7 +457,20 @@ function renderList(){
   if(S.idx>=a.length)S.idx=a.length-1;
   if(S.pendingScrollTo!=null){var target=$('#proj-'+S.pendingScrollTo);S.pendingScrollTo=null;if(target&&target.scrollIntoView)target.scrollIntoView({behavior:'smooth',block:'center'});}
   if(S.expanded&&S.idx>=a.length)S.idx=a.length-1;
-  box.innerHTML=a.map(rowHTML).join('');
+  /* 只替换发生变化的行：点开文章后仅当前行与计数变化，不再重建整张长列表。 */
+  var htmls=a.map(rowHTML);
+  var prev=box._rowHtml;
+  if(prev&&prev.length===htmls.length&&box.children.length===htmls.length
+     &&box.firstElementChild&&box.firstElementChild.classList&&box.firstElementChild.classList.contains('row')){
+    for(var ri=0;ri<htmls.length;ri++){
+      if(prev[ri]===htmls[ri])continue;
+      var tmp=document.createElement('div');tmp.innerHTML=htmls[ri];
+      if(tmp.firstElementChild)box.replaceChild(tmp.firstElementChild,box.children[ri]);
+    }
+  }else{
+    box.innerHTML=htmls.join('');
+  }
+  box._rowHtml=htmls;
   /* One delegated handler on the stable list node is more reliable than assigning onclick to every
      rebuilt row. It also survives text wrappers injected by browser translation extensions. */
   if(!box._rowClickBound){

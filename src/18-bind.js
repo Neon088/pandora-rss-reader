@@ -250,6 +250,7 @@ async function boot(){
        要刷新面板才出现（主人报「新打开时导入过的 PDF 不见了」）。 */
     loadLibrary(false).catch(function(){});
     await loadCfg();
+    await initFeedCache();
     await loadState();await refreshTranslatedState();var src=curSrc();setChannelName(src?src.name:'订阅源');
     S.openFresh=true;   /* 每次打开面板都绕过缓存，直接抓最新 */
     await loadFeed(false);

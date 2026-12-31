@@ -125,7 +125,7 @@ function staticAudit() {
   check('index.html 引用 /static/app.js', !!scriptTag);
 
   check('前端 Comments 占位过滤存在', /function itemDesc\(it\)/.test(js));
-  check('浏览器缓存版本号已提升', /FEED_CACHE_V=3/.test(js));
+  check('浏览器缓存版本号已提升', /FEED_CACHE_V=4/.test(js));
   /* Cache-busting identifiers are duplicated across index.js (PANEL_BUILD), client.js
      (PANEL_BUILD), public/app.js (RR_BUILD) and the built query strings. Drift made the
      host serve a stale app.js after a code change, so assert they all agree. */
@@ -303,10 +303,12 @@ async function liveAudit() {
   /* reading state roundtrip on a throwaway key */
   const tempKey = 'v2:["__audit__","probe-' + Date.now() + '"]';
   const mark = await req('/api/reading-state/item', { method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'read', key: tempKey, enabled: true }) });
-  const marked = !!(mark.json && mark.json.readingState && mark.json.readingState.read.includes(tempKey));
+  const markedState = await req('/api/reading-state');
+  const marked = !!(mark.json && mark.json.ok && markedState.json && markedState.json.read.includes(tempKey));
   check('阅读状态写入', mark.status === 200 && marked);
   const unmark = await req('/api/reading-state/item', { method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'read', key: tempKey, enabled: false }) });
-  const cleaned = !!(unmark.json && unmark.json.readingState && !unmark.json.readingState.read.includes(tempKey));
+  const cleanedState = await req('/api/reading-state');
+  const cleaned = !!(unmark.json && unmark.json.ok && cleanedState.json && !cleanedState.json.read.includes(tempKey));
   check('阅读状态删除且已清理', unmark.status === 200 && cleaned);
 
   const tooMany = await req('/api/reading-state/items', { method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'read', keys: Array.from({ length: 5001 }, (_, i) => 'k' + i), enabled: true }) });

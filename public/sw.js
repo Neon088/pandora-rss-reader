@@ -7,7 +7,20 @@
  * cache-first app.js would keep serving a stale bundle after every rebuild — the reader would
  * silently run old code (and could stay stuck on "正在加载…" if that old bundle was broken).
  */
-const CACHE_NAME = 'pandora-rss-v4';
+const CACHE_NAME = 'pandora-rss-v5';
+/* 只缓存离线阅读所需的小接口，绝不带备份、PDF 原件和整份目录，并限制条数。 */
+const CACHEABLE_API = new Set([
+  '/api/state', '/api/sources', '/api/folders', '/api/feed',
+  '/api/reading-state', '/api/starred', '/api/history', '/api/presets'
+]);
+const MAX_API_ENTRIES = 80;
+async function trimApiCache(cache) {
+  const keys = await cache.keys();
+  const apiKeys = keys.filter((req) => CACHEABLE_API.has(new URL(req.url).pathname));
+  for (const req of apiKeys.slice(0, Math.max(0, apiKeys.length - MAX_API_ENTRIES))) {
+    await cache.delete(req);
+  }
+}
 /* Core assets: the app shell and small vendor libs. A failure here means the app cannot run,
    so install aborts if any of them cannot be cached. */
 const CORE_ASSETS = [
@@ -98,14 +111,17 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  /* API calls: network-first, fall back to cache when offline. */
-  if (url.pathname.startsWith('/api/')) {
+  /* Whitelisted API calls: network-first, fall back to cache when offline. */
+  if (url.pathname.startsWith('/api/') && CACHEABLE_API.has(url.pathname)) {
     event.respondWith(
       fetch(event.request)
         .then((response) => {
           if (response.ok) {
             const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+            caches.open(CACHE_NAME).then(async (cache) => {
+              await cache.put(event.request, clone);
+              await trimApiCache(cache);
+            });
           }
           return response;
         })

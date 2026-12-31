@@ -55,8 +55,8 @@ migrateLegacyStandaloneData(paths);
 
 /* Static feed catalog: read-only bundled data, loaded and indexed once. */
 const catalog = createCatalog(paths.CATALOG_FILE);
-/* Scene presets: curated category bundles over the same catalog. */
-const presets = createPresetService(paths.CATALOG_FILE);
+/* Scene presets: curated category bundles sharing the same lazy catalog instance. */
+const presets = createPresetService(catalog);
 
 /* Late-bound collaborators: config needs source/cache counts for publicConfig(), and saving settings
    clears caches owned by modules created after it. */
@@ -67,9 +67,16 @@ const configStore = createConfigStore({
   CONFIG_FILE: paths.CONFIG_FILE,
   DEFAULT_CONFIG_FILE: paths.DEFAULT_CONFIG_FILE,
   getStats: () => ({ cacheFiles: feedCache.cacheFileCount(), sourceCount: sourceManager.getSourceCount() }),
-  onSaved: () => { feedCache.clearAllCache(); }
+  /* 只有 RSSHub 地址或代理设置变化才让订阅缓存过期；改翻译 Key 无需重抓所有源。 */
+  onSaved: () => {
+    if (config.rsshubBase !== cacheKeyConfig.rsshubBase || config.upstreamProxy !== cacheKeyConfig.upstreamProxy) {
+      cacheKeyConfig = { rsshubBase: config.rsshubBase, upstreamProxy: config.upstreamProxy };
+      feedCache.clearAllCache();
+    }
+  }
 });
 const { config } = configStore;
+let cacheKeyConfig = { rsshubBase: config.rsshubBase, upstreamProxy: config.upstreamProxy };
 
 const httpClient = createHttpClient(config);
 feedCache = createFeedCache(paths.CACHE_DIR);
@@ -268,13 +275,21 @@ module.exports = {
   libraryOcr: ocr.runOcr,
   libraryOcrSnippet: ocr.runSnippetOcr,
   ocrLanguages: ocr.listWinRtLanguages,
-  librarySearch: (query, limit) => { librarySearch.invalidate(); return librarySearch.rank(query, { limit }); }
+  librarySearch: (query, limit) => librarySearch.rank(query, { limit })
 };
 
 if (require.main === module) {
   const server = createStandaloneServer(module.exports, paths.PUBLIC);
   const PORT = module.exports.serverPort();
   startAutoRefresh();
+  server.on('error', (error) => {
+    if (error.code === 'EADDRINUSE') {
+      console.error('端口 ' + PORT + ' 已被占用。请先关闭正在运行的网页版服务，再启动另一个实例。');
+    } else {
+      console.error('Pandora RSS Reader 启动失败：' + error.message);
+    }
+    process.exitCode = 1;
+  });
   server.listen(PORT, '127.0.0.1', () => {
     console.log('Pandora RSS Reader -> http://127.0.0.1:' + PORT + '/');
     console.log('sources:', sourceManager.getSourceCount(), '| rsshub:', config.rsshubBase, '| data:', paths.DATA_ROOT);

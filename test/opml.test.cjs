@@ -46,7 +46,8 @@ test('buildOpml groups rss sources by category and escapes text', () => {
   assert.match(xml, /<opml version="2\.0">/);
   assert.match(xml, /A &amp; B/);
   assert.match(xml, /text="技术"/);
-  assert.match(xml, /text="未分类"/);
+  assert.match(xml, /<outline type="rss" text="D"/);
+  assert.ok(!/text="未分类"/.test(xml), 'uncategorized sources stay at the top level');
   assert.ok(!/RSSHub/.test(xml), 'non-rss pseudo-source skipped');
   assert.equal(parseOpml(xml).length, 3, 'round-trip');
 });

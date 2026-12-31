@@ -1,7 +1,7 @@
 {
   "name": "Pandora RSS Reader",
   "short_name": "Pandora RSS",
-  "description": "Self-hosted RSS reader with built-in feed catalog, on-device recommendations, and Fever API support",
+  "description": "Self-hosted RSS reader with built-in feed catalog and on-device recommendations",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FAF9F5",

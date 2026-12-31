@@ -13,7 +13,7 @@ async function loadState(){
       shared=shared.state||{};
     }else{
       var remoteStars=new Set(shared.starred||[]),localOnly=Array.from(S.starred).filter(function(k){return !remoteStars.has(k);});
-      if(localOnly.length){var savedStars=await api('/api/reading-state/items',{method:'POST',body:JSON.stringify({kind:'starred',keys:localOnly,enabled:true})});shared=savedStars.readingState||shared;}
+      if(localOnly.length){await api('/api/reading-state/items',{method:'POST',body:JSON.stringify({kind:'starred',keys:localOnly,enabled:true})});shared.starred=(shared.starred||[]).concat(localOnly);}
     }
     S.read=new Set(shared.read||[]);S.starred=new Set(shared.starred||[]);save();
   }
@@ -24,16 +24,63 @@ async function loadState(){
   if(!S.sources.length){S.items=[];S.globalItems=[];S.itemSource='';S.offline=false;S.warning='';renderAll();}
 }
 /* Browser-side feed cache: render instantly on a fresh open, then refresh
-   silently in the background. Works even when the backend is temporarily down. */
-var FEED_CACHE_V=3;
-function feedCacheKey(id){return 'rr_feed_'+id;}
-function readFeedCache(id){
+   silently in the background. IndexedDB avoids the ~5 MB localStorage cap that
+   silently dropped sources after ~18 feeds; the active set stays in memory. */
+var FEED_CACHE_V=4;
+var FEED_DB_NAME='pandora-rss-feeds';
+var FEED_STORE='feeds';
+var memFeedCache=new Map();
+var feedDbPromise=null;
+function feedDb(){
+  if(feedDbPromise)return feedDbPromise;
+  feedDbPromise=new Promise(function(resolve,reject){
+    if(typeof indexedDB==='undefined')return reject(new Error('IndexedDB unavailable'));
+    var req=indexedDB.open(FEED_DB_NAME,1);
+    req.onupgradeneeded=function(){var db=req.result;if(!db.objectStoreNames.contains(FEED_STORE))db.createObjectStore(FEED_STORE,{keyPath:'id'});};
+    req.onsuccess=function(){resolve(req.result);};
+    req.onerror=function(){reject(req.error||new Error('IndexedDB open failed'));};
+  });
+  return feedDbPromise;
+}
+async function initFeedCache(){
+  /* One-time migration from localStorage; remove old keys after writing to IndexedDB. */
+  var legacy=[];
   try{
-    var s=store.getItem(feedCacheKey(id));if(!s)return null;
-    var j=JSON.parse(s);
-    if(!j||j.v!==FEED_CACHE_V||!j.ts||!j.items||!j.items.length)return null;
-    return j;
-  }catch(e){return null;}
+    for(var i=0;i<store.length;i++){
+      var k=store.key(i);
+      if(k&&k.indexOf('rr_feed_')===0){legacy.push({id:k.slice(8),raw:store.getItem(k)});}
+    }
+  }catch(e){}
+  var db=null;
+  try{db=await feedDb();}catch(e){}
+  if(db){
+    try{
+      await new Promise(function(resolve){
+        var tx=db.transaction(FEED_STORE,'readwrite'),st=tx.objectStore(FEED_STORE);
+        legacy.forEach(function(entry){
+          try{var j=JSON.parse(entry.raw);if(j&&j.v===3&&j.ts&&j.items&&j.items.length)st.put({id:entry.id,v:FEED_CACHE_V,ts:j.ts,source:j.source,items:j.items,updatedAt:j.updatedAt});}catch(e){}
+        });
+        tx.oncomplete=resolve;tx.onerror=resolve;tx.onabort=resolve;
+      });
+      legacy.forEach(function(entry){try{store.removeItem('rr_feed_'+entry.id);}catch(e){}});
+      await new Promise(function(resolve){
+        var tx=db.transaction(FEED_STORE,'readonly'),req=tx.objectStore(FEED_STORE).getAll();
+        req.onsuccess=function(){
+          (req.result||[]).forEach(function(j){if(j&&j.v===FEED_CACHE_V&&j.ts&&j.items&&j.items.length)memFeedCache.set(String(j.id),j);});
+          resolve();
+        };
+        req.onerror=function(){resolve();};
+      });
+    }catch(e){}
+  }else{
+    legacy.forEach(function(entry){
+      try{var j=JSON.parse(entry.raw);if(j&&(j.v===3||j.v===FEED_CACHE_V)&&j.ts&&j.items&&j.items.length)memFeedCache.set(entry.id,j);}catch(e){}
+    });
+  }
+}
+function readFeedCache(id){
+  var j=memFeedCache.get(String(id));
+  return (j&&j.v===FEED_CACHE_V&&j.ts&&j.items&&j.items.length)?j:null;
 }
 function allFeedItemsForCounts(){
   var items=[],unloaded=0;
@@ -52,12 +99,15 @@ function allFeedItemsForCounts(){
 function writeFeedCache(id,d){
   try{
     var items=(d.items||[]).map(function(item){return Object.assign({},item,{sourceId:id,itemKey:item.itemKey||'v2:'+JSON.stringify([String(id),String(item.id||item.url||item.title||'')])});});
-    var s=JSON.stringify({v:FEED_CACHE_V,ts:Date.now(),source:d.source,items:items,updatedAt:d.updatedAt});
-    while(s.length>1800000&&items.length>10){ // keep well inside the localStorage quota
-      items=items.slice(0,Math.floor(items.length*0.7));
-      s=JSON.stringify({v:FEED_CACHE_V,ts:Date.now(),source:d.source,items:items,updatedAt:d.updatedAt});
-    }
-    store.setItem(feedCacheKey(id),s);
+    var entry={id:String(id),v:FEED_CACHE_V,ts:Date.now(),source:d.source,items:items,updatedAt:d.updatedAt};
+    memFeedCache.set(String(id),entry);
+    feedDb().then(function(db){
+      return new Promise(function(resolve){
+        var tx=db.transaction(FEED_STORE,'readwrite');
+        tx.objectStore(FEED_STORE).put(entry);
+        tx.oncomplete=resolve;tx.onerror=resolve;tx.onabort=resolve;
+      });
+    }).catch(function(){});
   }catch(e){}
 }
 function cacheAge(ts){
@@ -188,7 +238,7 @@ async function loadGlobalView(force){
   S.itemSource='全部订阅源';S.globalItems=S.items.slice();S.offline=false;S.warning=errors.join('；');
   await refreshSharedReadingState();
   if(seq!==S.viewLoadSeq)return;
-  setHealth(errors.length?'部分订阅源暂不可用':'已汇总 '+S.items.length+' 条文章');
+  setHealth(errors.length?false:true,errors.length?'部分订阅源暂不可用':'已汇总 '+S.items.length+' 条文章');
   renderAll();
   if(errors.length)toast('部分订阅源加载失败');
 }

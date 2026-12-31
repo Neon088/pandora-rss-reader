@@ -166,6 +166,8 @@
      as many entries fit on screen without dropping any information. */
   .row{
     display:flex;gap:0;padding:6px 10px;border-bottom:1px solid var(--border-soft);cursor:pointer;position:relative;
+    /* 长列表数千行时跳过屏外行的布局与绘制；避免点击后整表同步重排卡顿。 */
+    content-visibility:auto;contain-intrinsic-size:auto 90px;
   }
   .row:hover{background:var(--bg)}
   .row.active{background:var(--accent-soft)}

@@ -16,7 +16,7 @@
     "translation"
   ],
   "engines": {
-    "node": ">=20.19"
+    "node": ">=22"
   },
   "exports": {
     ".": "./index.js",
@@ -77,14 +77,18 @@
   "devDependencies": {
     "@eslint/js": "9.39.5",
     "electron": "45.7.0",
-    "electron-builder": "26.18.0",
+    "electron-builder": "27.0.0-alpha.18",
     "eslint": "9.39.5",
     "globals": "17.15.0"
   },
   "overrides": {
     "htmlparser2": {
       "domutils": "^4.1.2"
-    }
+    },
+    "@electron/asar": {
+      "glob": "^15.0.20"
+    },
+    "tar": "^8.2.3"
   },
   "build": {
     "appId": "com.neon088.pandora-rss-reader",
@@ -96,21 +100,24 @@
     "directories": {
       "output": "dist"
     },
-    "files": [
-      "desktop/main.cjs",
-      "desktop/icon.ico",
-      "server.cjs",
-      "lib/**",
-      "public/**",
-      "config.example.json",
-      "sources.default.json",
-      "feed-catalog.json",
-      "cn-ip-ranges.json",
-      "LICENSE",
-      "CATALOG-ATTRIBUTION.md"
-    ],
+    "fileOptions": {
+      "files": [
+        "desktop/main.cjs",
+        "desktop/icon.ico",
+        "server.cjs",
+        "lib/**",
+        "public/**",
+        "config.example.json",
+        "sources.default.json",
+        "feed-catalog.json",
+        "cn-ip-ranges.json",
+        "LICENSE",
+        "CATALOG-ATTRIBUTION.md"
+      ]
+    },
     "win": {
       "icon": "desktop/icon.ico",
+      "verifyUpdateCodeSignature": false,
       "target": [
         "nsis",
         "portable"

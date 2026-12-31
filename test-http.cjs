@@ -120,7 +120,9 @@ async function main() {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ kind: 'read', key: bKey, enabled: true })
     });
-    assert.ok(mark.json.readingState.read.includes(bKey));
+    assert.strictEqual(mark.json.ok, true);
+    const stateAfterMark = await call('/api/reading-state');
+    assert.ok(stateAfterMark.json.read.includes(bKey));
     const del = await call('/api/sources/feed-b', { method: 'DELETE' });
     assert.strictEqual(del.status, 200);
     const after = await call('/api/reading-state');

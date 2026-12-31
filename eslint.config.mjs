@@ -7,7 +7,7 @@ export default [
   {
     // src/ holds fragments of one IIFE that are concatenated into public/app.js by
     // tools/build-app.cjs; they are not standalone scripts, so lint the built file instead.
-    ignores: ['node_modules/**', 'public/vendor/**', 'src/**', 'data/**', 'cache/**', 'translations/**', 'output/**']
+    ignores: ['node_modules/**', 'dist/**', 'public/vendor/**', 'src/**', 'data/**', 'cache/**', 'translations/**', 'output/**']
   },
   js.configs.recommended,
   {

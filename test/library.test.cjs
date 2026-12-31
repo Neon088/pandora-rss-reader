@@ -4,10 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const http = require('http');
 const { resolvePaths } = require('../lib/data-files.cjs');
 const { createLibrary } = require('../lib/library.cjs');
-const { createApiHandler } = require('../lib/routes.cjs');
 
 function make(requestPublic) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lib-'));
@@ -96,20 +94,6 @@ test('a corrupt index is backed up before being replaced', () => {
   fs.writeFileSync(paths.LIBRARY_INDEX_FILE, '{broken');
   createLibrary({ paths });
   assert.ok(fs.readdirSync(paths.LIBRARY_DIR).some((f) => f.startsWith('index.json.corrupt-')));
-});
-
-test('Fever reads operation flags from the query string', async () => {
-  const handle = createApiHandler({ listSources: () => [] }, { getConfig: () => ({ feverPassword: 'pw' }) });
-  const server = http.createServer((req, res) => {
-    const url = new URL(req.url, 'http://localhost');
-    handle(req, res, 'fever', url);
-  });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const key = require('crypto').createHash('md5').update('local:pw').digest('hex');
-  const res = await fetch('http://127.0.0.1:' + server.address().port + '/fever/?api&feeds', { method: 'POST', body: new URLSearchParams({ api_key: key }) });
-  const json = await res.json();
-  server.close();
-  assert.deepEqual(json.feeds, []);
 });
 
 /* ---- 电子书：用最小样本走完整导入流程 ---- */
