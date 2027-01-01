@@ -35,11 +35,13 @@
     "public/**",
     "sources.default.json",
     "config.example.json",
-    "feed-catalog.json",
+    "feed-catalog.json.gz",
     "cn-ip-ranges.json",
     "CATALOG-ATTRIBUTION.md",
     "browser-extension/**",
-    "tools/**"
+    "tools/build-feed-catalog.cjs",
+    "tools/build-cn-ip-ranges.cjs",
+    "tools/run-tests.cjs"
   ],
   "scripts": {
     "test": "node tools/run-tests.cjs",
@@ -109,7 +111,7 @@
         "public/**",
         "config.example.json",
         "sources.default.json",
-        "feed-catalog.json",
+        "feed-catalog.json.gz",
         "cn-ip-ranges.json",
         "LICENSE",
         "CATALOG-ATTRIBUTION.md"
@@ -131,5 +133,6 @@
     "portable": {
       "artifactName": "Pandora-RSS-Reader-Portable-${version}.${ext}"
     }
-  }
+  },
+  "_electronBuilderNote": "electron-builder 27 alpha is intentional: 26.x dependency chain pins tar ^7 with multiple high-severity advisories fixed only in tar 8. Upgrade to 27 stable when released; do not downgrade."
 }

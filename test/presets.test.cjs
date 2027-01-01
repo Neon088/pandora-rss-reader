@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const path = require('path');
 const { createPresetService, PRESETS } = require('../lib/presets.cjs');
 
-const svc = createPresetService(path.join(__dirname, '..', 'feed-catalog.json'));
+const svc = createPresetService(path.join(__dirname, '..', 'feed-catalog.json.gz'));
 
 test('8 presets defined with categories', () => {
   const list = svc.listPresets();

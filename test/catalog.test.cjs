@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const path = require('path');
 const { createCatalog } = require('../lib/catalog.cjs');
 
-const catalog = createCatalog(path.join(__dirname, '..', 'feed-catalog.json'));
+const catalog = createCatalog(path.join(__dirname, '..', 'feed-catalog.json.gz'));
 
 test('catalog loads a large, well-formed feed directory', () => {
   const stats = catalog.stats();

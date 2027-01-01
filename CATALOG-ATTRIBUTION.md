@@ -1,6 +1,6 @@
 # Feed Catalog 数据来源与署名
 
-`feed-catalog.json` 中的订阅源目录数据整理自 [NewsNook](https://github.com/t59688/newsnook) 项目公开的 `src/features/rssCatalog/seed.json`（数据快照生成于 2026-11-05）。
+`feed-catalog.json.gz` 中的订阅源目录数据整理自 [NewsNook](https://github.com/t59688/newsnook) 项目公开的 `src/features/rssCatalog/seed.json`（数据快照生成于 2026-11-05）。
 
 **重要说明**：本插件只复用了该项目的**目录事实数据**（URL、标题、分类等公开事实），**没有复制 NewsNook 的任何代码**。NewsNook 代码采用 AGPL-3.0-or-later 许可；其目录数据则按各上游来源的许可分别授权如下。本插件的搜索/转换代码均为自行实现。
 

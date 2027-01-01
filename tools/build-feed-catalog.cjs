@@ -12,9 +12,10 @@
  * and writes a compact catalog with an attribution header. It is a build-time
  * tool only — not shipped to end users and not required at runtime.
  *
- * Usage: node tools/build-feed-catalog.cjs <path-to-seed.json> [out.json]
+ * Usage: node tools/build-feed-catalog.cjs <path-to-seed.json> [out.json|.gz]
  */
 const fs = require('fs');
+const zlib = require('zlib');
 const path = require('path');
 
 function fail(message) {
@@ -23,7 +24,7 @@ function fail(message) {
 }
 
 const seedPath = process.argv[2];
-if (!seedPath) fail('usage: node tools/build-feed-catalog.cjs <seed.json> [out.json]');
+if (!seedPath) fail('usage: node tools/build-feed-catalog.cjs <seed.json> [out.json|.gz]');
 if (!seedPath || !fs.existsSync(seedPath)) {
   fail('seed.json not found: ' + seedPath);
   process.exit(1);
@@ -68,9 +69,10 @@ const payload = {
   feeds: out
 };
 
-const outPath = process.argv[3] || path.join(__dirname, '..', 'feed-catalog.json');
+const outPath = process.argv[3] || path.join(__dirname, '..', 'feed-catalog.json.gz');
 try {
-  fs.writeFileSync(outPath, JSON.stringify(payload) + '\n', 'utf8');
+  const json = JSON.stringify(payload) + '\n';
+  fs.writeFileSync(outPath, outPath.endsWith('.gz') ? zlib.gzipSync(json, { level: 9 }) : json);
 } catch (e) { fail('cannot write ' + outPath + ': ' + e.message); process.exit(1); }
 
 const sizeMB = (fs.statSync(outPath).size / 1024 / 1024).toFixed(2);

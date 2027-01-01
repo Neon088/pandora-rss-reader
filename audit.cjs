@@ -188,23 +188,24 @@ function staticAudit() {
       check(name + ' vendor 与 npm 版本一致', sha(vendored) === sha(installed),
         name + '@' + JSON.parse(fs.readFileSync(path.join(ROOT, 'node_modules', name, 'package.json'), 'utf8')).version);
     }
-    /* pnpm-lock.yaml must cover every dependency declared in package.json (direct +
-       transitive), or a clean `pnpm install --frozen-lockfile` fails or silently
-       skips the new libs. Verified end-to-end with pnpm 9.15.9 clean-room install. */
+    /* package-lock.json must cover every dependency declared in package.json,
+       or a clean `npm ci` fails or silently skips the new libs. */
     {
       const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-      const lockPath = path.join(ROOT, 'pnpm-lock.yaml');
+      const lockPath = path.join(ROOT, 'package-lock.json');
       if (!fs.existsSync(lockPath)) {
-        check('pnpm-lock 覆盖全部依赖', false, 'pnpm-lock.yaml missing');
+        check('package-lock 覆盖全部依赖', false, 'package-lock.json missing');
       } else {
-        const lock = fs.readFileSync(lockPath, 'utf8');
+        const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
+        const rootPkg = lock.packages && lock.packages[''];
         const missing = [];
-        for (const [name, spec] of Object.entries(pkg.dependencies || {})) {
-          const quoted = name.startsWith('@');
-          const key = quoted ? "'" + name + '@' + spec + "':" : name + '@' + spec + ':';
-          if (!lock.includes(key)) missing.push(name + '@' + spec);
+        for (const field of ['dependencies', 'devDependencies']) {
+          for (const [name, spec] of Object.entries(pkg[field] || {})) {
+            if (!rootPkg || (rootPkg[field] || {})[name] !== spec) missing.push(name + '@' + spec);
+            if (!lock.packages || !lock.packages['node_modules/' + name]) missing.push(name + ' (unresolved)');
+          }
         }
-        check('pnpm-lock 覆盖全部依赖', missing.length === 0, missing.join(','));
+        check('package-lock 覆盖全部依赖', missing.length === 0, missing.join(','));
       }
     }
   }

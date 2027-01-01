@@ -8,7 +8,7 @@ A self-hosted RSS reader and local library in one: about 39,000 public feeds bui
 
 ## Getting started
 
-Requires Node.js 20.19 or newer.
+Requires Node.js 22 or newer.
 
 ```bash
 git clone https://github.com/Neon088/pandora-rss-reader.git

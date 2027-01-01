@@ -8,7 +8,7 @@
 
 ## 开始使用
 
-需要 Node.js 20.19 或更高版本。
+需要 Node.js 22 或更高版本。
 
 ```bash
 git clone https://github.com/Neon088/pandora-rss-reader.git
